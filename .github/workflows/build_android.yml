@@ -79,7 +79,7 @@ jobs:
     - name: Build APK Release (ligero)
       if: matrix.primary
       run: |
-        flutter build apk --release --android-skip-build-dependency-validation --target-platform android-arm,android-arm64
+        KAI_ABIS="arm64-v8a,armeabi-v7a" flutter build apk --release --android-skip-build-dependency-validation --target-platform android-arm,android-arm64
         cp build/app/outputs/flutter-apk/app-release.apk vantablack_hub.apk
 
     # Comprueba que cada APK trae lo que debe: si el ligero se compilara por error con x86_64,

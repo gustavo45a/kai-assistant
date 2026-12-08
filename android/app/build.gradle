@@ -37,6 +37,16 @@ android {
         versionName "3.3.0"
 
         multiDexEnabled true
+
+        // APK ligero: con KAI_ABIS="arm64-v8a,armeabi-v7a" solo se empaquetan esas arquitecturas,
+        // también las librerías nativas de los plugins (llama, sherpa-onnx). La opción
+        // --target-platform de Flutter no basta: solo filtra el motor de Flutter.
+        def kaiAbis = System.getenv("KAI_ABIS")
+        if (kaiAbis) {
+            ndk {
+                kaiAbis.split(",").each { abi -> abiFilters abi.trim() }
+            }
+        }
     }
 
     signingConfigs {
