@@ -81,6 +81,14 @@ jobs:
         $cabecera = [System.IO.File]::ReadAllBytes("$PWD\scripts\crear_clave_firma.ps1")[0..2]
         if (($cabecera -join ',') -eq '239,187,191') { Ok 'BOM UTF-8 presente' } else { Mal 'falta el BOM UTF-8' }
 
+        Write-Host '## 1b) Los acentos del script se interpretan bien (no "Ã³" en lugar de "ó")'
+        $errores = $null; $tokens = $null
+        $arbol = [System.Management.Automation.Language.Parser]::ParseFile("$PWD\scripts\crear_clave_firma.ps1", [ref]$tokens, [ref]$errores)
+        $textos = $arbol.FindAll({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -or $n -is [System.Management.Automation.Language.ExpandableStringExpressionAst] }, $true) | ForEach-Object { $_.Value }
+        $bien = $textos | Where-Object { $_ -like '*Se cre*la carpeta*' } | Select-Object -First 1
+        if ($bien -and $bien.Contains([string][char]0x00F3)) { Ok 'la "ó" de "creó" se lee bien' } else { Mal "los acentos se leen mal: $bien" }
+        if ($errores.Count -eq 0) { Ok 'el script no tiene errores de sintaxis' } else { Mal "errores de sintaxis: $errores" }
+
         Write-Host '## 2) Crear la clave (como lo haría el usuario: con -ExecutionPolicy Bypass)'
         $salida = & ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File scripts\crear_clave_firma.ps1 -Carpeta $carpeta 2>&1 | Out-String
         $codigo = $LASTEXITCODE
@@ -106,7 +114,9 @@ jobs:
         if ($sec -match 'ANDROID_KEYSTORE_PASSWORD\s+([0-9a-f]{40})\r?\n') { $clave = $Matches[1]; Ok 'contraseña de 40 caracteres hexadecimales' } else { Mal 'no encontré la contraseña' }
         if ($sec -match 'ANDROID_KEY_ALIAS\s+kai') { Ok 'alias kai' } else { Mal 'falta el alias' }
         if ($sec.Contains($huellaScript)) { Ok 'incluye la huella' } else { Mal 'no incluye la huella' }
-        if ($sec.StartsWith([string][char]0xFEFF)) { Mal 'SECRETOS.txt tiene BOM' } else { Ok 'SECRETOS.txt sin BOM' }
+        # Se miran los bytes: String.StartsWith ignora el carácter invisible del BOM y respondería siempre "sí".
+        $inicio = [System.IO.File]::ReadAllBytes((Join-Path $carpeta 'SECRETOS.txt'))[0..2]
+        if (($inicio -join ',') -eq '239,187,191') { Mal 'SECRETOS.txt tiene BOM' } else { Ok 'SECRETOS.txt sin BOM' }
 
         Write-Host '## 5) Firmar un APK con esa clave: la huella debe coincidir con la que imprimió el script'
         $apksigner = Get-ChildItem "$env:ANDROID_HOME\build-tools\*\apksigner.bat" | Sort-Object { [version]$_.Directory.Name } | Select-Object -Last 1
