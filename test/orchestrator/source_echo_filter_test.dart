@@ -33,6 +33,40 @@ void main() {
     expect(SourceEchoFilter.clean(raw, _sources), raw);
   });
 
+  group('eco del bloque completo de fuentes (caso real en la tablet)', () {
+    const sources = [
+      WebSource(
+          title: 'Ulán Bator - Wikipedia, la enciclopedia libre',
+          url: 'https://es.wikipedia.org/wiki/Ul%C3%A1n_Bator',
+          snippet: 'Ulán Bator es la capital y ciudad más poblada de Mongolia.'),
+      WebSource(
+          title: 'Ulaanbaatar - Wikipedia',
+          url: 'https://en.wikipedia.org/wiki/Ulaanbaatar',
+          snippet: 'Ulaanbaatar is the capital and largest city of Mongolia.'),
+    ];
+    const echo = '[1] Ulán Bator - Wikipedia, la enciclopedia libre (es.wikipedia.org)\n'
+        'Ulán Bator es la capital y ciudad más poblada de Mongolia.\n\n'
+        '[2] Ulaanbaatar - Wikipedia (en.wikipedia.org)\n'
+        'Ulaanbaatar is the capital and largest city of Mongolia.';
+
+    test('si solo copió las fuentes, responde con el resumen de la primera', () {
+      expect(SourceEchoFilter.clean(echo, sources),
+          'Según es.wikipedia.org [1]: Ulán Bator es la capital y ciudad más poblada de Mongolia.');
+    });
+
+    test('quita el bloque copiado y conserva la respuesta que viene después', () {
+      expect(SourceEchoFilter.clean('$echo\n\nLa capital de Mongolia es Ulán Bator [1].', sources),
+          'La capital de Mongolia es Ulán Bator [1].');
+    });
+
+    test('mientras llega, no muestra un resumen a medias', () {
+      expect(
+          SourceEchoFilter.clean('[1] Ulán Bator - Wikipedia, la enciclopedia libre (es.wikipedia.org)\nUlán Bator es la cap', sources,
+              isFinal: false),
+          '');
+    });
+  });
+
   test('sin fuentes no hace nada', () {
     const raw = '[1] algo (es.wikipedia.org)\nTexto';
     expect(SourceEchoFilter.clean(raw, const []), raw);
