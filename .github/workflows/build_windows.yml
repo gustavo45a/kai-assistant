@@ -20,9 +20,12 @@ jobs:
         distribution: 'zulu'
         java-version: '17'
 
+    # Versión fija: con "stable" sin fijar, GitHub avanzó a un Flutter (3.50) que no es compatible
+    # con el Android Gradle Plugin 8.11.1 de este proyecto y la compilación de Android dejó de funcionar.
     - name: Set up Flutter
       uses: subosito/flutter-action@v2
       with:
+        flutter-version: '3.47.8'
         channel: 'stable'
 
     - name: Install Dependencies

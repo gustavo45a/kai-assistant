@@ -95,6 +95,36 @@ void main() {
       expect(outcome.hasResults, isTrue);
     });
 
+    test('reintenta una vez ante un fallo de red momentáneo', () async {
+      var calls = 0;
+      final flaky = _FakeProvider('A', () async {
+        calls++;
+        if (calls == 1) throw Exception('HTTP 400');
+        return [_source];
+      });
+      final outcome = await WebSearchService.custom([flaky]).search('capital de Mongolia');
+      expect(outcome.provider, 'A');
+      expect(flaky.calls, 2);
+    });
+
+    test('no reintenta indefinidamente: máximo dos intentos por proveedor', () async {
+      final broken = _FakeProvider('A', () async => throw Exception('caído'));
+      await WebSearchService.custom([broken]).search('x');
+      expect(broken.calls, 2);
+    });
+
+    test('un proveedor sin resultados no se reintenta', () async {
+      final empty = _FakeProvider('A', () async => []);
+      await WebSearchService.custom([empty]).search('x');
+      expect(empty.calls, 1);
+    });
+
+    test('un tiempo agotado no se reintenta', () async {
+      final slow = _FakeProvider('lento', () => Future.delayed(const Duration(seconds: 2), () => [_source]));
+      await WebSearchService.custom([slow], timeout: const Duration(milliseconds: 50)).search('x');
+      expect(slow.calls, 1);
+    });
+
     test('si todos fallan devuelve un error legible y no lanza excepción', () async {
       final a = _FakeProvider('A', () async => throw Exception('boom'));
       final b = _FakeProvider('B', () async => []);

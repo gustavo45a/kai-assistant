@@ -1,3 +1,11 @@
+/// Instrucción añadida al final del mensaje cuando el modelo es DeepSeek-R1: sin ella razona
+/// en inglés y puede gastar todos sus tokens verificando sin llegar a responder.
+///
+/// Medido con el modelo real (18 ejecuciones, 3 problemas): solo con esta instrucción terminó
+/// 6/6 y acertó 6/6 (~550 tokens). Forzar el inicio del razonamiento en español, en cambio,
+/// hacía que se saltara el pensamiento y acertaba menos (5/6 y 4/6).
+const String deepseekUserHint = '\n\n(Piensa y responde en español, con razonamiento breve.)';
+
 /// Un turno de la conversación.
 class ChatTurn {
   final String role; // 'user' | 'assistant'
@@ -63,7 +71,7 @@ extension PromptTemplateFormat on PromptTemplate {
             b.write('<｜Assistant｜>${t.text}<｜end▁of▁sentence｜>');
           }
         }
-        b.write('<｜User｜>$userPrompt<｜Assistant｜><think>\n');
+        b.write('<｜User｜>$userPrompt$deepseekUserHint<｜Assistant｜><think>\n');
         break;
     }
     return b.toString();

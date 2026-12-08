@@ -140,6 +140,17 @@ void main() {
     expect(events.whereType<DoneEvent>().single.sources.length, 1);
   });
 
+  test('quita del inicio la línea de fuente que repiten los modelos pequeños', () async {
+    final backend = FakeBackend(loaded: ModelCatalog.llama, reply: [
+      '[1] Ulán Bator (es.wikipedia.org)\n\n',
+      'La capital de Mongolia es Ulán Bator.',
+    ]);
+    final o = Orchestrator(backend: backend, search: WebSearchService.custom([FakeProvider(results: [_wiki])]));
+    final events = await collect(o, request('Busca en internet cuál es la capital de Mongolia'));
+    expect(events.whereType<DoneEvent>().single.text, 'La capital de Mongolia es Ulán Bator.');
+    expect(events.whereType<TextEvent>().every((e) => !e.text.contains('(es.wikipedia.org)')), isTrue, reason: 'ni siquiera durante el streaming');
+  });
+
   test('la búsqueda solo envía la consulta, no el historial ni el nombre', () async {
     final provider = FakeProvider(results: [_wiki]);
     final o = Orchestrator(backend: FakeBackend(loaded: ModelCatalog.llama), search: WebSearchService.custom([provider]));

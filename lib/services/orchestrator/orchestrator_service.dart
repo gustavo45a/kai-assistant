@@ -7,6 +7,7 @@ import '../local_llm_service.dart';
 import 'intent_router.dart';
 import 'model_selector.dart';
 import 'orchestrator_settings.dart';
+import 'source_echo_filter.dart';
 import 'think_filter.dart';
 import 'web_search_service.dart';
 
@@ -275,10 +276,10 @@ class Orchestrator {
     await for (final chunk in stream) {
       if (_cancelled) break;
       filter.add(chunk);
-      yield TextEvent(filter.visible, isThinking: filter.isThinking);
+      yield TextEvent(SourceEchoFilter.clean(filter.visible, sources, isFinal: false), isThinking: filter.isThinking);
     }
 
-    var text = filter.finish();
+    var text = SourceEchoFilter.clean(filter.finish(), sources);
     if (text.trim().isEmpty && filter.thinking.isNotEmpty) {
       // Se acabaron los tokens antes de que terminara de razonar: mejor mostrar lo que llevaba que nada.
       text = 'No alcancé a terminar de razonar. Esto es lo que llevaba:\n\n${filter.thinking}';

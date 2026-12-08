@@ -84,6 +84,9 @@ class IntentRouter {
     _Signal(_r(r'\b(ecuacion|ecuaciones|integral|derivada|probabilidad|teorema|logaritmo|matriz|silogismo|acertijo|sucesion|estadistica)\b'), 0.5),
     _Signal(_r(r'\b(calcula|calcular|resuelve|resuelva|resolver|demuestra|demostrar|demostracion|factoriza\w*|simplifica\w*|porcentaje|limite de)\b'), 0.4),
     _Signal(_r(r'\b(raiz cuadrada|raiz cubica|potencia|fraccion|promedio|media aritmetica)\b'), 0.3),
+    // Problemas de palabras: cantidades con unidades + preguntas de cálculo ("a qué distancia están…").
+    _Signal(_r(r'\d+\s*(km/h|km|kg|g|m|cm|horas?|h|minutos?|min|segundos?|litros?|metros?|pesos|euros|dolares|%|grados)\b'), 0.3),
+    _Signal(_r(r'\b(distancia|velocidad|rapidez|despues de|en total|cuanto tiempo|cuantas veces|recorre\w*)\b'), 0.3),
     _Signal(_r(r'\b(paso a paso|razona|razonamiento|piensa bien|logica|problema de logica)\b'), 0.4),
     _Signal(_r(r'\bcuantos?\b.*\d|\d.*\bcuantos?\b'), 0.3),
     _Signal(_r(r'\b(si|cada)\b.*\d+.*\b(cuanto|cuantos|cuantas)\b'), 0.3),

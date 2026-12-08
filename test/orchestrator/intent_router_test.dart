@@ -28,6 +28,8 @@ void main() {
       'Si un tren sale a 80 km/h y otro a 60 km/h, ¿cuántos kilómetros los separan en 3 horas?',
       'Demuestra que la raíz cuadrada de 2 es irracional',
       '¿Cuál es la probabilidad de sacar dos seises seguidos?',
+      'Si un tren sale a 80 km/h y otro a 60 km/h en sentidos opuestos, ¿a qué distancia están después de 3 horas?',
+      'Un coche recorre 150 km en 2 horas, ¿cuál es su velocidad promedio?',
     ];
     for (final p in reasoningPrompts) {
       test('razonamiento: "$p"', () {
@@ -39,6 +41,8 @@ void main() {
       'Cuéntame sobre la historia de Roma',
       'Ayúdame a escribir un correo para pedir vacaciones',
       'Dame ideas para el cumpleaños de mi mamá',
+      'Tengo 3 horas libres este fin de semana, ¿qué me recomiendas hacer?',
+      'Mi casa está a 5 km de la playa y me encanta ir',
       'Explícame qué es la fotosíntesis con un ejemplo sencillo',
       'La final del torneo fue muy emocionante al final',
     ];

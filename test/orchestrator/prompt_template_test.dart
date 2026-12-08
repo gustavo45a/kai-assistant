@@ -29,7 +29,8 @@ void main() {
     test('DeepSeek R1: sistema al inicio, User/Assistant de ancho completo y <think> abierto', () {
       final p = PromptTemplate.deepseek.format(system: 'SYS', history: history, userPrompt: 'Pregunta');
       expect(p, startsWith('SYS<｜User｜>Hola<｜Assistant｜>Hola, ¿qué tal?<｜end▁of▁sentence｜>'));
-      expect(p, endsWith('<｜User｜>Pregunta<｜Assistant｜><think>\n'));
+      expect(p, endsWith('<｜User｜>Pregunta$deepseekUserHint<｜Assistant｜><think>\n'));
+      expect(p, contains('español'), reason: 'el modelo debe razonar en español');
     });
   });
 

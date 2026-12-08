@@ -202,12 +202,16 @@ class WebSearchService {
   final List<SearchProvider> providers;
   final Duration timeout;
 
+  /// Espera antes de reintentar tras un fallo de red.
+  final Duration retryDelay;
+
   WebSearchService._(HttpTextFetcher fetch)
       : providers = [DuckDuckGoProvider(fetch), WikipediaProvider(fetch)],
-        timeout = const Duration(seconds: 9);
+        timeout = const Duration(seconds: 9),
+        retryDelay = const Duration(milliseconds: 600);
 
   /// Para pruebas: proveedores y tiempo límite a medida.
-  WebSearchService.custom(this.providers, {this.timeout = const Duration(seconds: 9)});
+  WebSearchService.custom(this.providers, {this.timeout = const Duration(seconds: 9), this.retryDelay = Duration.zero});
 
   static HttpTextFetcher _dioFetcher() {
     final dio = Dio(BaseOptions(
@@ -236,13 +240,20 @@ class WebSearchService {
 
     String? lastError;
     for (final provider in providers) {
-      try {
-        final results = await provider.search(q, limit: limit).timeout(timeout);
-        if (results.isNotEmpty) return SearchOutcome(sources: results, provider: provider.name);
-        lastError = '${provider.name} no encontró resultados.';
-      } catch (e) {
-        debugPrint('Búsqueda con ${provider.name} falló: $e');
-        lastError = _friendlyError(e);
+      // Un fallo de red momentáneo es común en el celular: se reintenta una vez.
+      // Un tiempo agotado no se reintenta para no hacer esperar de más al usuario.
+      for (var attempt = 0; attempt < 2; attempt++) {
+        try {
+          final results = await provider.search(q, limit: limit).timeout(timeout);
+          if (results.isNotEmpty) return SearchOutcome(sources: results, provider: provider.name);
+          lastError = '${provider.name} no encontró resultados.';
+          break;
+        } catch (e) {
+          debugPrint('Búsqueda con ${provider.name} falló (intento ${attempt + 1}): $e');
+          lastError = _friendlyError(e);
+          if (e is TimeoutException || attempt == 1) break;
+          await Future<void>.delayed(retryDelay);
+        }
       }
     }
     return SearchOutcome(error: lastError ?? 'No se pudo buscar.');
