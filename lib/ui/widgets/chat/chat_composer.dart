@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../models/agent_role.dart';
+import '../../../services/orchestrator/orchestrator_settings.dart';
 import 'chat_style.dart';
 
 /// Caja de texto inferior estilo Claude/Gemini.
@@ -15,6 +17,12 @@ class ChatComposer extends StatelessWidget {
   final VoidCallback onMic;
   final VoidCallback onAttach;
 
+  /// Modo de búsqueda en internet y especialidad elegida a mano (null = automática).
+  final WebSearchMode webMode;
+  final VoidCallback? onWebTap;
+  final AgentRole? forcedRole;
+  final VoidCallback? onRoleTap;
+
   const ChatComposer({
     super.key,
     required this.controller,
@@ -25,6 +33,10 @@ class ChatComposer extends StatelessWidget {
     required this.onStop,
     required this.onMic,
     required this.onAttach,
+    this.webMode = WebSearchMode.auto,
+    this.onWebTap,
+    this.forcedRole,
+    this.onRoleTap,
   });
 
   @override
@@ -66,7 +78,31 @@ class ChatComposer extends StatelessWidget {
                 background: colors.surfaceHigh,
                 onTap: isGenerating ? null : onAttach,
               ),
-              const Spacer(),
+              const SizedBox(width: 6),
+              _ModeChip(
+                icon: _webIcon(webMode),
+                label: webMode == WebSearchMode.off ? null : (webMode == WebSearchMode.always ? 'Web' : 'Auto'),
+                tooltip: 'Búsqueda en internet: ${webMode.label}',
+                active: webMode != WebSearchMode.off,
+                filled: webMode == WebSearchMode.always,
+                colors: colors,
+                onTap: isGenerating ? null : onWebTap,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: _ModeChip(
+                    icon: forcedRole?.icon ?? Icons.auto_awesome_rounded,
+                    label: forcedRole?.label ?? 'Auto',
+                    tooltip: forcedRole == null ? 'Kai elige el especialista' : 'Especialista: ${forcedRole!.label}',
+                    active: forcedRole != null,
+                    filled: false,
+                    colors: colors,
+                    onTap: isGenerating ? null : onRoleTap,
+                  ),
+                ),
+              ),
               _RoundIcon(
                 icon: isListening ? Icons.mic_rounded : Icons.mic_none_rounded,
                 tooltip: isListening ? 'Detener dictado' : 'Dictar por voz',
@@ -100,6 +136,66 @@ class ChatComposer extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+IconData _webIcon(WebSearchMode mode) => mode == WebSearchMode.off ? Icons.public_off_rounded : Icons.language_rounded;
+
+/// Pastilla pequeña para los modos del chat (internet y especialidad).
+class _ModeChip extends StatelessWidget {
+  final IconData icon;
+  final String? label;
+  final String tooltip;
+  final bool active;
+  final bool filled;
+  final ChatColors colors;
+  final VoidCallback? onTap;
+
+  const _ModeChip({
+    required this.icon,
+    required this.label,
+    required this.tooltip,
+    required this.active,
+    required this.filled,
+    required this.colors,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = filled ? colors.background : (active ? colors.accent : colors.muted);
+    final bg = filled ? colors.accent : (active ? colors.accent.withValues(alpha: 0.14) : colors.surfaceHigh);
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: bg,
+        borderRadius: BorderRadius.circular(19),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(19),
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: label == null ? 10 : 12, vertical: 9),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 18, color: fg.withValues(alpha: onTap == null ? 0.45 : 1)),
+                if (label != null) ...[
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(
+                      label!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: fg.withValues(alpha: onTap == null ? 0.45 : 1), fontSize: 13, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

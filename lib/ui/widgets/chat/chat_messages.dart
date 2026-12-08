@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../models/agent_role.dart';
+import '../../../services/orchestrator/web_search_service.dart';
 import 'chat_style.dart';
 import 'kai_markdown.dart';
 
@@ -37,12 +39,31 @@ class UserMessageBubble extends StatelessWidget {
   }
 }
 
-/// Respuesta de Kai sin burbuja, a todo el ancho, con acciones debajo.
+/// Respuesta de Kai sin burbuja, a todo el ancho, con pasos, fuentes y acciones.
 class AssistantMessageView extends StatelessWidget {
   final String text;
   final ChatColors colors;
   final bool isStreaming;
   final VoidCallback? onSpeak;
+
+  /// Especialidad con la que se respondió (se muestra si no es la general).
+  final AgentRole? role;
+  final String? modelName;
+  final List<WebSource> sources;
+
+  /// Por qué no se pudo buscar en internet.
+  final String? webError;
+
+  /// Paso en curso mientras se genera ("Buscando en internet…").
+  final String? status;
+
+  /// El modelo de razonamiento todavía está pensando.
+  final bool isThinking;
+
+  /// Especialista recomendado que falta instalar.
+  final String? suggestion;
+  final VoidCallback? onSuggestionTap;
+  final ValueChanged<WebSource>? onOpenSource;
 
   const AssistantMessageView({
     super.key,
@@ -50,22 +71,89 @@ class AssistantMessageView extends StatelessWidget {
     required this.colors,
     this.isStreaming = false,
     this.onSpeak,
+    this.role,
+    this.modelName,
+    this.sources = const [],
+    this.webError,
+    this.status,
+    this.isThinking = false,
+    this.suggestion,
+    this.onSuggestionTap,
+    this.onOpenSource,
   });
 
   @override
   Widget build(BuildContext context) {
     final waiting = isStreaming && (text.isEmpty || text == '...');
+    final showRole = role != null && role != AgentRole.general;
     return Padding(
       padding: const EdgeInsets.only(top: 14, bottom: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          KaiMark(colors: colors, size: 20),
+          Row(
+            children: [
+              KaiMark(colors: colors, size: 20),
+              if (showRole) ...[
+                const SizedBox(width: 10),
+                RoleChip(role: role!, colors: colors),
+              ],
+              if (modelName != null && modelName!.isNotEmpty && (showRole || sources.isNotEmpty)) ...[
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    modelName!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: colors.muted, fontSize: 11.5),
+                  ),
+                ),
+              ],
+            ],
+          ),
           const SizedBox(height: 8),
-          if (waiting)
-            TypingIndicator(color: colors.muted)
-          else
+          if (waiting) ...[
+            Row(
+              children: [
+                TypingIndicator(color: colors.muted),
+                if ((status ?? '').isNotEmpty || isThinking) ...[
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      isThinking ? 'Razonando…' : status!,
+                      style: TextStyle(color: colors.muted, fontSize: 13),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ] else
             KaiMarkdown(text: text, colors: colors),
+          if (isStreaming && !waiting && isThinking)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('Razonando…', style: TextStyle(color: colors.muted, fontSize: 12.5)),
+            ),
+          if (sources.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            SourcesRow(sources: sources, colors: colors, onOpen: onOpenSource),
+          ],
+          if (webError != null && webError!.isNotEmpty && !isStreaming) ...[
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.wifi_off_rounded, size: 15, color: colors.muted),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'No pude buscar en internet. $webError Respondí con lo que sé.',
+                    style: TextStyle(color: colors.muted, fontSize: 12.5, height: 1.35),
+                  ),
+                ),
+              ],
+            ),
+          ],
           if (!isStreaming && text.isNotEmpty) ...[
             const SizedBox(height: 4),
             Row(
@@ -86,7 +174,134 @@ class AssistantMessageView extends StatelessWidget {
               ],
             ),
           ],
+          if (suggestion != null && suggestion!.isNotEmpty && !isStreaming) ...[
+            const SizedBox(height: 6),
+            _SuggestionBanner(text: suggestion!, colors: colors, onTap: onSuggestionTap),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+/// Pastilla con la especialidad que atendió el mensaje.
+class RoleChip extends StatelessWidget {
+  final AgentRole role;
+  final ChatColors colors;
+
+  const RoleChip({super.key, required this.role, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: colors.accent.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(role.icon, size: 13, color: colors.accent),
+          const SizedBox(width: 4),
+          Text(role.label, style: TextStyle(color: colors.accent, fontSize: 11.5, fontWeight: FontWeight.w600)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Fuentes de internet usadas, como pastillas numeradas que abren el enlace.
+class SourcesRow extends StatelessWidget {
+  final List<WebSource> sources;
+  final ChatColors colors;
+  final ValueChanged<WebSource>? onOpen;
+
+  const SourcesRow({super.key, required this.sources, required this.colors, this.onOpen});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.language_rounded, size: 14, color: colors.muted),
+            const SizedBox(width: 5),
+            Text('Fuentes', style: TextStyle(color: colors.muted, fontSize: 12, fontWeight: FontWeight.w600)),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (var i = 0; i < sources.length; i++)
+              Tooltip(
+                message: sources[i].title,
+                child: Material(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: onOpen == null ? null : () => onOpen!(sources[i]),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 200),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text('${i + 1}', style: TextStyle(color: colors.accent, fontSize: 12, fontWeight: FontWeight.w700)),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                sources[i].domain.isEmpty ? sources[i].title : sources[i].domain,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: colors.text, fontSize: 12.5),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _SuggestionBanner extends StatelessWidget {
+  final String text;
+  final ChatColors colors;
+  final VoidCallback? onTap;
+
+  const _SuggestionBanner({required this.text, required this.colors, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: colors.accent.withValues(alpha: 0.10),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Icon(Icons.download_rounded, size: 18, color: colors.accent),
+              const SizedBox(width: 10),
+              Expanded(child: Text(text, style: TextStyle(color: colors.text, fontSize: 13, height: 1.35))),
+              Icon(Icons.chevron_right_rounded, size: 20, color: colors.muted),
+            ],
+          ),
+        ),
       ),
     );
   }

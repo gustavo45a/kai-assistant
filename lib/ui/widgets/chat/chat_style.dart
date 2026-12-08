@@ -69,3 +69,26 @@ class KaiMark extends StatelessWidget {
     );
   }
 }
+
+/// Fondo de las hojas inferiores. Usa `Material` (y no un `Container` pintado) para que
+/// los interruptores y opciones de lista muestren su efecto al tocarlos.
+class SheetSurface extends StatelessWidget {
+  final ChatColors colors;
+  final Widget child;
+  final double maxHeightFactor;
+
+  const SheetSurface({super.key, required this.colors, required this.child, this.maxHeightFactor = 0.9});
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * maxHeightFactor),
+      child: Material(
+        color: Color.lerp(colors.background, colors.text, 0.04),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      ),
+    );
+  }
+}

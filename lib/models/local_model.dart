@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'agent_role.dart';
+import 'prompt_template.dart';
 
 class LocalModel {
   final String id;
@@ -9,6 +11,12 @@ class LocalModel {
   final String badge;
   final Color badgeColor;
   final String description;
+
+  /// Formato de prompt que entiende el modelo.
+  final PromptTemplate template;
+
+  /// Especialidades para las que el orquestador puede elegir este modelo.
+  final Set<AgentRole> roles;
   bool isDownloaded;
 
   LocalModel({
@@ -20,6 +28,8 @@ class LocalModel {
     required this.badge,
     required this.badgeColor,
     required this.description,
+    this.template = PromptTemplate.chatml,
+    this.roles = const {AgentRole.general},
     this.isDownloaded = false,
   });
 }

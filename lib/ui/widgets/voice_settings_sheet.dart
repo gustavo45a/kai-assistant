@@ -33,12 +33,9 @@ class VoiceSettingsSheet extends StatelessWidget {
     return AnimatedBuilder(
       animation: Listenable.merge([tts, neural]),
       builder: (context, _) {
-        return Container(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.88),
-          decoration: BoxDecoration(
-            color: Color.lerp(colors.background, colors.text, 0.04),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          ),
+        return SheetSurface(
+          colors: colors,
+          maxHeightFactor: 0.88,
           child: SafeArea(
             top: false,
             child: ListView(

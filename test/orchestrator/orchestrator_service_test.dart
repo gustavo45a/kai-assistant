@@ -1,0 +1,245 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vantablack_hub/models/agent_role.dart';
+import 'package:vantablack_hub/models/local_model.dart';
+import 'package:vantablack_hub/services/orchestrator/model_catalog.dart';
+import 'package:vantablack_hub/services/orchestrator/orchestrator_service.dart';
+import 'package:vantablack_hub/services/orchestrator/orchestrator_settings.dart';
+import 'package:vantablack_hub/services/orchestrator/web_search_service.dart';
+
+class FakeBackend implements OrchestratorBackend {
+  String? loaded;
+  final List<String> loads = [];
+  AgentRole? lastRole;
+  String? lastWebContext;
+  String? lastToday;
+  List<String> reply;
+  Object? failWith;
+
+  FakeBackend({this.loaded, this.reply = const ['Hola, ', 'soy Kai.']});
+
+  @override
+  String? get loadedModelId => loaded;
+
+  @override
+  Future<void> loadModel(LocalModel model, String path, {int threads = 4}) async {
+    loads.add(model.id);
+    loaded = model.id;
+  }
+
+  @override
+  Stream<String> generate(
+    String prompt,
+    Map<String, dynamic> variables, {
+    List<Map<String, String>>? history,
+    AgentRole role = AgentRole.general,
+    String? webContext,
+    String? todayLabel,
+  }) async* {
+    lastRole = role;
+    lastWebContext = webContext;
+    lastToday = todayLabel;
+    if (failWith != null) throw failWith!;
+    for (final c in reply) {
+      yield c;
+    }
+  }
+
+  @override
+  Future<void> stop() async {}
+}
+
+class FakeProvider implements SearchProvider {
+  final List<WebSource> results;
+  final bool fail;
+  int calls = 0;
+  String? lastQuery;
+
+  FakeProvider({this.results = const [], this.fail = false});
+
+  @override
+  String get name => 'Fake';
+
+  @override
+  Future<List<WebSource>> search(String query, {int limit = 4}) async {
+    calls++;
+    lastQuery = query;
+    if (fail) throw Exception('sin red');
+    return results;
+  }
+}
+
+const _wiki = WebSource(title: 'Ulán Bator', url: 'https://es.wikipedia.org/wiki/Ul%C3%A1n_Bator', snippet: 'Es la capital de Mongolia.');
+
+OrchestratorRequest request(
+  String prompt, {
+  Set<String> installed = const {ModelCatalog.llama},
+  WebSearchMode web = WebSearchMode.auto,
+  bool routing = true,
+  AgentRole? forced,
+}) {
+  return OrchestratorRequest(
+    prompt: prompt,
+    history: const [],
+    variables: const {'username': 'Alex'},
+    catalog: ModelCatalog.build(),
+    installedPaths: {for (final id in installed) id: '/models/$id.gguf'},
+    webMode: web,
+    routingEnabled: routing,
+    forcedRole: forced,
+    totalRamGb: 8,
+  );
+}
+
+Future<List<OrchestratorEvent>> collect(Orchestrator o, OrchestratorRequest r) => o.run(r).toList();
+
+void main() {
+  test('código: carga el especialista y responde con el rol de código', () async {
+    final backend = FakeBackend(loaded: ModelCatalog.llama);
+    final o = Orchestrator(backend: backend, search: WebSearchService.custom([FakeProvider()]));
+    final events = await collect(o, request('Escribe una función en Dart que ordene una lista', installed: {ModelCatalog.llama, ModelCatalog.coder}));
+
+    final plan = events.whereType<PlanEvent>().single;
+    expect(plan.model.id, ModelCatalog.coder);
+    expect(plan.willSwitchModel, isTrue);
+    expect(backend.loads, [ModelCatalog.coder]);
+    expect(backend.lastRole, AgentRole.code);
+    expect(events.whereType<StatusEvent>().map((e) => e.text), contains('Cargando Qwen 2.5 Coder 1.5B…'));
+
+    final done = events.whereType<DoneEvent>().single;
+    expect(done.text, 'Hola, soy Kai.');
+    expect(done.role, AgentRole.code);
+    expect(done.missingSpecialist, isNull);
+  });
+
+  test('si el modelo correcto ya está cargado no se recarga', () async {
+    final backend = FakeBackend(loaded: ModelCatalog.llama);
+    final o = Orchestrator(backend: backend, search: WebSearchService.custom([FakeProvider()]));
+    await collect(o, request('Cuéntame sobre la historia de Roma'));
+    expect(backend.loads, isEmpty);
+  });
+
+  test('sin el especialista responde con el general y recomienda instalarlo', () async {
+    final backend = FakeBackend(loaded: ModelCatalog.llama);
+    final o = Orchestrator(backend: backend, search: WebSearchService.custom([FakeProvider()]));
+    final events = await collect(o, request('Arréglame este bug de python en main.py'));
+    final done = events.whereType<DoneEvent>().single;
+    expect(done.model.id, ModelCatalog.llama);
+    expect(done.missingSpecialist!.id, ModelCatalog.coder);
+  });
+
+  test('búsqueda explícita: pasa las fuentes numeradas y la fecha al modelo', () async {
+    final backend = FakeBackend(loaded: ModelCatalog.llama);
+    final provider = FakeProvider(results: [_wiki]);
+    final o = Orchestrator(backend: backend, search: WebSearchService.custom([provider]), now: () => DateTime(2026, 12, 8));
+    final events = await collect(o, request('Busca en internet cuál es la capital de Mongolia'));
+
+    expect(provider.lastQuery, 'cuál es la capital de Mongolia');
+    expect(events.whereType<SourcesEvent>().single.sources.single.title, 'Ulán Bator');
+    expect(backend.lastWebContext, startsWith('[1] Ulán Bator (es.wikipedia.org)'));
+    expect(backend.lastToday, '8 de diciembre de 2026');
+    expect(events.whereType<DoneEvent>().single.sources.length, 1);
+  });
+
+  test('la búsqueda solo envía la consulta, no el historial ni el nombre', () async {
+    final provider = FakeProvider(results: [_wiki]);
+    final o = Orchestrator(backend: FakeBackend(loaded: ModelCatalog.llama), search: WebSearchService.custom([provider]));
+    final r = OrchestratorRequest(
+      prompt: 'Busca en internet noticias de tecnología',
+      history: const [
+        {'sender': 'user', 'text': 'Mi contraseña del banco es 1234'}
+      ],
+      variables: const {'username': 'Evelyn Secreta', 'memoriaAprendida': ['vive en la calle Falsa 123']},
+      catalog: ModelCatalog.build(),
+      installedPaths: {ModelCatalog.llama: '/m/llama.gguf'},
+    );
+    await collect(o, r);
+    expect(provider.lastQuery, 'noticias de tecnología');
+    expect(provider.lastQuery, isNot(contains('Evelyn')));
+    expect(provider.lastQuery, isNot(contains('1234')));
+  });
+
+  test('modo apagado no busca aunque lo pidas', () async {
+    final provider = FakeProvider(results: [_wiki]);
+    final backend = FakeBackend(loaded: ModelCatalog.llama);
+    final o = Orchestrator(backend: backend, search: WebSearchService.custom([provider]));
+    final events = await collect(o, request('Busca en internet la capital de Mongolia', web: WebSearchMode.off));
+    expect(provider.calls, 0);
+    expect(backend.lastWebContext, isNull);
+    expect(events.whereType<DoneEvent>().single.sources, isEmpty);
+  });
+
+  test('modo automático no busca preguntas de conocimiento estable', () async {
+    final provider = FakeProvider(results: [_wiki]);
+    final o = Orchestrator(backend: FakeBackend(loaded: ModelCatalog.llama), search: WebSearchService.custom([provider]));
+    await collect(o, request('Explícame qué es la fotosíntesis'));
+    expect(provider.calls, 0);
+  });
+
+  test('modo siempre busca en cada mensaje', () async {
+    final provider = FakeProvider(results: [_wiki]);
+    final o = Orchestrator(backend: FakeBackend(loaded: ModelCatalog.llama), search: WebSearchService.custom([provider]));
+    await collect(o, request('Explícame qué es la fotosíntesis', web: WebSearchMode.always));
+    expect(provider.calls, 1);
+  });
+
+  test('si la búsqueda falla igual responde y lo informa', () async {
+    final backend = FakeBackend(loaded: ModelCatalog.llama);
+    final o = Orchestrator(backend: backend, search: WebSearchService.custom([FakeProvider(fail: true)]));
+    final events = await collect(o, request('¿Cuáles son las últimas noticias de tecnología?'));
+    final done = events.whereType<DoneEvent>().single;
+    expect(done.text, 'Hola, soy Kai.');
+    expect(done.searchError, isNotEmpty);
+    expect(done.sources, isEmpty);
+    expect(backend.lastWebContext, isNull);
+  });
+
+  test('razonamiento con DeepSeek: oculta el pensamiento y avisa que está pensando', () async {
+    final backend = FakeBackend(loaded: ModelCatalog.reasoner, reply: ['Sumo 345 por 12…', ' son 4140.</think>', '\n\nEl resultado es 4140.']);
+    final o = Orchestrator(backend: backend, search: WebSearchService.custom([FakeProvider()]));
+    final events = await collect(o, request('Calcula 345 * 12 paso a paso', installed: {ModelCatalog.reasoner, ModelCatalog.llama}));
+
+    final texts = events.whereType<TextEvent>().toList();
+    expect(texts.first.isThinking, isTrue);
+    expect(texts.first.text, isEmpty);
+    expect(texts.last.isThinking, isFalse);
+    expect(events.whereType<DoneEvent>().single.text, 'El resultado es 4140.');
+    expect(backend.lastRole, AgentRole.reasoning);
+  });
+
+  test('si DeepSeek se queda sin tokens pensando, se muestra lo que razonó', () async {
+    final backend = FakeBackend(loaded: ModelCatalog.reasoner, reply: ['Voy pensando mucho…']);
+    final o = Orchestrator(backend: backend, search: WebSearchService.custom([FakeProvider()]));
+    final events = await collect(o, request('Calcula 12 * 12', installed: {ModelCatalog.reasoner}));
+    expect(events.whereType<DoneEvent>().single.text, contains('No alcancé a terminar de razonar'));
+  });
+
+  test('el rol elegido a mano manda aunque el orquestador esté apagado', () async {
+    final backend = FakeBackend(loaded: ModelCatalog.llama);
+    final o = Orchestrator(backend: backend, search: WebSearchService.custom([FakeProvider()]));
+    await collect(o, request('hola', installed: {ModelCatalog.llama, ModelCatalog.coder}, routing: false, forced: AgentRole.code));
+    expect(backend.loads, [ModelCatalog.coder]);
+  });
+
+  test('con el orquestador apagado todo va al modelo general', () async {
+    final backend = FakeBackend(loaded: ModelCatalog.llama);
+    final o = Orchestrator(backend: backend, search: WebSearchService.custom([FakeProvider()]));
+    await collect(o, request('Escribe una función en Dart', installed: {ModelCatalog.llama, ModelCatalog.coder}, routing: false));
+    expect(backend.loads, isEmpty);
+    expect(backend.lastRole, AgentRole.general);
+  });
+
+  test('sin ningún modelo descargado lanza NoModelInstalledException', () async {
+    final o = Orchestrator(backend: FakeBackend(), search: WebSearchService.custom([FakeProvider()]));
+    expect(() => collect(o, request('hola', installed: {})), throwsA(isA<NoModelInstalledException>()));
+  });
+
+  test('si el motor falla, el error llega a quien llamó (para mostrarlo con Reintentar)', () async {
+    final backend = FakeBackend(loaded: ModelCatalog.llama)..failWith = Exception('Failed to decode prompt');
+    final o = Orchestrator(backend: backend, search: WebSearchService.custom([FakeProvider()]));
+    expect(() => collect(o, request('Cuéntame algo')), throwsException);
+  });
+
+  test('spanishDate formatea la fecha en español', () {
+    expect(Orchestrator.spanishDate(DateTime(2027, 3, 1)), '1 de marzo de 2027');
+  });
+}

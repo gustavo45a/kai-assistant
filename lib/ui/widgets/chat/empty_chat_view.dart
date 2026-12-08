@@ -27,7 +27,7 @@ class EmptyChatView extends StatelessWidget {
   static const List<ChatSuggestion> suggestions = [
     ChatSuggestion(Icons.code_rounded, 'Escribe código', 'Crea un script en Flutter que lea un archivo JSON'),
     ChatSuggestion(Icons.lightbulb_outline_rounded, 'Explícame algo', 'Explícame la arquitectura MVVM con un ejemplo sencillo'),
-    ChatSuggestion(Icons.edit_note_rounded, 'Ayúdame a escribir', 'Ayúdame a escribir un correo formal para pedir una cita'),
+    ChatSuggestion(Icons.language_rounded, 'Busca en internet', 'Busca en internet las últimas noticias de tecnología'),
     ChatSuggestion(Icons.school_outlined, 'Estudia conmigo', 'Hazme un resumen para estudiar las leyes de Newton'),
   ];
 

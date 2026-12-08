@@ -1,0 +1,296 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
+import '../../models/agent_role.dart';
+import '../../models/local_model.dart';
+import '../../models/prompt_template.dart';
+import '../local_llm_service.dart';
+import 'intent_router.dart';
+import 'model_selector.dart';
+import 'orchestrator_settings.dart';
+import 'think_filter.dart';
+import 'web_search_service.dart';
+
+/// Acceso al motor de inferencia; se abstrae para poder probar el orquestador sin el motor nativo.
+abstract class OrchestratorBackend {
+  String? get loadedModelId;
+  Future<void> loadModel(LocalModel model, String path, {int threads});
+  Stream<String> generate(
+    String prompt,
+    Map<String, dynamic> variables, {
+    List<Map<String, String>>? history,
+    AgentRole role,
+    String? webContext,
+    String? todayLabel,
+  });
+  Future<void> stop();
+}
+
+/// Implementación real sobre [LocalLLMService].
+class LocalLlmBackend implements OrchestratorBackend {
+  final LocalLLMService _llm;
+
+  LocalLlmBackend([LocalLLMService? llm]) : _llm = llm ?? LocalLLMService.instance;
+
+  @override
+  String? get loadedModelId => _llm.isModelLoaded ? _llm.loadedModelId : null;
+
+  @override
+  Future<void> loadModel(LocalModel model, String path, {int threads = 4}) =>
+      _llm.initializeRealModel(path, threads: threads, template: model.template, modelId: model.id);
+
+  @override
+  Stream<String> generate(
+    String prompt,
+    Map<String, dynamic> variables, {
+    List<Map<String, String>>? history,
+    AgentRole role = AgentRole.general,
+    String? webContext,
+    String? todayLabel,
+  }) =>
+      _llm.generateResponseStream(prompt, variables, history: history, role: role, webContext: webContext, todayLabel: todayLabel);
+
+  @override
+  Future<void> stop() => _llm.stop();
+}
+
+/// Todo lo que el orquestador necesita saber de un mensaje.
+class OrchestratorRequest {
+  final String prompt;
+  final List<Map<String, String>> history;
+  final Map<String, dynamic> variables;
+  final List<LocalModel> catalog;
+
+  /// Modelos descargados: id → ruta del archivo.
+  final Map<String, String> installedPaths;
+  final bool routingEnabled;
+  final WebSearchMode webMode;
+
+  /// Especialidad elegida a mano por el usuario (manda sobre la detección).
+  final AgentRole? forcedRole;
+  final String? preferredGeneralId;
+  final double totalRamGb;
+  final int threads;
+
+  const OrchestratorRequest({
+    required this.prompt,
+    required this.history,
+    required this.variables,
+    required this.catalog,
+    required this.installedPaths,
+    this.routingEnabled = true,
+    this.webMode = WebSearchMode.auto,
+    this.forcedRole,
+    this.preferredGeneralId,
+    this.totalRamGb = 4.0,
+    this.threads = 4,
+  });
+}
+
+/// Eventos que el orquestador va emitiendo para que la pantalla muestre los pasos.
+abstract class OrchestratorEvent {
+  const OrchestratorEvent();
+}
+
+/// Decisión tomada: qué especialidad, qué modelo y si buscará en internet.
+class PlanEvent extends OrchestratorEvent {
+  final RoutePlan plan;
+  final LocalModel model;
+  final bool willSwitchModel;
+  final bool willSearch;
+
+  const PlanEvent({required this.plan, required this.model, required this.willSwitchModel, required this.willSearch});
+}
+
+/// Paso en curso en lenguaje claro ("Buscando en internet…").
+class StatusEvent extends OrchestratorEvent {
+  final String text;
+
+  const StatusEvent(this.text);
+}
+
+class SourcesEvent extends OrchestratorEvent {
+  final List<WebSource> sources;
+  final String? provider;
+
+  const SourcesEvent(this.sources, this.provider);
+}
+
+/// Texto visible acumulado de la respuesta (ya sin el razonamiento interno).
+class TextEvent extends OrchestratorEvent {
+  final String text;
+
+  /// El modelo de razonamiento todavía está pensando.
+  final bool isThinking;
+
+  const TextEvent(this.text, {this.isThinking = false});
+}
+
+class DoneEvent extends OrchestratorEvent {
+  final String text;
+  final AgentRole role;
+  final LocalModel model;
+  final List<WebSource> sources;
+
+  /// Por qué no se pudo buscar en internet, si se había intentado.
+  final String? searchError;
+
+  /// Especialista recomendado que no está instalado.
+  final LocalModel? missingSpecialist;
+
+  const DoneEvent({
+    required this.text,
+    required this.role,
+    required this.model,
+    this.sources = const [],
+    this.searchError,
+    this.missingSpecialist,
+  });
+}
+
+/// No hay ningún modelo descargado que pueda atender el mensaje.
+class NoModelInstalledException implements Exception {
+  final AgentRole role;
+
+  const NoModelInstalledException(this.role);
+
+  @override
+  String toString() => 'NoModelInstalledException($role)';
+}
+
+/// Orquestador de Kai: decide la especialidad, elige y carga el modelo adecuado,
+/// consulta internet si hace falta y genera la respuesta.
+///
+/// No usa un modelo extra para decidir: el motor nativo mantiene un solo modelo en
+/// RAM, así que el "orquestador" es un router de reglas que no consume memoria y los
+/// especialistas se cargan por turnos.
+class Orchestrator {
+  final OrchestratorBackend backend;
+  final WebSearchService search;
+  final DateTime Function() now;
+  bool _cancelled = false;
+
+  Orchestrator({OrchestratorBackend? backend, WebSearchService? search, DateTime Function()? now})
+      : backend = backend ?? LocalLlmBackend(),
+        search = search ?? WebSearchService.instance,
+        now = now ?? DateTime.now;
+
+  void cancel() {
+    _cancelled = true;
+    backend.stop();
+  }
+
+  static const List<String> _months = [
+    'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+  ];
+
+  @visibleForTesting
+  static String spanishDate(DateTime d) => '${d.day} de ${_months[d.month - 1]} de ${d.year}';
+
+  /// Decide si este mensaje debe consultar internet.
+  @visibleForTesting
+  static bool shouldSearch(RoutePlan plan, WebSearchMode mode) {
+    switch (mode) {
+      case WebSearchMode.off:
+        return false;
+      case WebSearchMode.always:
+        return true;
+      case WebSearchMode.auto:
+        return plan.search != SearchIntent.none;
+    }
+  }
+
+  Stream<OrchestratorEvent> run(OrchestratorRequest r) async* {
+    _cancelled = false;
+
+    // 1. Planificar
+    var plan = IntentRouter.route(r.prompt, forcedRole: r.forcedRole);
+    if (!r.routingEnabled && r.forcedRole == null) {
+      plan = RoutePlan(
+        role: AgentRole.general,
+        confidence: 1.0,
+        search: plan.search,
+        searchScore: plan.searchScore,
+        searchQuery: plan.searchQuery,
+        reason: 'Orquestador desactivado',
+      );
+    }
+    final doSearch = shouldSearch(plan, r.webMode);
+
+    final choice = ModelSelector.choose(
+      role: plan.role,
+      catalog: r.catalog,
+      installed: r.installedPaths.keys.toSet(),
+      totalRamGb: r.totalRamGb,
+      loadedId: backend.loadedModelId,
+      preferredGeneralId: r.preferredGeneralId,
+      confidence: plan.confidence,
+    );
+    final model = choice.model;
+    if (model == null) throw NoModelInstalledException(plan.role);
+
+    final needsLoad = backend.loadedModelId != model.id;
+    yield PlanEvent(plan: plan, model: model, willSwitchModel: needsLoad && backend.loadedModelId != null, willSearch: doSearch);
+
+    // 2. Buscar en internet y cargar el modelo a la vez: así la búsqueda no suma tiempo a la carga.
+    Future<SearchOutcome>? searching;
+    if (doSearch) {
+      yield const StatusEvent('Buscando en internet…');
+      searching = search.search(plan.searchQuery);
+    }
+
+    if (needsLoad) {
+      yield StatusEvent('Cargando ${model.name}…');
+      await backend.loadModel(model, r.installedPaths[model.id]!, threads: r.threads);
+    }
+    if (_cancelled) return;
+
+    var sources = const <WebSource>[];
+    String? searchError;
+    if (searching != null) {
+      final outcome = await searching;
+      if (_cancelled) return;
+      if (outcome.hasResults) {
+        sources = outcome.sources;
+        yield SourcesEvent(sources, outcome.provider);
+      } else {
+        searchError = outcome.error ?? 'No se encontraron resultados.';
+      }
+    }
+
+    // 3. Responder
+    yield const StatusEvent('Escribiendo…');
+    final webContext = sources.isEmpty ? null : WebSearchService.buildContext(sources);
+    // La plantilla de DeepSeek abre <think> al final del prompt, así que su respuesta empieza dentro del razonamiento.
+    final filter = ThinkFilter(startsInside: model.template == PromptTemplate.deepseek);
+
+    final stream = backend.generate(
+      r.prompt,
+      r.variables,
+      history: r.history,
+      role: plan.role,
+      webContext: webContext,
+      todayLabel: webContext == null ? null : spanishDate(now()),
+    );
+
+    await for (final chunk in stream) {
+      if (_cancelled) break;
+      filter.add(chunk);
+      yield TextEvent(filter.visible, isThinking: filter.isThinking);
+    }
+
+    var text = filter.finish();
+    if (text.trim().isEmpty && filter.thinking.isNotEmpty) {
+      // Se acabaron los tokens antes de que terminara de razonar: mejor mostrar lo que llevaba que nada.
+      text = 'No alcancé a terminar de razonar. Esto es lo que llevaba:\n\n${filter.thinking}';
+    }
+
+    yield DoneEvent(
+      text: text,
+      role: plan.role,
+      model: model,
+      sources: sources,
+      searchError: searchError,
+      missingSpecialist: choice.missingSpecialist,
+    );
+  }
+}

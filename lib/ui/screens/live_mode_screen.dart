@@ -6,6 +6,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:speech_to_text/speech_recognition_error.dart';
 
+import '../../models/agent_role.dart';
 import '../../models/app_theme.dart';
 import '../../models/chat_thread.dart';
 import '../../models/kai_persona.dart';
@@ -347,6 +348,8 @@ class _LiveModeScreenState extends State<LiveModeScreen>
               ? MemoryService.instance.memories
               : <String>[],
         },
+        // Voz continua: prompt corto y respuestas breves para que Kai conteste más rápido.
+        role: AgentRole.quick,
       );
 
       await for (final chunk in stream) {

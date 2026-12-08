@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
@@ -14,6 +15,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'live_mode_screen.dart';
 import '../../models/app_theme.dart';
@@ -37,6 +39,13 @@ import '../widgets/chat/chat_style.dart';
 import '../widgets/chat/empty_chat_view.dart';
 import '../widgets/voice_settings_sheet.dart';
 import '../../services/device_profile.dart';
+import '../../models/agent_role.dart';
+import '../../models/prompt_template.dart';
+import '../../services/orchestrator/model_catalog.dart';
+import '../../services/orchestrator/orchestrator_service.dart';
+import '../../services/orchestrator/orchestrator_settings.dart';
+import '../../services/orchestrator/web_search_service.dart';
+import '../widgets/orchestrator_sheet.dart';
 
 class VantablackHome extends StatefulWidget {
   final String username;
@@ -55,8 +64,8 @@ class VantablackHome extends StatefulWidget {
 }
 
 class _VantablackHomeState extends State<VantablackHome> {
-  final String _versionHub = "3.2.0";
-  final int _currentBuildNumber = 41;
+  final String _versionHub = "3.3.0";
+  final int _currentBuildNumber = 42;
   // APK publicado por CI en la última release de GitHub; version.json puede indicar otra URL en "url".
   String _urlApkRemoto = "https://github.com/gustavo45a/kai-assistant/releases/latest/download/vantablack_hub.apk";
   final GlobalKey _repaintBoundaryKey = GlobalKey();
@@ -81,6 +90,11 @@ class _VantablackHomeState extends State<VantablackHome> {
   String? _customBgImagePath;
 
   bool _isGenerating = false;
+  final Orchestrator _orchestrator = Orchestrator();
+  AgentRole? _forcedRole; // null = Kai elige el especialista
+  final ValueNotifier<_RunStatus> _runStatus = ValueNotifier(const _RunStatus());
+  String? _modelsDir;
+  String _descargandoNombre = '';
   bool _detenidoPorUsuario = false;
   bool _isEngineInitializing = true;
   bool _descargandoOta = false;
@@ -105,38 +119,8 @@ class _VantablackHomeState extends State<VantablackHome> {
   final ScrollController _scrollController = ScrollController();
   final ValueNotifier<String> _currentStreamingMessage = ValueNotifier<String>('');
 
-  final List<LocalModel> _modelosDisponibles = [
-    LocalModel(
-      id: "llama_3_2_1b",
-      name: "Llama 3.2 1B Instruct",
-      size: "750 MB",
-      requiredRamGb: 2.5,
-      urlGguf: "https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF/resolve/main/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
-      badge: "RECOMENDADO",
-      badgeColor: const Color(0xFF00B4D8),
-      description: "Modelo ultrarrápido optimizado por Meta para dispositivos móviles con RAM ajustada.",
-    ),
-    LocalModel(
-      id: "qwen_0.5b_chat_q4",
-      name: "Qwen 2.5 0.5B Chat",
-      size: "390 MB",
-      requiredRamGb: 1.5,
-      urlGguf: "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf",
-      badge: "LIGERO",
-      badgeColor: const Color(0xFF2ECC71),
-      description: "Respuesta instantánea con huella de RAM mínima. Ideal para pruebas en caliente.",
-    ),
-    LocalModel(
-      id: "deepseek_r1_1.5b",
-      name: "DeepSeek R1 Distill 1.5B",
-      size: "1.1 GB",
-      requiredRamGb: 3.8,
-      urlGguf: "https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B-GGUF/resolve/main/DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M.gguf",
-      badge: "RAZONAMIENTO",
-      badgeColor: const Color(0xFF9D4EDD),
-      description: "Capacidad avanzada de razonamiento y resolución de código paso a paso.",
-    ),
-  ];
+  // Catálogo de modelos locales: cada especialidad del orquestador usa uno distinto.
+  final List<LocalModel> _modelosDisponibles = ModelCatalog.build();
 
   @override
   void initState() {
@@ -148,6 +132,7 @@ class _VantablackHomeState extends State<VantablackHome> {
     Future.microtask(() async {
       try {
         await DeviceProfile.instance.load();
+        await OrchestratorSettings.instance.init();
         await KaiTtsService.instance.init();
         await MemoryService.instance.init();
         final colorVal = await AppSettings.getCustomAccentColor();
@@ -160,7 +145,13 @@ class _VantablackHomeState extends State<VantablackHome> {
         // Inicialización en background si el modelo local ya existe
         if (_activeThread.rutaModeloLocal != null && File(_activeThread.rutaModeloLocal!).existsSync()) {
           try {
-            await LocalLLMService.instance.initializeRealModel(_activeThread.rutaModeloLocal!, threads: DeviceProfile.instance.llmThreads);
+            final chatModel = ModelCatalog.byId(_modelosDisponibles, _activeThread.iaModel);
+            await LocalLLMService.instance.initializeRealModel(
+              _activeThread.rutaModeloLocal!,
+              threads: DeviceProfile.instance.llmThreads,
+              template: chatModel?.template ?? PromptTemplate.chatml,
+              modelId: chatModel?.id,
+            );
             _activeThread.modeloInicializado = true;
           } catch (_) {}
         }
@@ -299,9 +290,17 @@ class _VantablackHomeState extends State<VantablackHome> {
     }
   }
 
+  /// Modelos descargados: id → ruta del archivo.
+  Map<String, String> _installedModelPaths() {
+    final dir = _modelsDir;
+    if (dir == null) return {};
+    return {for (final m in _modelosDisponibles) if (m.isDownloaded) m.id: '$dir/${m.id}.gguf'};
+  }
+
   Future<void> _verificarModelosDescargados() async {
     try {
       final dir = await getApplicationDocumentsDirectory();
+      _modelsDir = dir.path;
       for (var model in _modelosDisponibles) {
         final filePath = "${dir.path}/${model.id}.gguf";
         final file = File(filePath);
@@ -320,6 +319,7 @@ class _VantablackHomeState extends State<VantablackHome> {
     setState(() {
       _descargandoModelo = true;
       _progresoModelo = 0.0;
+      _descargandoNombre = targetModel.name;
     });
 
     String? partialPath;
@@ -345,11 +345,22 @@ class _VantablackHomeState extends State<VantablackHome> {
       await File(partialPath).rename(filePath);
 
       targetModel.isDownloaded = true;
-      thread.iaModel = targetModel.id;
-      thread.rutaModeloLocal = filePath;
+      _modelsDir = dir.path;
 
-      await LocalLLMService.instance.initializeRealModel(filePath, threads: DeviceProfile.instance.llmThreads);
-      thread.modeloInicializado = true;
+      // Un modelo general pasa a ser el del chat; un especialista solo se instala y el
+      // orquestador lo carga cuando haga falta (no se carga ahora para no gastar RAM).
+      final isGeneral = targetModel.roles.contains(AgentRole.general);
+      if (isGeneral) {
+        thread.iaModel = targetModel.id;
+        thread.rutaModeloLocal = filePath;
+        await LocalLLMService.instance.initializeRealModel(
+          filePath,
+          threads: DeviceProfile.instance.llmThreads,
+          template: targetModel.template,
+          modelId: targetModel.id,
+        );
+        thread.modeloInicializado = true;
+      }
 
       if (mounted) {
         setState(() {
@@ -363,7 +374,12 @@ class _VantablackHomeState extends State<VantablackHome> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: const Color(0xFF1E2029),
-            content: Text("¡Modelo ${targetModel.name} listo para usar!", style: const TextStyle(color: Color(0xFF00E5FF))),
+            content: Text(
+              isGeneral
+                  ? "¡Modelo ${targetModel.name} listo para usar!"
+                  : "¡${targetModel.name} listo! Kai lo usará para ${targetModel.roles.map((r) => r.label.toLowerCase()).join(' y ')}.",
+              style: const TextStyle(color: Color(0xFF00E5FF)),
+            ),
           ),
         );
       }
@@ -461,7 +477,7 @@ class _VantablackHomeState extends State<VantablackHome> {
     final threadActual = _activeThread;
     final promptToSend = customPrompt ?? _chatController.text.trim();
 
-    // 2. BLOQUEO DE ESTADO: Prevenir envíos múltiples concurrentes y 'Bad state: Already generating'
+    // Prevenir envíos múltiples concurrentes y 'Bad state: Already generating'
     if (promptToSend.isEmpty || threadActual.pensando || _isGenerating) return;
 
     if (customPrompt == null) {
@@ -475,6 +491,9 @@ class _VantablackHomeState extends State<VantablackHome> {
       threadActual.title = shortTitle;
     }
 
+    // Historial previo: el mensaje actual lo agrega el orquestador al armar el prompt.
+    final history = List<Map<String, String>>.from(threadActual.messages);
+
     _detenidoPorUsuario = false;
     setState(() {
       _isGenerating = true;
@@ -485,72 +504,92 @@ class _VantablackHomeState extends State<VantablackHome> {
     });
 
     _currentStreamingMessage.value = "...";
+    _runStatus.value = const _RunStatus(step: 'Pensando…');
     _scrollToBottom();
 
     // Extraer memoria aprendida
     MemoryService.instance.extractMemoryFromInteraction(promptToSend);
 
+    final settings = OrchestratorSettings.instance;
+    String lastRaw = '';
+    DoneEvent? done;
+
     try {
-      if (!LocalLLMService.instance.isModelLoaded && threadActual.rutaModeloLocal != null) {
-        // Hilos según la gama del equipo: en gama baja se deja un núcleo libre para la UI.
-        await LocalLLMService.instance.initializeRealModel(threadActual.rutaModeloLocal!, threads: DeviceProfile.instance.llmThreads);
-        threadActual.modeloInicializado = true;
-      }
+      final request = OrchestratorRequest(
+        prompt: promptToSend,
+        history: history,
+        variables: {
+          'modoEstudiante': _currentMode == CoreMode.estudiante,
+          'mode': _currentMode,
+          'username': widget.username,
+          'memoriaAprendida': MemoryService.instance.isLearningEnabled ? MemoryService.instance.memories : <String>[],
+        },
+        catalog: _modelosDisponibles,
+        installedPaths: _installedModelPaths(),
+        routingEnabled: settings.enabled,
+        webMode: settings.webSearch,
+        forcedRole: _forcedRole,
+        preferredGeneralId: threadActual.iaModel,
+        totalRamGb: _totalRamGb,
+        threads: DeviceProfile.instance.llmThreads,
+      );
 
-      if (LocalLLMService.instance.isModelLoaded) {
-        final stream = LocalLLMService.instance.generateResponseStream(
-          promptToSend,
-          {
-            'modoEstudiante': _currentMode == CoreMode.estudiante,
-            'mode': _currentMode,
-            'username': widget.username,
-            'memoriaAprendida': MemoryService.instance.isLearningEnabled
-                ? MemoryService.instance.memories
-                : <String>[],
-          },
-          // Excluir el mensaje actual del usuario y el placeholder "...": buildChatMLPrompt ya agrega el prompt al final.
-          history: threadActual.messages.sublist(0, threadActual.messages.length - 2),
-        );
+      final throttle = Stopwatch()..start();
+      await for (final event in _orchestrator.run(request)) {
+        if (!_isGenerating) break; // el usuario pulsó "detener"
 
-        final responseBuffer = StringBuffer();
-        final throttle = Stopwatch()..start();
-        await for (final chunk in stream) {
-          if (!_isGenerating) break;
-          responseBuffer.write(chunk);
-          final parseResult = KaiPersona.extractEmotionFromStream(responseBuffer.toString());
-          final cleanStreaming = parseResult.cleanText.isNotEmpty ? parseResult.cleanText : responseBuffer.toString();
-
-          if (parseResult.detectedEmotion != null && parseResult.detectedEmotion != _currentKaiEmotion) {
-            _currentKaiEmotion = parseResult.detectedEmotion!;
+        if (event is PlanEvent) {
+          _runStatus.value = _runStatus.value.copyWith(role: event.plan.role, modelName: event.model.name);
+        } else if (event is StatusEvent) {
+          _runStatus.value = _runStatus.value.copyWith(step: event.text);
+        } else if (event is SourcesEvent) {
+          _runStatus.value = _runStatus.value.copyWith(sources: event.sources);
+        } else if (event is TextEvent) {
+          lastRaw = event.text;
+          final parsed = KaiPersona.extractEmotionFromStream(event.text);
+          final clean = parsed.cleanText.isNotEmpty ? parsed.cleanText : event.text;
+          if (parsed.detectedEmotion != null && parsed.detectedEmotion != _currentKaiEmotion) {
+            _currentKaiEmotion = parsed.detectedEmotion!;
           }
-
+          if (event.isThinking != _runStatus.value.thinking) {
+            _runStatus.value = _runStatus.value.copyWith(thinking: event.isThinking);
+          }
           // Solo la burbuja en streaming escucha este notifier, y como mucho ~20 veces por segundo.
           if (throttle.elapsedMilliseconds >= 50) {
             throttle.reset();
-            _currentStreamingMessage.value = cleanStreaming;
+            _currentStreamingMessage.value = clean;
             _followStreamingScroll();
           }
+        } else if (event is DoneEvent) {
+          done = event;
         }
-
-        final finalResult = KaiPersona.extractEmotionFromStream(responseBuffer.toString());
-        final cleanText = finalResult.cleanText.isNotEmpty ? finalResult.cleanText : responseBuffer.toString();
-
-        if (finalResult.detectedEmotion != null) {
-          _currentKaiEmotion = finalResult.detectedEmotion!;
-        }
-        threadActual.messages.last = {
-          "sender": "assistant",
-          "text": cleanText.trim().isEmpty && _detenidoPorUsuario ? "Respuesta detenida." : cleanText,
-        };
-        if (!_detenidoPorUsuario) {
-          unawaited(_speakText(cleanText));
-        }
-      } else {
-        await Future.delayed(const Duration(milliseconds: 600));
-        final fallbackMsg = "El modelo ${_getNomModel(_activeThread.iaModel)} no está descargado aún. Pulsa el botón de descarga en la barra superior o en el sidebar para cargarlo localmente.";
-        threadActual.messages.last = {"sender": "assistant", "text": fallbackMsg};
-        _currentKaiEmotion = KaiEmotion.neutral;
       }
+
+      final rawText = done?.text ?? lastRaw;
+      final finalResult = KaiPersona.extractEmotionFromStream(rawText);
+      final cleanText = finalResult.cleanText.isNotEmpty ? finalResult.cleanText : rawText;
+      if (finalResult.detectedEmotion != null) {
+        _currentKaiEmotion = finalResult.detectedEmotion!;
+      }
+
+      final finished = done;
+      threadActual.messages.last = {
+        "sender": "assistant",
+        "text": cleanText.trim().isEmpty && _detenidoPorUsuario ? "Respuesta detenida." : cleanText,
+        if (finished != null) "role": finished.role.name,
+        if (finished != null) "model": finished.model.name,
+        if (finished != null && finished.sources.isNotEmpty) "sources": WebSource.encodeList(finished.sources),
+        if (finished?.searchError != null) "webError": finished!.searchError!,
+        if (finished?.missingSpecialist != null) "suggest": finished!.missingSpecialist!.id,
+      };
+      if (!_detenidoPorUsuario && cleanText.trim().isNotEmpty) {
+        unawaited(_speakText(cleanText));
+      }
+    } on NoModelInstalledException {
+      final fallbackMsg =
+          "Todavía no tienes ningún modelo descargado. Abre el menú → Modelos y descarga uno para empezar a conversar sin internet.";
+      threadActual.messages.last = {"sender": "assistant", "text": fallbackMsg};
+      _currentKaiEmotion = KaiEmotion.neutral;
     } catch (e) {
       // El error se guarda marcado: se muestra como tarjeta con "Reintentar" y no entra al historial del modelo.
       debugPrint("Error de inferencia local: $e");
@@ -563,8 +602,8 @@ class _VantablackHomeState extends State<VantablackHome> {
       };
       _currentKaiEmotion = KaiEmotion.neutral;
     } finally {
-      // 2. BLOQUEO DE ESTADO: Resetear isGenerating tanto al finalizar como al fallar
       _currentStreamingMessage.value = "";
+      _runStatus.value = const _RunStatus();
       if (mounted) {
         setState(() {
           threadActual.pensando = false;
@@ -581,7 +620,7 @@ class _VantablackHomeState extends State<VantablackHome> {
     if (!_isGenerating) return;
     _detenidoPorUsuario = true;
     setState(() => _isGenerating = false);
-    LocalLLMService.instance.stop();
+    _orchestrator.cancel();
     KaiTtsService.instance.stop();
   }
 
@@ -745,7 +784,31 @@ class _VantablackHomeState extends State<VantablackHome> {
                                   "RAM Req: ${model.requiredRamGb} GB",
                                   style: TextStyle(color: theme.subtitleColor, fontSize: 10.5, fontFamily: 'monospace'),
                                 ),
-                                if (model.isDownloaded) ...[
+                                if (model.isDownloaded && !model.roles.contains(AgentRole.general)) ...[
+                                  Flexible(
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: theme.primaryColor.withValues(alpha: 0.14),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.hub_rounded, size: 14, color: theme.primaryColor),
+                                          const SizedBox(width: 6),
+                                          Flexible(
+                                            child: Text(
+                                              "Kai lo usa para ${model.roles.map((r) => r.label.toLowerCase()).join(' y ')}",
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(color: theme.primaryColor, fontSize: 11, fontWeight: FontWeight.bold),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ] else if (model.isDownloaded) ...[
                                   ElevatedButton.icon(
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: isActiveInThread
@@ -769,7 +832,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                                       style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                                     ),
                                   ),
-                                ] else if (_descargandoModelo && _activeThread.iaModel == model.id) ...[
+                                ] else if (_descargandoModelo && _descargandoNombre == model.name) ...[
                                   Expanded(
                                     child: Padding(
                                       padding: const EdgeInsets.only(left: 16),
@@ -1697,7 +1760,17 @@ class _VantablackHomeState extends State<VantablackHome> {
                 closeDrawer();
                 _mostrarModalModelos();
               }),
-              _sidebarItem(colors, Icons.graphic_eq_rounded, 'Voz de Kai', onTap: () {
+              _sidebarItem(colors, Icons.hub_rounded, 'Orquestador', onTap: () {
+          closeDrawer();
+          showOrchestratorSheet(
+            context,
+            theme,
+            models: _modelosDisponibles,
+            totalRamGb: _totalRamGb,
+            onDownload: (model) => _descargarModeloLlmNativamente(_activeThread, model: model),
+          );
+        }),
+        _sidebarItem(colors, Icons.graphic_eq_rounded, 'Voz de Kai', onTap: () {
                 closeDrawer();
                 showVoiceSettingsSheet(context, theme);
               }),
@@ -1795,7 +1868,9 @@ class _VantablackHomeState extends State<VantablackHome> {
                         children: [
                           Text('Kai', style: TextStyle(color: colors.text, fontSize: 17, fontWeight: FontWeight.w600)),
                           Text(
-                            _isEngineInitializing ? 'Cargando $activeModelName…' : activeModelName,
+                            _descargandoModelo
+                                ? 'Descargando $_descargandoNombre ${(_progresoModelo * 100).toStringAsFixed(0)} %'
+                                : (_isEngineInitializing ? 'Cargando $activeModelName…' : activeModelName),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(color: colors.muted, fontSize: 11.5),
@@ -1901,6 +1976,17 @@ class _VantablackHomeState extends State<VantablackHome> {
                 onStop: _detenerGeneracion,
                 onMic: _toggleListening,
                 onAttach: () => _mostrarModalToolbox(context),
+                webMode: OrchestratorSettings.instance.webSearch,
+                onWebTap: () async {
+                  await OrchestratorSettings.instance.cycleWebSearch();
+                  if (!mounted) return;
+                  final mode = OrchestratorSettings.instance.webSearch;
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(SnackBar(content: Text('Búsqueda en internet: ${mode.label}. ${mode.description}'), duration: const Duration(seconds: 2)));
+                },
+                forcedRole: _forcedRole,
+                onRoleTap: () => showRolePicker(context, theme, _forcedRole, (role) => setState(() => _forcedRole = role)),
               ),
             ),
           ),
@@ -1918,13 +2004,23 @@ class _VantablackHomeState extends State<VantablackHome> {
 
     // Solo la última respuesta escucha el streaming: el resto de la lista no se redibuja por token.
     if (_isGenerating && isLast) {
-      return ValueListenableBuilder<String>(
-        valueListenable: _currentStreamingMessage,
-        builder: (context, streaming, _) => AssistantMessageView(
-          text: KaiPersona.cleanEmotionTags(streaming.isNotEmpty ? streaming : text),
-          colors: colors,
-          isStreaming: true,
-        ),
+      return AnimatedBuilder(
+        animation: Listenable.merge([_currentStreamingMessage, _runStatus]),
+        builder: (context, _) {
+          final st = _runStatus.value;
+          final streaming = _currentStreamingMessage.value;
+          return AssistantMessageView(
+            text: KaiPersona.cleanEmotionTags(streaming.isNotEmpty ? streaming : text),
+            colors: colors,
+            isStreaming: true,
+            role: st.role,
+            modelName: st.modelName,
+            sources: st.sources,
+            status: st.step,
+            isThinking: st.thinking,
+            onOpenSource: _abrirFuente,
+          );
+        },
       );
     }
 
@@ -1938,11 +2034,43 @@ class _VantablackHomeState extends State<VantablackHome> {
       );
     }
 
+    final role = AgentRoleInfo.fromName(msg["role"]);
+    final suggested = ModelCatalog.byId(_modelosDisponibles, msg["suggest"]);
+    final suggestion = (suggested != null && !suggested.isDownloaded && role != null)
+        ? "Para ${role.label.toLowerCase()}, instala ${suggested.name} (${suggested.size}) y responderé mucho mejor."
+        : null;
+
     return AssistantMessageView(
       text: text,
       colors: colors,
+      role: role,
+      modelName: msg["model"],
+      sources: WebSource.decodeList(msg["sources"]),
+      webError: msg["webError"],
+      suggestion: suggestion,
+      onSuggestionTap: _mostrarModalModelos,
+      onOpenSource: _abrirFuente,
       onSpeak: () => KaiTtsService.instance.speakWithEmotion(text, _currentKaiEmotion),
     );
+  }
+
+  /// Abre una fuente en el navegador; si no se puede, copia el enlace.
+  Future<void> _abrirFuente(WebSource source) async {
+    final uri = Uri.tryParse(source.url);
+    var opened = false;
+    if (uri != null && (uri.scheme == 'http' || uri.scheme == 'https')) {
+      try {
+        opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } catch (_) {}
+    }
+    if (!opened && mounted) {
+      await Clipboard.setData(ClipboardData(text: source.url));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No pude abrir el enlace; lo copié al portapapeles.'), duration: Duration(seconds: 2)),
+        );
+      }
+    }
   }
 
   /// Quita la respuesta fallida y vuelve a enviar el último mensaje del usuario.
@@ -1954,4 +2082,23 @@ class _VantablackHomeState extends State<VantablackHome> {
     setState(() => messages.removeRange(lastUser, messages.length));
     _procesarMensajeLocal(prompt);
   }
+}
+
+/// Estado visible de la respuesta en curso: pasos del orquestador y fuentes encontradas.
+class _RunStatus {
+  final String step;
+  final AgentRole? role;
+  final String? modelName;
+  final bool thinking;
+  final List<WebSource> sources;
+
+  const _RunStatus({this.step = '', this.role, this.modelName, this.thinking = false, this.sources = const []});
+
+  _RunStatus copyWith({String? step, AgentRole? role, String? modelName, bool? thinking, List<WebSource>? sources}) => _RunStatus(
+        step: step ?? this.step,
+        role: role ?? this.role,
+        modelName: modelName ?? this.modelName,
+        thinking: thinking ?? this.thinking,
+        sources: sources ?? this.sources,
+      );
 }
