@@ -45,5 +45,6 @@ jobs:
         if bash scripts/verificar_firma_apk.sh sinfirma.apk >/dev/null 2>&1; then bad "un APK sin firma pasó la verificación"; else ok "un APK sin firma falla como debe"; fi
 
         echo "## 5) Sin apksigner devuelve el código 2"
-        APKSIGNER=/no/existe bash scripts/verificar_firma_apk.sh firmado.apk >/dev/null 2>&1; [ $? -eq 2 ] && ok "código 2 sin apksigner" || bad "código distinto de 2"
+        rc=0; APKSIGNER=/no/existe bash scripts/verificar_firma_apk.sh firmado.apk >/dev/null 2>&1 || rc=$?
+        [ "$rc" -eq 2 ] && ok "código 2 sin apksigner" || bad "código $rc (se esperaba 2)"
         exit $fail
