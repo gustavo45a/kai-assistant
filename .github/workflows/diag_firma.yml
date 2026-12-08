@@ -1,0 +1,20 @@
+name: Diagnóstico firma (temporal)
+on:
+  push:
+    branches: [ 'ci-diag-firma' ]
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Mostrar qué imprime apksigner
+      run: |
+        APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n1)
+        echo "apksigner: $APKSIGNER"; "$APKSIGNER" --version || true
+        curl -sSL -o base.apk https://f-droid.org/F-Droid.apk; ls -l base.apk
+        echo "##### verify --print-certs (APK firmado normal)"; "$APKSIGNER" verify --print-certs base.apk 2>&1 | cat -A | cut -c1-200 | head -20
+        echo "##### verify --print-certs -v"; "$APKSIGNER" verify --print-certs -v base.apk 2>&1 | cut -c1-200 | head -20
+        echo "##### re-firmado con clave tipo depuración"
+        keytool -genkeypair -keystore dbg.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" 2>/dev/null
+        cp base.apk dbg.apk && "$APKSIGNER" sign --ks dbg.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey dbg.apk
+        "$APKSIGNER" verify --print-certs dbg.apk 2>&1 | cut -c1-200 | head -10
