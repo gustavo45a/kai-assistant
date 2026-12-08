@@ -37,14 +37,26 @@ android {
         versionName "3.3.0"
 
         multiDexEnabled true
+    }
 
-        // APK ligero: con KAI_ABIS="arm64-v8a,armeabi-v7a" solo se empaquetan esas arquitecturas,
-        // también las librerías nativas de los plugins (llama, sherpa-onnx). La opción
-        // --target-platform de Flutter no basta: solo filtra el motor de Flutter.
-        def kaiAbis = System.getenv("KAI_ABIS")
-        if (kaiAbis) {
+    // APK ligero: con kai.abis=arm64-v8a,armeabi-v7a (gradle.properties) solo se empaquetan esas
+    // arquitecturas, también las librerías nativas de los plugins (llama, sherpa-onnx/onnxruntime).
+    // La opción --target-platform de Flutter no basta: solo filtra el motor de Flutter. Además de
+    // abiFilters se excluyen explícitamente las carpetas sobrantes, que es lo que garantiza el resultado.
+    def kaiAbis = project.findProperty("kai.abis") ?: System.getenv("KAI_ABIS")
+    if (kaiAbis) {
+        def keep = kaiAbis.split(",").collect { it.trim() }
+        defaultConfig {
             ndk {
-                kaiAbis.split(",").each { abi -> abiFilters abi.trim() }
+                keep.each { abi -> abiFilters abi }
+            }
+        }
+        packaging {
+            jniLibs {
+                (["arm64-v8a", "armeabi-v7a", "x86_64", "x86"] - keep).each { abi ->
+                    excludes.add("lib/${abi}/**")
+                    excludes.add("**/${abi}/**")
+                }
             }
         }
     }
