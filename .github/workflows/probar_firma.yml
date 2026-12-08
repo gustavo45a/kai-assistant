@@ -144,3 +144,5 @@ jobs:
 
         if ($script:fallos -gt 0) { Write-Host "`nFALLARON $($script:fallos) comprobaciones"; exit 1 }
         Write-Host "`nTodas las comprobaciones pasaron"
+        # El paso 7 provoca a propósito un error de salida; sin este exit, el paso heredaría ese código.
+        exit 0
