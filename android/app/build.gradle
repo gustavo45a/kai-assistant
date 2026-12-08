@@ -5,6 +5,14 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
+// Firma de release: si existe android/key.properties (lo crea CI a partir de los
+// secretos del repo) se firma siempre con la misma clave; si no, con la de depuración.
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withReader("UTF-8") { reader -> keystoreProperties.load(reader) }
+}
+
 android {
     namespace = "com.tuproyecto.kai.kai_app" // Actualizado para que coincida con tu app
     compileSdk = flutter.compileSdkVersion
@@ -25,17 +33,48 @@ android {
         minSdkVersion 26
         targetSdkVersion 34
         
-        versionCode 40
-        versionName "3.1.0"
+        versionCode 42
+        versionName "3.3.0"
 
         multiDexEnabled true
     }
 
+    // APK ligero: con kai.abis=arm64-v8a,armeabi-v7a (gradle.properties) solo se empaquetan esas
+    // arquitecturas, también las librerías nativas de los plugins (llama, sherpa-onnx/onnxruntime).
+    // La opción --target-platform de Flutter no basta: solo filtra el motor de Flutter. Además de
+    // abiFilters se excluyen explícitamente las carpetas sobrantes, que es lo que garantiza el resultado.
+    def kaiAbis = project.findProperty("kai.abis") ?: System.getenv("KAI_ABIS")
+    if (kaiAbis) {
+        def keep = kaiAbis.split(",").collect { it.trim() }
+        defaultConfig {
+            ndk {
+                keep.each { abi -> abiFilters abi }
+            }
+        }
+        packaging {
+            jniLibs {
+                (["arm64-v8a", "armeabi-v7a", "x86_64", "x86"] - keep).each { abi ->
+                    excludes.add("lib/${abi}/**")
+                    excludes.add("**/${abi}/**")
+                }
+            }
+        }
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePropertiesFile.exists()) {
+                keyAlias keystoreProperties["keyAlias"]
+                keyPassword keystoreProperties["keyPassword"]
+                storeFile file(keystoreProperties["storeFile"])
+                storePassword keystoreProperties["storePassword"]
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.debug
+            signingConfig = keystorePropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug
 
             minifyEnabled false
             shrinkResources false

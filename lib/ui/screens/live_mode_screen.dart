@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' as ui;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +6,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:speech_to_text/speech_recognition_error.dart';
 
+import '../../models/agent_role.dart';
 import '../../models/app_theme.dart';
 import '../../models/chat_thread.dart';
 import '../../models/kai_persona.dart';
@@ -14,6 +14,7 @@ import '../../services/local_llm_service.dart';
 import '../../services/kai_tts_service.dart';
 import '../../services/memory_service.dart';
 import '../widgets/apple_glass_icon_button.dart';
+import '../widgets/glass_blur.dart';
 
 /// Estados del ciclo de conversación en tiempo real del Modo Live
 enum LiveModeState {
@@ -347,6 +348,8 @@ class _LiveModeScreenState extends State<LiveModeScreen>
               ? MemoryService.instance.memories
               : <String>[],
         },
+        // Voz continua: prompt corto y respuestas breves para que Kai conteste más rápido.
+        role: AgentRole.quick,
       );
 
       await for (final chunk in stream) {
@@ -700,8 +703,8 @@ class _LiveModeScreenState extends State<LiveModeScreen>
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(20),
-                      child: BackdropFilter(
-                        filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                      child: GlassBlur(
+                        sigma: 16,
                         child: Text(
                           _liveTranscript,
                           textAlign: TextAlign.center,

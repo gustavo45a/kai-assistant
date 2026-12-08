@@ -7,9 +7,29 @@ on:
 
 jobs:
   build-apk:
+    name: Android (Flutter ${{ matrix.flutter }})
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    # Se compila con dos versiones de Flutter:
+    #  - 3.47.8 (principal): la última que funciona con el Android Gradle Plugin 8.11.1 del proyecto.
+    #    Es la única que sube el APK/zip y publica la release.
+    #  - 3.50.2 (aviso temprano): puede fallar sin bloquear nada; sirve para enterarse a tiempo de
+    #    cuándo habrá que migrar el proyecto a un Flutter más nuevo.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flutter: '3.47.8'
+            primary: true
+          - flutter: '3.50.2'
+            primary: false
+    continue-on-error: ${{ !matrix.primary }}
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
     steps:
     - uses: actions/checkout@v4
@@ -20,9 +40,12 @@ jobs:
         distribution: 'zulu'
         java-version: '17'
 
-    - name: Set up Flutter
+    # Versión fija (no "stable" a secas): GitHub avanzó a un Flutter (3.50) que no es compatible con
+    # el Android Gradle Plugin 8.11.1 de este proyecto y la compilación de Android dejó de funcionar.
+    - name: Set up Flutter ${{ matrix.flutter }}
       uses: subosito/flutter-action@v2
       with:
+        flutter-version: ${{ matrix.flutter }}
         channel: 'stable'
 
     - name: Install Android NDK
@@ -31,21 +54,113 @@ jobs:
     - name: Install Dependencies
       run: flutter pub get
 
-    - name: Build APK Release
-      run: flutter build apk --release --android-skip-build-dependency-validation
+    - name: Configure Release Signing
+      run: |
+        if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+          echo "::warning::Sin el secreto ANDROID_KEYSTORE_BASE64 el APK se firma con una clave temporal y no podrá actualizar instalaciones anteriores."
+          exit 0
+        fi
+        echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release.jks
+        {
+          echo "storeFile=release.jks"
+          echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+          echo "keyAlias=$ANDROID_KEY_ALIAS"
+          echo "keyPassword=${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+        } > android/key.properties
 
-    - name: Prepare Release
+    # APK completo: arm64, arm de 32 bits y x86_64 (esta última solo sirve en emuladores y Chromebooks).
+    - name: Build APK Release (completo)
+      run: |
+        flutter build apk --release --android-skip-build-dependency-validation
+        cp build/app/outputs/flutter-apk/app-release.apk vantablack_hub_completo.apk
+
+    # APK ligero: sin x86_64. Es el que descarga la actualización automática de la app
+    # (releases/latest/download/vantablack_hub.apk), así que lleva el nombre "vantablack_hub.apk".
+    - name: Build APK Release (ligero)
+      if: matrix.primary
+      run: |
+        printf '\nkai.abis=arm64-v8a,armeabi-v7a\n' >> android/gradle.properties
+        flutter build apk --release --android-skip-build-dependency-validation --target-platform android-arm,android-arm64
+        cp build/app/outputs/flutter-apk/app-release.apk vantablack_hub.apk
+
+    # Comprueba que cada APK trae lo que debe: si el ligero se compilara por error con x86_64,
+    # la release saldría con el tamaño equivocado sin que nadie lo note.
+    - name: Verify APK contents
+      if: matrix.primary
+      run: |
+        ls -l vantablack_hub.apk vantablack_hub_completo.apk
+        for f in vantablack_hub.apk vantablack_hub_completo.apk; do
+          echo "== arquitecturas en $f"
+          unzip -l "$f" | awk '$4 ~ /^lib\// {split($4,p,"/"); n[p[2]]++; s[p[2]]+=$1} END {for (a in n) printf "   %-12s %3d archivos %6.1f MB\n", a, n[a], s[a]/1048576}'
+        done
+        unzip -l vantablack_hub_completo.apk | grep -q 'lib/x86_64/' || { echo "::error::El APK completo no trae x86_64"; exit 1; }
+        if unzip -l vantablack_hub.apk | grep -q 'lib/x86_64/'; then echo "::error::El APK ligero no debe traer x86_64"; exit 1; fi
+        unzip -l vantablack_hub.apk | grep -q 'lib/arm64-v8a/' || { echo "::error::El APK ligero no trae arm64"; exit 1; }
+
+    # Comprueba con qué clave quedó firmado cada APK. Si la huella cambia entre versiones, Android
+    # rechaza actualizar encima de la instalada y el usuario tiene que desinstalar y perder sus datos.
+    - name: Verify release signing
+      if: matrix.primary
+      run: |
+        rc=0
+        RES=$(bash scripts/verificar_firma_apk.sh vantablack_hub.apk vantablack_hub_completo.apk) || rc=$?
+        if [ "$rc" -eq 2 ]; then
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "::error::No hay apksigner: no se puede comprobar la firma de la release."; exit 1
+          fi
+          echo "::warning::No se encontró apksigner: no se pudo comprobar la firma."; exit 0
+        elif [ "$rc" -ne 0 ]; then
+          echo "::error::No se pudo verificar la firma de los APK."; exit 1
+        fi
+        DN=$(echo "$RES" | sed -n 1p | cut -d'|' -f2)
+        SHA=$(echo "$RES" | sed -n 1p | cut -d'|' -f3)
+        SHA2=$(echo "$RES" | sed -n 2p | cut -d'|' -f3)
+        echo "Firmante: $DN"
+        echo "Huella SHA-256: $SHA"
+        { echo "### Firma de los APK"; echo "- Firmante: \`$DN\`"; echo "- Huella SHA-256: \`$SHA\`"; } >> "$GITHUB_STEP_SUMMARY"
+        if [ "$SHA" != "$SHA2" ]; then echo "::error::Los dos APK están firmados con claves distintas"; exit 1; fi
+        if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+          if echo "$DN" | grep -qi 'Android Debug'; then
+            echo "::error::Hay clave de firma configurada pero el APK salió firmado con la de depuración"; exit 1
+          fi
+          echo "Firmado con la clave de release."
+        else
+          echo "::warning::Sin ANDROID_KEYSTORE_BASE64 el APK se firmó con una clave temporal que cambia en cada compilación."
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "::error::No se publica una release sin la clave de firma: cada usuario tendría que desinstalar la app para actualizar. Crea la clave con scripts/crear_clave_firma.sh y guarda los secretos ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD y ANDROID_KEY_ALIAS."
+            exit 1
+          fi
+        fi
+
+    - name: Read Version
       run: |
         VERSION=$(grep '^version:' pubspec.yaml | sed -E 's/version: *([0-9.]+).*/\1/')
         echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-        cp build/app/outputs/flutter-apk/app-release.apk vantablack_hub.apk
+
+    # En ramas distintas de main el APK queda como artefacto de la ejecución, sin publicarse.
+    - name: Upload Build Artifact
+      if: matrix.primary && github.ref != 'refs/heads/main'
+      uses: actions/upload-artifact@v4
+      with:
+        name: vantablack_hub-${{ env.VERSION }}-apk
+        path: |
+          vantablack_hub.apk
+          vantablack_hub_completo.apk
 
     - name: Upload to Release
+      if: matrix.primary && github.ref == 'refs/heads/main'
       uses: ncipollo/release-action@v1
       with:
-        artifacts: "vantablack_hub.apk"
+        artifacts: "vantablack_hub.apk,vantablack_hub_completo.apk"
         tag: "v${{ env.VERSION }}"
         name: "Vantablack Hub v${{ env.VERSION }}"
+        body: |
+          **Android**
+          - `vantablack_hub.apk` — ligero (arm64 y arm de 32 bits). Para teléfonos y tablets reales; es el que usa la actualización automática de la app.
+          - `vantablack_hub_completo.apk` — completo (incluye x86_64). Solo hace falta para emuladores y Chromebooks.
+
+          **Windows**
+          - `vantablack_hub_windows.zip`
         allowUpdates: true
         makeLatest: true
         token: ${{ secrets.GITHUB_TOKEN }}

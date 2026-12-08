@@ -1,0 +1,89 @@
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Cuándo Kai puede consultar internet.
+enum WebSearchMode {
+  /// Nunca: todo se queda en el dispositivo.
+  off,
+
+  /// Solo cuando lo pides o el tema lo exige (noticias, clima, precios, versiones…).
+  auto,
+
+  /// En cada mensaje.
+  always,
+}
+
+extension WebSearchModeInfo on WebSearchMode {
+  String get label {
+    switch (this) {
+      case WebSearchMode.off:
+        return 'Apagada';
+      case WebSearchMode.auto:
+        return 'Automática';
+      case WebSearchMode.always:
+        return 'Siempre';
+    }
+  }
+
+  String get description {
+    switch (this) {
+      case WebSearchMode.off:
+        return 'Kai responde solo con lo que sabe. Nada sale de tu dispositivo.';
+      case WebSearchMode.auto:
+        return 'Busca cuando lo pides o cuando el tema necesita datos actuales.';
+      case WebSearchMode.always:
+        return 'Busca en internet para cada pregunta.';
+    }
+  }
+}
+
+/// Preferencias del orquestador, guardadas en el dispositivo.
+class OrchestratorSettings extends ChangeNotifier {
+  static final OrchestratorSettings instance = OrchestratorSettings._();
+  OrchestratorSettings._();
+
+  static const String keyEnabled = 'orchestrator_enabled';
+  static const String keyWebMode = 'orchestrator_web_mode';
+
+  bool _enabled = true;
+  WebSearchMode _webSearch = WebSearchMode.auto;
+  bool _loaded = false;
+
+  /// Elegir automáticamente el modelo especialista según el mensaje.
+  bool get enabled => _enabled;
+  WebSearchMode get webSearch => _webSearch;
+
+  Future<void> init() async {
+    if (_loaded) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _enabled = prefs.getBool(keyEnabled) ?? true;
+      final name = prefs.getString(keyWebMode);
+      _webSearch = WebSearchMode.values.firstWhere((m) => m.name == name, orElse: () => WebSearchMode.auto);
+    } catch (e) {
+      debugPrint('OrchestratorSettings.init: $e');
+    }
+    _loaded = true;
+    notifyListeners();
+  }
+
+  Future<void> setEnabled(bool value) async {
+    _enabled = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(keyEnabled, value);
+  }
+
+  Future<void> setWebSearch(WebSearchMode mode) async {
+    _webSearch = mode;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(keyWebMode, mode.name);
+  }
+
+  /// Apagada → Automática → Siempre → Apagada (para el botón del globo).
+  Future<void> cycleWebSearch() {
+    final next = WebSearchMode.values[(_webSearch.index + 1) % WebSearchMode.values.length];
+    return setWebSearch(next);
+  }
+}

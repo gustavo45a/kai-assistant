@@ -1,0 +1,148 @@
+# Prueba de extremo a extremo de los scripts de firma: la clave que crea crear_clave_firma.sh firma un
+# APK de verdad, y verificar_firma_apk.sh debe leer la misma huella, reconocer la firma de depuración y
+# fallar con archivos inválidos o sin firma. Protege la verificación que impide publicar una release
+# firmada con la clave equivocada.
+name: Probar scripts de firma
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, 'claude/**' ]
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/probar_firma.yml'
+jobs:
+  probar:
+    name: Linux (bash)
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Probar scripts de firma de extremo a extremo
+      run: |
+        set -u
+        APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n1)
+        curl -sSL -o base.apk https://f-droid.org/F-Droid.apk
+        fail=0; ok() { echo "  ✔ $1"; }; bad() { echo "  ✘ $1"; fail=1; }
+
+        echo "## 1) Clave creada con scripts/crear_clave_firma.sh, firmando un APK"
+        bash scripts/crear_clave_firma.sh "$PWD/kai-firma" > crear.log 2>&1 || { cat crear.log; exit 1; }
+        PASS=$(grep ANDROID_KEYSTORE_PASSWORD kai-firma/SECRETOS.txt | awk '{print $2}')
+        SCRIPT_FP=$(grep 'Huella SHA-256:' crear.log | sed 's/.*: //')
+        cp base.apk firmado.apk
+        "$APKSIGNER" sign --ks kai-firma/kai-release.jks --ks-pass pass:"$PASS" --ks-key-alias kai firmado.apk 2>/dev/null
+        R=$(bash scripts/verificar_firma_apk.sh firmado.apk); echo "  $R"
+        APK_FP=$(echo "$R" | cut -d'|' -f3); APK_DN=$(echo "$R" | cut -d'|' -f2)
+        echo "  huella del script: $SCRIPT_FP"; echo "  huella del APK   : $APK_FP"
+        [ "$SCRIPT_FP" = "$APK_FP" ] && ok "la huella del APK coincide con la que imprime crear_clave_firma.sh" || bad "las huellas NO coinciden"
+        echo "$APK_DN" | grep -q 'Vantablack Hub' && ok "firmante correcto: $APK_DN" || bad "firmante inesperado"
+        echo "$APK_DN" | grep -qi 'Android Debug' && bad "se detectó como depuración" || ok "no se confunde con la clave de depuración"
+
+        echo "## 2) APK firmado con una clave tipo depuración"
+        keytool -genkeypair -keystore dbg.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" 2>/dev/null
+        cp base.apk dbg.apk; "$APKSIGNER" sign --ks dbg.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey dbg.apk 2>/dev/null
+        R=$(bash scripts/verificar_firma_apk.sh dbg.apk); echo "  $R"
+        echo "$R" | cut -d'|' -f2 | grep -qi 'Android Debug' && ok "la firma de depuración se reconoce" || bad "NO se reconoció la firma de depuración"
+
+        echo "## 3) Dos APK con la misma clave comparten huella"
+        cp base.apk otro.apk; "$APKSIGNER" sign --ks kai-firma/kai-release.jks --ks-pass pass:"$PASS" --ks-key-alias kai otro.apk 2>/dev/null
+        S1=$(bash scripts/verificar_firma_apk.sh firmado.apk | cut -d'|' -f3); S2=$(bash scripts/verificar_firma_apk.sh otro.apk | cut -d'|' -f3)
+        [ "$S1" = "$S2" ] && ok "misma huella en ambos" || bad "huellas distintas"
+
+        echo "## 4) Archivos que NO son un APK firmado deben fallar (no dar un falso verde)"
+        printf 'no soy un apk' > basura.apk
+        if bash scripts/verificar_firma_apk.sh basura.apk >/dev/null 2>&1; then bad "basura.apk pasó la verificación"; else ok "basura.apk falla como debe"; fi
+        unzip -p base.apk AndroidManifest.xml > /dev/null; cp base.apk sinfirma.apk; zip -q -d sinfirma.apk 'META-INF/*' || true
+        if bash scripts/verificar_firma_apk.sh sinfirma.apk >/dev/null 2>&1; then bad "un APK sin firma pasó la verificación"; else ok "un APK sin firma falla como debe"; fi
+
+        echo "## 5) Sin apksigner devuelve el código 2"
+        rc=0; APKSIGNER=/no/existe bash scripts/verificar_firma_apk.sh firmado.apk >/dev/null 2>&1 || rc=$?
+        [ "$rc" -eq 2 ] && ok "código 2 sin apksigner" || bad "código $rc (se esperaba 2)"
+        exit $fail
+
+  probar-windows:
+    name: Windows (${{ matrix.shell }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [ powershell, pwsh ]   # Windows PowerShell 5.1 (el que trae Windows) y PowerShell 7
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+    - uses: actions/checkout@v4
+    - name: Probar scripts\crear_clave_firma.ps1 de extremo a extremo
+      run: |
+        $script:fallos = 0
+        function Ok($m)  { Write-Host "  [OK] $m" }
+        function Mal($m) { Write-Host "  [FALLA] $m"; $script:fallos++ }
+        $carpeta = Join-Path $PWD 'kai-firma'
+
+        Write-Host '## 1) El archivo conserva el BOM UTF-8 (sin él, Windows PowerShell 5.1 rompe los acentos)'
+        $cabecera = [System.IO.File]::ReadAllBytes("$PWD\scripts\crear_clave_firma.ps1")[0..2]
+        if (($cabecera -join ',') -eq '239,187,191') { Ok 'BOM UTF-8 presente' } else { Mal 'falta el BOM UTF-8' }
+
+        Write-Host '## 1b) Los acentos del script se interpretan bien (no "Ã³" en lugar de "ó")'
+        $errores = $null; $tokens = $null
+        $arbol = [System.Management.Automation.Language.Parser]::ParseFile("$PWD\scripts\crear_clave_firma.ps1", [ref]$tokens, [ref]$errores)
+        $textos = $arbol.FindAll({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -or $n -is [System.Management.Automation.Language.ExpandableStringExpressionAst] }, $true) | ForEach-Object { $_.Value }
+        $bien = $textos | Where-Object { $_ -like '*Se cre*la carpeta*' } | Select-Object -First 1
+        if ($bien -and $bien.Contains([string][char]0x00F3)) { Ok 'la "ó" de "creó" se lee bien' } else { Mal "los acentos se leen mal: $bien" }
+        if ($errores.Count -eq 0) { Ok 'el script no tiene errores de sintaxis' } else { Mal "errores de sintaxis: $errores" }
+
+        Write-Host '## 2) Crear la clave (como lo haría el usuario: con -ExecutionPolicy Bypass)'
+        $salida = & ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File scripts\crear_clave_firma.ps1 -Carpeta $carpeta 2>&1 | Out-String
+        $codigo = $LASTEXITCODE
+        Write-Host ($salida -replace '[0-9a-f]{40}','<contraseña>')
+        if ($codigo -eq 0) { Ok 'terminó con código 0' } else { Mal "código $codigo" }
+        foreach ($f in 'kai-release.jks','SECRETOS.txt','ANDROID_KEYSTORE_BASE64.txt') {
+          if (Test-Path (Join-Path $carpeta $f)) { Ok "existe $f" } else { Mal "falta $f" }
+        }
+        $huellaScript = ''
+        if ($salida -match 'Huella SHA-256:\s*([0-9A-F:]{95})') { $huellaScript = $Matches[1] }
+        if ($huellaScript) { Ok "huella impresa: $huellaScript" } else { Mal 'no imprimió la huella' }
+
+        Write-Host '## 3) El base64 es una sola línea y reconstruye exactamente la clave'
+        $b64 = [System.IO.File]::ReadAllText((Join-Path $carpeta 'ANDROID_KEYSTORE_BASE64.txt'))
+        if ($b64 -notmatch '[\r\n ]') { Ok 'una sola línea, sin espacios' } else { Mal 'el base64 tiene saltos de línea o espacios' }
+        $original = (Get-FileHash (Join-Path $carpeta 'kai-release.jks') -Algorithm SHA256).Hash
+        [System.IO.File]::WriteAllBytes("$PWD\reconstruida.jks", [Convert]::FromBase64String($b64))
+        $reconstruida = (Get-FileHash "$PWD\reconstruida.jks" -Algorithm SHA256).Hash
+        if ($original -eq $reconstruida) { Ok 'el base64 reconstruye la misma clave' } else { Mal 'el base64 NO reconstruye la clave' }
+
+        Write-Host '## 4) SECRETOS.txt trae lo que hay que guardar en GitHub'
+        $sec = [System.IO.File]::ReadAllText((Join-Path $carpeta 'SECRETOS.txt'))
+        if ($sec -match 'ANDROID_KEYSTORE_PASSWORD\s+([0-9a-f]{40})\r?\n') { $clave = $Matches[1]; Ok 'contraseña de 40 caracteres hexadecimales' } else { Mal 'no encontré la contraseña' }
+        if ($sec -match 'ANDROID_KEY_ALIAS\s+kai') { Ok 'alias kai' } else { Mal 'falta el alias' }
+        if ($sec.Contains($huellaScript)) { Ok 'incluye la huella' } else { Mal 'no incluye la huella' }
+        # Se miran los bytes: String.StartsWith ignora el carácter invisible del BOM y respondería siempre "sí".
+        $inicio = [System.IO.File]::ReadAllBytes((Join-Path $carpeta 'SECRETOS.txt'))[0..2]
+        if (($inicio -join ',') -eq '239,187,191') { Mal 'SECRETOS.txt tiene BOM' } else { Ok 'SECRETOS.txt sin BOM' }
+
+        Write-Host '## 5) Firmar un APK con esa clave: la huella debe coincidir con la que imprimió el script'
+        $apksigner = Get-ChildItem "$env:ANDROID_HOME\build-tools\*\apksigner.bat" | Sort-Object { [version]$_.Directory.Name } | Select-Object -Last 1
+        Invoke-WebRequest -UseBasicParsing -Uri https://f-droid.org/F-Droid.apk -OutFile base.apk
+        Copy-Item base.apk firmado.apk
+        & $apksigner.FullName sign --ks "$carpeta\kai-release.jks" --ks-pass "pass:$clave" --ks-key-alias kai firmado.apk 2>&1 | Out-Null
+        $verif = & $apksigner.FullName verify --print-certs firmado.apk 2>&1 | Out-String
+        if ($verif -match 'certificate SHA-256 digest:\s*([0-9a-f]{64})') {
+          $huellaApk = (($Matches[1].ToUpper() -split '(.{2})' | Where-Object { $_ }) -join ':')
+          Write-Host "  huella del APK: $huellaApk"
+          if ($huellaApk -eq $huellaScript) { Ok 'la huella del APK coincide con la del script' } else { Mal 'las huellas NO coinciden' }
+        } else { Mal "no pude leer la firma del APK: $verif" }
+        if ($verif -match 'certificate DN:.*Vantablack Hub') { Ok 'firmante: Vantablack Hub' } else { Mal 'firmante inesperado' }
+
+        Write-Host '## 6) Segunda ejecución: no debe sobrescribir la clave'
+        $salida2 = & ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File scripts\crear_clave_firma.ps1 -Carpeta $carpeta 2>&1 | Out-String
+        $codigo2 = $LASTEXITCODE
+        $despues = (Get-FileHash (Join-Path $carpeta 'kai-release.jks') -Algorithm SHA256).Hash
+        if ($codigo2 -ne 0) { Ok "se negó (código $codigo2)" } else { Mal 'no se negó a sobrescribir' }
+        if ($despues -eq $original) { Ok 'la clave quedó intacta' } else { Mal 'LA CLAVE CAMBIÓ' }
+
+        Write-Host '## 7) Sin Java debe explicar cómo instalarlo, no fallar a ciegas'
+        $salida3 = & ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -Command "`$env:Path='C:\Windows\System32'; `$env:JAVA_HOME=''; `$env:ProgramFiles='C:\nada'; `${env:ProgramFiles(x86)}='C:\nada'; `$env:LOCALAPPDATA='C:\nada'; & '$PWD\scripts\crear_clave_firma.ps1' -Carpeta '$PWD\otra'; exit `$LASTEXITCODE" 2>&1 | Out-String
+        if ($LASTEXITCODE -ne 0 -and $salida3 -match 'winget install') { Ok 'sugiere instalar Java con winget' } else { Mal "no explicó cómo instalar Java (código $LASTEXITCODE): $salida3" }
+
+        if ($script:fallos -gt 0) { Write-Host "`nFALLARON $($script:fallos) comprobaciones"; exit 1 }
+        Write-Host "`nTodas las comprobaciones pasaron"
+        # El paso 7 provoca a propósito un error de salida; sin este exit, el paso heredaría ese código.
+        exit 0

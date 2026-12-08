@@ -131,9 +131,13 @@ class KaiPersona {
     String? username,
     List<String>? learnedMemories,
     int maxPromptChars = 2400,
+    bool compact = false,
+    String roleInstructions = '',
   }) {
     final userLabel = (username != null && username.trim().isNotEmpty) ? username.trim() : "Usuario";
     final buffer = StringBuffer();
+
+    if (compact) return _buildCompactSystemPrompt(mode, userLabel, learnedMemories, maxPromptChars, roleInstructions);
 
     // 1. IDENTIDAD Y PERSONALIDAD OFICIAL
     buffer.writeln("Eres Kai, el asistente técnico de élite y núcleo de inteligencia artificial de Vantablack Hub.");
@@ -152,7 +156,7 @@ class KaiPersona {
       "- [emo:thinking] : Cuando comiences a desglosar un problema complejo, analizar hipótesis o debatir alternativas.\n"
       "- [emo:focused] : Cuando escribas bloques de código crítico, arquitectura de bajo nivel, scripts de terminal o optimización.\n"
       "- [emo:smug] : Cuando presentes una solución elegante y óptima, demuestres tu eficiencia o resuelvas un bug difícil.\n"
-      "Ejemplo de formato: [emo:focused] Aquí tienes la implementación optimizada..."
+      "El tag va pegado al principio y después sigue tu respuesta normal; nunca lo expliques ni lo repitas."
     );
 
     // 3. MODO DE EJECUCIÓN (NORMAL vs ESTUDIANTE)
@@ -204,7 +208,45 @@ class KaiPersona {
       }
     }
 
+    if (roleInstructions.isNotEmpty) {
+      buffer.writeln("\n--- ESPECIALIDAD ---");
+      buffer.writeln(roleInstructions);
+    }
+
     return buffer.toString().trim();
+  }
+
+  /// Versión corta (~550 caracteres) para contextos de 1024 tokens y respuestas rápidas.
+  static String _buildCompactSystemPrompt(
+    CoreMode mode,
+    String userLabel,
+    List<String>? learnedMemories,
+    int maxPromptChars,
+    String roleInstructions,
+  ) {
+    final b = StringBuffer();
+    b.writeln("Eres Kai, el asistente técnico de Vantablack Hub: cercano, amable y muy preciso. Hablas en español con $userLabel.");
+    b.writeln("Empieza siempre tu respuesta con un tag de emoción: [emo:neutral], [emo:happy], [emo:thinking], [emo:focused] o [emo:smug].");
+    b.writeln(mode == CoreMode.estudiante
+        ? "Modo estudiante: razona paso a paso y explica el porqué."
+        : "Modo normal: respuestas concisas y directas.");
+
+    if (learnedMemories != null && learnedMemories.isNotEmpty) {
+      final budget = (maxPromptChars * 0.12).toInt().clamp(80, 300);
+      var used = 0;
+      final items = <String>[];
+      for (final memory in learnedMemories) {
+        final item = memory.trim();
+        if (item.isNotEmpty && used + item.length + 3 < budget) {
+          items.add(item);
+          used += item.length + 3;
+        }
+      }
+      if (items.isNotEmpty) b.writeln("Datos de $userLabel: ${items.join('; ')}.");
+    }
+
+    if (roleInstructions.isNotEmpty) b.writeln(roleInstructions);
+    return b.toString().trim();
   }
 
   /// Extrae la emoción en tiempo real del buffer acumulado del stream y limpia el texto para visualización.
