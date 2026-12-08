@@ -97,6 +97,39 @@ jobs:
         if unzip -l vantablack_hub.apk | grep -q 'lib/x86_64/'; then echo "::error::El APK ligero no debe traer x86_64"; exit 1; fi
         unzip -l vantablack_hub.apk | grep -q 'lib/arm64-v8a/' || { echo "::error::El APK ligero no trae arm64"; exit 1; }
 
+    # Comprueba con qué clave quedó firmado cada APK. Si la huella cambia entre versiones, Android
+    # rechaza actualizar encima de la instalada y el usuario tiene que desinstalar y perder sus datos.
+    - name: Verify release signing
+      if: matrix.primary
+      run: |
+        APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n1)
+        if [ -z "$APKSIGNER" ]; then
+          echo "::warning::No se encontró apksigner: no se pudo comprobar la firma."
+          exit 0
+        fi
+        for f in vantablack_hub.apk vantablack_hub_completo.apk; do
+          "$APKSIGNER" verify --print-certs "$f" > "certs_$f.txt" || { echo "::error::La firma de $f no es válida"; cat "certs_$f.txt"; exit 1; }
+        done
+        DN=$(grep -m1 'Signer #1 certificate DN' certs_vantablack_hub.apk.txt | sed 's/^[^:]*: //')
+        SHA=$(grep -m1 'Signer #1 certificate SHA-256' certs_vantablack_hub.apk.txt | sed 's/^[^:]*: //' | sed 's/../&:/g; s/:$//' | tr 'a-f' 'A-F')
+        SHA2=$(grep -m1 'Signer #1 certificate SHA-256' certs_vantablack_hub_completo.apk.txt | sed 's/^[^:]*: //' | sed 's/../&:/g; s/:$//' | tr 'a-f' 'A-F')
+        echo "Firmante: $DN"
+        echo "Huella SHA-256: $SHA"
+        { echo "### Firma de los APK"; echo "- Firmante: \`$DN\`"; echo "- Huella SHA-256: \`$SHA\`"; } >> "$GITHUB_STEP_SUMMARY"
+        if [ "$SHA" != "$SHA2" ]; then echo "::error::Los dos APK están firmados con claves distintas"; exit 1; fi
+        if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+          if echo "$DN" | grep -qi 'Android Debug'; then
+            echo "::error::Hay clave de firma configurada pero el APK salió firmado con la de depuración"; exit 1
+          fi
+          echo "Firmado con la clave de release."
+        else
+          echo "::warning::Sin ANDROID_KEYSTORE_BASE64 el APK se firmó con una clave temporal que cambia en cada compilación."
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "::error::No se publica una release sin la clave de firma: cada usuario tendría que desinstalar la app para actualizar. Crea la clave con scripts/crear_clave_firma.sh y guarda los secretos ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD y ANDROID_KEY_ALIAS."
+            exit 1
+          fi
+        fi
+
     - name: Read Version
       run: |
         VERSION=$(grep '^version:' pubspec.yaml | sed -E 's/version: *([0-9.]+).*/\1/')
