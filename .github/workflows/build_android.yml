@@ -68,14 +68,34 @@ jobs:
           echo "keyPassword=${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
         } > android/key.properties
 
-    - name: Build APK Release
-      run: flutter build apk --release --android-skip-build-dependency-validation
+    # APK completo: arm64, arm de 32 bits y x86_64 (esta última solo sirve en emuladores y Chromebooks).
+    - name: Build APK Release (completo)
+      run: |
+        flutter build apk --release --android-skip-build-dependency-validation
+        cp build/app/outputs/flutter-apk/app-release.apk vantablack_hub_completo.apk
 
-    - name: Prepare Release
+    # APK ligero: sin x86_64. Es el que descarga la actualización automática de la app
+    # (releases/latest/download/vantablack_hub.apk), así que lleva el nombre "vantablack_hub.apk".
+    - name: Build APK Release (ligero)
+      if: matrix.primary
+      run: |
+        flutter build apk --release --android-skip-build-dependency-validation --target-platform android-arm,android-arm64
+        cp build/app/outputs/flutter-apk/app-release.apk vantablack_hub.apk
+
+    # Comprueba que cada APK trae lo que debe: si el ligero se compilara por error con x86_64,
+    # la release saldría con el tamaño equivocado sin que nadie lo note.
+    - name: Verify APK contents
+      if: matrix.primary
+      run: |
+        ls -l vantablack_hub.apk vantablack_hub_completo.apk
+        unzip -l vantablack_hub_completo.apk | grep -q 'lib/x86_64/' || { echo "::error::El APK completo no trae x86_64"; exit 1; }
+        if unzip -l vantablack_hub.apk | grep -q 'lib/x86_64/'; then echo "::error::El APK ligero no debe traer x86_64"; exit 1; fi
+        unzip -l vantablack_hub.apk | grep -q 'lib/arm64-v8a/' || { echo "::error::El APK ligero no trae arm64"; exit 1; }
+
+    - name: Read Version
       run: |
         VERSION=$(grep '^version:' pubspec.yaml | sed -E 's/version: *([0-9.]+).*/\1/')
         echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-        cp build/app/outputs/flutter-apk/app-release.apk vantablack_hub.apk
 
     # En ramas distintas de main el APK queda como artefacto de la ejecución, sin publicarse.
     - name: Upload Build Artifact
@@ -83,15 +103,24 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: vantablack_hub-${{ env.VERSION }}-apk
-        path: vantablack_hub.apk
+        path: |
+          vantablack_hub.apk
+          vantablack_hub_completo.apk
 
     - name: Upload to Release
       if: matrix.primary && github.ref == 'refs/heads/main'
       uses: ncipollo/release-action@v1
       with:
-        artifacts: "vantablack_hub.apk"
+        artifacts: "vantablack_hub.apk,vantablack_hub_completo.apk"
         tag: "v${{ env.VERSION }}"
         name: "Vantablack Hub v${{ env.VERSION }}"
+        body: |
+          **Android**
+          - `vantablack_hub.apk` — ligero (arm64 y arm de 32 bits). Para teléfonos y tablets reales; es el que usa la actualización automática de la app.
+          - `vantablack_hub_completo.apk` — completo (incluye x86_64). Solo hace falta para emuladores y Chromebooks.
+
+          **Windows**
+          - `vantablack_hub_windows.zip`
         allowUpdates: true
         makeLatest: true
         token: ${{ secrets.GITHUB_TOKEN }}

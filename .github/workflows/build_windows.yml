@@ -80,6 +80,8 @@ jobs:
         artifacts: "vantablack_hub_windows.zip"
         tag: "v${{ env.VERSION }}"
         name: "Vantablack Hub v${{ env.VERSION }}"
+        # La descripción de la release la escribe el workflow de Android; aquí no se pisa.
+        omitBodyDuringUpdate: true
         allowUpdates: true
         makeLatest: true
         token: ${{ secrets.GITHUB_TOKEN }}
