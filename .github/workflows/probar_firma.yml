@@ -1,0 +1,58 @@
+# Prueba de extremo a extremo de los scripts de firma: la clave que crea crear_clave_firma.sh firma un
+# APK de verdad, y verificar_firma_apk.sh debe leer la misma huella, reconocer la firma de depuración y
+# fallar con archivos inválidos o sin firma. Protege la verificación que impide publicar una release
+# firmada con la clave equivocada.
+name: Probar scripts de firma
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/probar_firma.yml'
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Probar scripts de firma de extremo a extremo
+      run: |
+        set -u
+        APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n1)
+        curl -sSL -o base.apk https://f-droid.org/F-Droid.apk
+        fail=0; ok() { echo "  ✔ $1"; }; bad() { echo "  ✘ $1"; fail=1; }
+
+        echo "## 1) Clave creada con scripts/crear_clave_firma.sh, firmando un APK"
+        bash scripts/crear_clave_firma.sh "$PWD/kai-firma" > crear.log 2>&1 || { cat crear.log; exit 1; }
+        PASS=$(grep ANDROID_KEYSTORE_PASSWORD kai-firma/SECRETOS.txt | awk '{print $2}')
+        SCRIPT_FP=$(grep 'Huella SHA-256:' crear.log | sed 's/.*: //')
+        cp base.apk firmado.apk
+        "$APKSIGNER" sign --ks kai-firma/kai-release.jks --ks-pass pass:"$PASS" --ks-key-alias kai firmado.apk 2>/dev/null
+        R=$(bash scripts/verificar_firma_apk.sh firmado.apk); echo "  $R"
+        APK_FP=$(echo "$R" | cut -d'|' -f3); APK_DN=$(echo "$R" | cut -d'|' -f2)
+        echo "  huella del script: $SCRIPT_FP"; echo "  huella del APK   : $APK_FP"
+        [ "$SCRIPT_FP" = "$APK_FP" ] && ok "la huella del APK coincide con la que imprime crear_clave_firma.sh" || bad "las huellas NO coinciden"
+        echo "$APK_DN" | grep -q 'Vantablack Hub' && ok "firmante correcto: $APK_DN" || bad "firmante inesperado"
+        echo "$APK_DN" | grep -qi 'Android Debug' && bad "se detectó como depuración" || ok "no se confunde con la clave de depuración"
+
+        echo "## 2) APK firmado con una clave tipo depuración"
+        keytool -genkeypair -keystore dbg.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" 2>/dev/null
+        cp base.apk dbg.apk; "$APKSIGNER" sign --ks dbg.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey dbg.apk 2>/dev/null
+        R=$(bash scripts/verificar_firma_apk.sh dbg.apk); echo "  $R"
+        echo "$R" | cut -d'|' -f2 | grep -qi 'Android Debug' && ok "la firma de depuración se reconoce" || bad "NO se reconoció la firma de depuración"
+
+        echo "## 3) Dos APK con la misma clave comparten huella"
+        cp base.apk otro.apk; "$APKSIGNER" sign --ks kai-firma/kai-release.jks --ks-pass pass:"$PASS" --ks-key-alias kai otro.apk 2>/dev/null
+        S1=$(bash scripts/verificar_firma_apk.sh firmado.apk | cut -d'|' -f3); S2=$(bash scripts/verificar_firma_apk.sh otro.apk | cut -d'|' -f3)
+        [ "$S1" = "$S2" ] && ok "misma huella en ambos" || bad "huellas distintas"
+
+        echo "## 4) Archivos que NO son un APK firmado deben fallar (no dar un falso verde)"
+        printf 'no soy un apk' > basura.apk
+        if bash scripts/verificar_firma_apk.sh basura.apk >/dev/null 2>&1; then bad "basura.apk pasó la verificación"; else ok "basura.apk falla como debe"; fi
+        unzip -p base.apk AndroidManifest.xml > /dev/null; cp base.apk sinfirma.apk; zip -q -d sinfirma.apk 'META-INF/*' || true
+        if bash scripts/verificar_firma_apk.sh sinfirma.apk >/dev/null 2>&1; then bad "un APK sin firma pasó la verificación"; else ok "un APK sin firma falla como debe"; fi
+
+        echo "## 5) Sin apksigner devuelve el código 2"
+        rc=0; APKSIGNER=/no/existe bash scripts/verificar_firma_apk.sh firmado.apk >/dev/null 2>&1 || rc=$?
+        [ "$rc" -eq 2 ] && ok "código 2 sin apksigner" || bad "código $rc (se esperaba 2)"
+        exit $fail

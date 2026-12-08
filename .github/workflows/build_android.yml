@@ -102,17 +102,19 @@ jobs:
     - name: Verify release signing
       if: matrix.primary
       run: |
-        APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n1)
-        if [ -z "$APKSIGNER" ]; then
-          echo "::warning::No se encontró apksigner: no se pudo comprobar la firma."
-          exit 0
+        rc=0
+        RES=$(bash scripts/verificar_firma_apk.sh vantablack_hub.apk vantablack_hub_completo.apk) || rc=$?
+        if [ "$rc" -eq 2 ]; then
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "::error::No hay apksigner: no se puede comprobar la firma de la release."; exit 1
+          fi
+          echo "::warning::No se encontró apksigner: no se pudo comprobar la firma."; exit 0
+        elif [ "$rc" -ne 0 ]; then
+          echo "::error::No se pudo verificar la firma de los APK."; exit 1
         fi
-        for f in vantablack_hub.apk vantablack_hub_completo.apk; do
-          "$APKSIGNER" verify --print-certs "$f" > "certs_$f.txt" || { echo "::error::La firma de $f no es válida"; cat "certs_$f.txt"; exit 1; }
-        done
-        DN=$(grep -m1 'Signer #1 certificate DN' certs_vantablack_hub.apk.txt | sed 's/^[^:]*: //')
-        SHA=$(grep -m1 'Signer #1 certificate SHA-256' certs_vantablack_hub.apk.txt | sed 's/^[^:]*: //' | sed 's/../&:/g; s/:$//' | tr 'a-f' 'A-F')
-        SHA2=$(grep -m1 'Signer #1 certificate SHA-256' certs_vantablack_hub_completo.apk.txt | sed 's/^[^:]*: //' | sed 's/../&:/g; s/:$//' | tr 'a-f' 'A-F')
+        DN=$(echo "$RES" | sed -n 1p | cut -d'|' -f2)
+        SHA=$(echo "$RES" | sed -n 1p | cut -d'|' -f3)
+        SHA2=$(echo "$RES" | sed -n 2p | cut -d'|' -f3)
         echo "Firmante: $DN"
         echo "Huella SHA-256: $SHA"
         { echo "### Firma de los APK"; echo "- Firmante: \`$DN\`"; echo "- Huella SHA-256: \`$SHA\`"; } >> "$GITHUB_STEP_SUMMARY"
