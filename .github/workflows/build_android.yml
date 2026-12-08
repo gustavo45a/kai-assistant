@@ -7,9 +7,24 @@ on:
 
 jobs:
   build-apk:
+    name: Android (Flutter ${{ matrix.flutter }})
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    # Se compila con dos versiones de Flutter:
+    #  - 3.47.8 (principal): la última que funciona con el Android Gradle Plugin 8.11.1 del proyecto.
+    #    Es la única que sube el APK/zip y publica la release.
+    #  - 3.50.2 (aviso temprano): puede fallar sin bloquear nada; sirve para enterarse a tiempo de
+    #    cuándo habrá que migrar el proyecto a un Flutter más nuevo.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flutter: '3.47.8'
+            primary: true
+          - flutter: '3.50.2'
+            primary: false
+    continue-on-error: ${{ !matrix.primary }}
     env:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -25,12 +40,12 @@ jobs:
         distribution: 'zulu'
         java-version: '17'
 
-    # Versión fija: con "stable" sin fijar, GitHub avanzó a un Flutter (3.50) que no es compatible
-    # con el Android Gradle Plugin 8.11.1 de este proyecto y la compilación de Android dejó de funcionar.
-    - name: Set up Flutter
+    # Versión fija (no "stable" a secas): GitHub avanzó a un Flutter (3.50) que no es compatible con
+    # el Android Gradle Plugin 8.11.1 de este proyecto y la compilación de Android dejó de funcionar.
+    - name: Set up Flutter ${{ matrix.flutter }}
       uses: subosito/flutter-action@v2
       with:
-        flutter-version: '3.47.8'
+        flutter-version: ${{ matrix.flutter }}
         channel: 'stable'
 
     - name: Install Android NDK
@@ -64,14 +79,14 @@ jobs:
 
     # En ramas distintas de main el APK queda como artefacto de la ejecución, sin publicarse.
     - name: Upload Build Artifact
-      if: github.ref != 'refs/heads/main'
+      if: matrix.primary && github.ref != 'refs/heads/main'
       uses: actions/upload-artifact@v4
       with:
         name: vantablack_hub-${{ env.VERSION }}-apk
         path: vantablack_hub.apk
 
     - name: Upload to Release
-      if: github.ref == 'refs/heads/main'
+      if: matrix.primary && github.ref == 'refs/heads/main'
       uses: ncipollo/release-action@v1
       with:
         artifacts: "vantablack_hub.apk"
