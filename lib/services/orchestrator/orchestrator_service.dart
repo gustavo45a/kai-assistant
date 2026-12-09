@@ -4,6 +4,7 @@ import '../../models/agent_role.dart';
 import '../../models/local_model.dart';
 import '../../models/prompt_template.dart';
 import '../local_llm_service.dart';
+import 'hybrid_backend.dart';
 import 'intent_router.dart';
 import 'model_selector.dart';
 import 'orchestrator_settings.dart';
@@ -30,14 +31,16 @@ abstract class OrchestratorBackend {
 class LocalLlmBackend implements OrchestratorBackend {
   final LocalLLMService _llm;
 
-  LocalLlmBackend([LocalLLMService? llm]) : _llm = llm ?? LocalLLMService.instance;
+  LocalLlmBackend([LocalLLMService? llm])
+      : _llm = llm ?? LocalLLMService.instance;
 
   @override
   String? get loadedModelId => _llm.isModelLoaded ? _llm.loadedModelId : null;
 
   @override
   Future<void> loadModel(LocalModel model, String path, {int threads = 4}) =>
-      _llm.initializeRealModel(path, threads: threads, template: model.template, modelId: model.id);
+      _llm.initializeRealModel(path,
+          threads: threads, template: model.template, modelId: model.id);
 
   @override
   Stream<String> generate(
@@ -48,7 +51,11 @@ class LocalLlmBackend implements OrchestratorBackend {
     String? webContext,
     String? todayLabel,
   }) =>
-      _llm.generateResponseStream(prompt, variables, history: history, role: role, webContext: webContext, todayLabel: todayLabel);
+      _llm.generateResponseStream(prompt, variables,
+          history: history,
+          role: role,
+          webContext: webContext,
+          todayLabel: todayLabel);
 
   @override
   Future<void> stop() => _llm.stop();
@@ -99,7 +106,11 @@ class PlanEvent extends OrchestratorEvent {
   final bool willSwitchModel;
   final bool willSearch;
 
-  const PlanEvent({required this.plan, required this.model, required this.willSwitchModel, required this.willSearch});
+  const PlanEvent(
+      {required this.plan,
+      required this.model,
+      required this.willSwitchModel,
+      required this.willSearch});
 }
 
 /// Paso en curso en lenguaje claro ("Buscando en internet…").
@@ -170,8 +181,11 @@ class Orchestrator {
   final DateTime Function() now;
   bool _cancelled = false;
 
-  Orchestrator({OrchestratorBackend? backend, WebSearchService? search, DateTime Function()? now})
-      : backend = backend ?? LocalLlmBackend(),
+  Orchestrator(
+      {OrchestratorBackend? backend,
+      WebSearchService? search,
+      DateTime Function()? now})
+      : backend = backend ?? HybridBackend.standard(),
         search = search ?? WebSearchService.instance,
         now = now ?? DateTime.now;
 
@@ -181,11 +195,23 @@ class Orchestrator {
   }
 
   static const List<String> _months = [
-    'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+    'enero',
+    'febrero',
+    'marzo',
+    'abril',
+    'mayo',
+    'junio',
+    'julio',
+    'agosto',
+    'septiembre',
+    'octubre',
+    'noviembre',
+    'diciembre',
   ];
 
   @visibleForTesting
-  static String spanishDate(DateTime d) => '${d.day} de ${_months[d.month - 1]} de ${d.year}';
+  static String spanishDate(DateTime d) =>
+      '${d.day} de ${_months[d.month - 1]} de ${d.year}';
 
   /// Decide si este mensaje debe consultar internet.
   @visibleForTesting
@@ -230,7 +256,11 @@ class Orchestrator {
     if (model == null) throw NoModelInstalledException(plan.role);
 
     final needsLoad = backend.loadedModelId != model.id;
-    yield PlanEvent(plan: plan, model: model, willSwitchModel: needsLoad && backend.loadedModelId != null, willSearch: doSearch);
+    yield PlanEvent(
+        plan: plan,
+        model: model,
+        willSwitchModel: needsLoad && backend.loadedModelId != null,
+        willSearch: doSearch);
 
     // 2. Buscar en internet y cargar el modelo a la vez: así la búsqueda no suma tiempo a la carga.
     Future<SearchOutcome>? searching;
@@ -241,7 +271,8 @@ class Orchestrator {
 
     if (needsLoad) {
       yield StatusEvent('Cargando ${model.name}…');
-      await backend.loadModel(model, r.installedPaths[model.id]!, threads: r.threads);
+      await backend.loadModel(model, r.installedPaths[model.id]!,
+          threads: r.threads);
     }
     if (_cancelled) return;
 
@@ -260,9 +291,11 @@ class Orchestrator {
 
     // 3. Responder
     yield const StatusEvent('Escribiendo…');
-    final webContext = sources.isEmpty ? null : WebSearchService.buildContext(sources);
+    final webContext =
+        sources.isEmpty ? null : WebSearchService.buildContext(sources);
     // La plantilla de DeepSeek abre <think> al final del prompt, así que su respuesta empieza dentro del razonamiento.
-    final filter = ThinkFilter(startsInside: model.template == PromptTemplate.deepseek);
+    final filter =
+        ThinkFilter(startsInside: model.template == PromptTemplate.deepseek);
 
     final stream = backend.generate(
       r.prompt,
@@ -276,13 +309,16 @@ class Orchestrator {
     await for (final chunk in stream) {
       if (_cancelled) break;
       filter.add(chunk);
-      yield TextEvent(SourceEchoFilter.clean(filter.visible, sources, isFinal: false), isThinking: filter.isThinking);
+      yield TextEvent(
+          SourceEchoFilter.clean(filter.visible, sources, isFinal: false),
+          isThinking: filter.isThinking);
     }
 
     var text = SourceEchoFilter.clean(filter.finish(), sources);
     if (text.trim().isEmpty && filter.thinking.isNotEmpty) {
       // Se acabaron los tokens antes de que terminara de razonar: mejor mostrar lo que llevaba que nada.
-      text = 'No alcancé a terminar de razonar. Esto es lo que llevaba:\n\n${filter.thinking}';
+      text =
+          'No alcancé a terminar de razonar. Esto es lo que llevaba:\n\n${filter.thinking}';
     }
 
     yield DoneEvent(

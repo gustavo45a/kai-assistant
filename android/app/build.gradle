@@ -33,8 +33,8 @@ android {
         minSdkVersion 26
         targetSdkVersion 34
         
-        versionCode 42
-        versionName "3.3.0"
+        versionCode 43
+        versionName "3.4.0"
 
         multiDexEnabled true
     }
@@ -58,6 +58,15 @@ android {
                     excludes.add("**/${abi}/**")
                 }
             }
+        }
+    }
+
+    // Motor Z (nativo). El código del motor no está en el repo: lo trae el CI en cpp/z-engine.
+    // Sin él se compila un puente vacío y la app usa llama.cpp.
+    externalNativeBuild {
+        cmake {
+            path "src/main/cpp/CMakeLists.txt"
+            version "3.22.1"
         }
     }
 

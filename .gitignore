@@ -52,3 +52,6 @@ android/key.properties
 
 # Carpeta de la clave de firma creada por scripts/crear_clave_firma.sh (nunca se sube)
 kai-firma/
+
+# Motor Z (propietario, bajo NDA): solo lo coloca el CI al compilar; nunca se sube
+android/app/src/main/cpp/z-engine/

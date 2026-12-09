@@ -50,7 +50,8 @@ class LocalLLMService {
   }) async {
     final file = File(path);
     if (!await file.exists()) {
-      throw Exception("Modelo local no encontrado en el almacenamiento. Requiere descarga inicial.");
+      throw Exception(
+          "Modelo local no encontrado en el almacenamiento. Requiere descarga inicial.");
     }
 
     if (_isModelLoaded && _modelPath == path) {
@@ -78,7 +79,9 @@ class LocalLLMService {
     // Reducción estricta de contextSize para móviles (1024 o máximo 2048)
     final hardware = await HardwareScanner.scan();
     final freeRam = (hardware['freeRamGb'] as num?)?.toDouble() ?? 4.0;
-    _currentContextSize = (overrideContextSize ?? (freeRam >= 3.5 ? DeviceProfile.instance.llmContextSize : 1024)).clamp(1024, 2048);
+    _currentContextSize = (overrideContextSize ??
+            (freeRam >= 3.5 ? DeviceProfile.instance.llmContextSize : 1024))
+        .clamp(1024, 2048);
 
     try {
       await _controller.loadModel(
@@ -91,11 +94,26 @@ class LocalLLMService {
       _loadedModelId = modelId;
     } catch (e) {
       _isModelLoaded = false;
-      throw Exception("RAM insuficiente o error al alojar el modelo local con contextSize $_currentContextSize: $e");
+      throw Exception(
+          "RAM insuficiente o error al alojar el modelo local con contextSize $_currentContextSize: $e");
     }
   }
 
-  static final RegExp _controlChars = RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]');
+  /// Libera el modelo de llama.cpp (por ejemplo, cuando otro motor toma la memoria).
+  Future<void> unload() async {
+    if (!_isModelLoaded) return;
+    await stop();
+    try {
+      await _controller.dispose();
+    } catch (_) {}
+    _controller = LlamaController();
+    _isModelLoaded = false;
+    _loadedModelId = null;
+    _modelPath = '';
+  }
+
+  static final RegExp _controlChars =
+      RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]');
 
   /// Formato ChatML (se mantiene por compatibilidad con las pruebas y el Modo Live).
   String buildChatMLPrompt({
@@ -129,16 +147,19 @@ class LocalLLMService {
     String? todayLabel,
   }) {
     final tpl = template ?? _template;
-    final int ctxSize = (overrideContextSize ?? _currentContextSize).clamp(1024, 2048);
+    final int ctxSize =
+        (overrideContextSize ?? _currentContextSize).clamp(1024, 2048);
     final int reservedTokens = role.maxTokens.clamp(128, ctxSize - 320);
-    final int availablePromptTokens = (ctxSize - reservedTokens - 64).clamp(256, 1536);
+    final int availablePromptTokens =
+        (ctxSize - reservedTokens - 64).clamp(256, 1536);
     final int maxPromptChars = (availablePromptTokens * 3.2).toInt();
 
     final CoreMode mode = variables['modoEstudiante'] == true
         ? CoreMode.estudiante
         : (variables['mode'] is CoreMode ? variables['mode'] : CoreMode.normal);
     final String? username = variables['username'] as String?;
-    final List<String>? learnedMemories = variables['memoriaAprendida'] as List<String>?;
+    final List<String>? learnedMemories =
+        variables['memoriaAprendida'] as List<String>?;
 
     String buildSystem(bool compact) => KaiPersona.buildSystemPrompt(
           mode: mode,
@@ -152,14 +173,17 @@ class LocalLLMService {
     String cleanPrompt = prompt.replaceAll(_controlChars, '').trim();
     final int userPromptMaxChars = (maxPromptChars * 0.55).toInt();
     if (cleanPrompt.length > userPromptMaxChars) {
-      cleanPrompt = "${cleanPrompt.substring(0, userPromptMaxChars)}\n[...contenido truncado por límite de contexto...]";
+      cleanPrompt =
+          "${cleanPrompt.substring(0, userPromptMaxChars)}\n[...contenido truncado por límite de contexto...]";
     }
 
     // Instrucciones de las fuentes junto a la pregunta: los modelos pequeños las atienden mejor así.
     String web = (webContext ?? '').trim();
     String userTurn(String context) {
       if (context.isEmpty) return cleanPrompt;
-      final date = (todayLabel != null && todayLabel.isNotEmpty) ? 'Fecha de hoy: $todayLabel.\n' : '';
+      final date = (todayLabel != null && todayLabel.isNotEmpty)
+          ? 'Fecha de hoy: $todayLabel.\n'
+          : '';
       return '$date'
           'Responde usando las FUENTES de internet y cítalas como [1], [2]. '
           'Si las fuentes no alcanzan para responder, dilo con claridad.\n\n'
@@ -191,16 +215,27 @@ class LocalLLMService {
       final filtered = history.where((msg) {
         final text = msg['text'] ?? '';
         final sender = msg['sender'] ?? '';
-        return sender != 'system' && msg['error'] != '1' && text.isNotEmpty && !text.startsWith('[ERROR') && !text.startsWith('⚠️') && text != '...';
+        return sender != 'system' &&
+            msg['error'] != '1' &&
+            text.isNotEmpty &&
+            !text.startsWith('[ERROR') &&
+            !text.startsWith('⚠️') &&
+            text != '...';
       }).toList();
-      final recent = filtered.length > 6 ? filtered.sublist(filtered.length - 6) : filtered;
+      final recent = filtered.length > 6
+          ? filtered.sublist(filtered.length - 6)
+          : filtered;
 
       var used = 0;
       for (var i = recent.length - 1; i >= 0; i--) {
         final msg = recent[i];
-        final cleanText = (msg['text'] ?? '').replaceAll(_controlChars, '').trim();
+        final cleanText =
+            (msg['text'] ?? '').replaceAll(_controlChars, '').trim();
         if (used + cleanText.length > historyBudget) break;
-        turns.insert(0, ChatTurn(msg['sender'] == 'user' ? 'user' : 'assistant', cleanText));
+        turns.insert(
+            0,
+            ChatTurn(
+                msg['sender'] == 'user' ? 'user' : 'assistant', cleanText));
         used += cleanText.length;
       }
       // La conversación debe empezar con un mensaje del usuario.
