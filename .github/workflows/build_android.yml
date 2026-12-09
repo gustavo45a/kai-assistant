@@ -41,6 +41,7 @@ jobs:
       with:
         distribution: 'zulu'
         java-version: '17'
+        cache: gradle   # guarda ~/.gradle entre compilaciones
 
     # Versión fija (no "stable" a secas): GitHub avanzó a un Flutter (3.50) que no es compatible con
     # el Android Gradle Plugin 8.11.1 de este proyecto y la compilación de Android dejó de funcionar.
@@ -49,6 +50,29 @@ jobs:
       with:
         flutter-version: ${{ matrix.flutter }}
         channel: 'stable'
+        cache: true     # guarda el SDK de Flutter y ~/.pub-cache
+
+    # Caché del código nativo (llama.cpp, motor Z, voz): ccache guarda los .o ya compilados, así que
+    # solo se recompila lo que cambió. CMake lee estas variables también para los plugins.
+    - name: Cache native build (ccache)
+      uses: actions/cache@v4
+      with:
+        path: ~/.ccache
+        key: ccache-${{ matrix.flutter }}-${{ hashFiles('pubspec.lock', 'android/app/src/main/cpp/CMakeLists.txt', 'android/app/src/main/cpp/zbridge.c') }}-${{ github.run_id }}
+        restore-keys: |
+          ccache-${{ matrix.flutter }}-${{ hashFiles('pubspec.lock', 'android/app/src/main/cpp/CMakeLists.txt', 'android/app/src/main/cpp/zbridge.c') }}-
+          ccache-${{ matrix.flutter }}-
+
+    - name: Enable ccache
+      run: |
+        sudo apt-get install -y -qq ccache > /dev/null
+        ccache --set-config=max_size=1G
+        ccache --set-config=compression=true
+        {
+          echo "CCACHE_DIR=$HOME/.ccache"
+          echo "CMAKE_C_COMPILER_LAUNCHER=ccache"
+          echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache"
+        } >> "$GITHUB_ENV"
 
     - name: Install Android NDK and CMake
       run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;26.3.11579264" "cmake;3.22.1" > /dev/null
@@ -180,6 +204,10 @@ jobs:
           fi
         fi
 
+    - name: Cache statistics
+      if: always()
+      run: ccache --show-stats || true
+
     - name: Remove Z engine sources
       if: always()
       run: rm -rf android/app/src/main/cpp/z-engine
@@ -189,11 +217,12 @@ jobs:
         VERSION=$(grep '^version:' pubspec.yaml | sed -E 's/version: *([0-9.]+).*/\1/')
         echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
-    # En ramas distintas de main el APK queda como artefacto de la ejecución, sin publicarse.
+    # El APK compilado queda guardado 30 días como artefacto de la ejecución (además de la release).
     - name: Upload Build Artifact
-      if: matrix.primary && github.ref != 'refs/heads/main'
+      if: matrix.primary
       uses: actions/upload-artifact@v4
       with:
+        retention-days: 30
         name: vantablack_hub-${{ env.VERSION }}-apk
         path: |
           vantablack_hub.apk
