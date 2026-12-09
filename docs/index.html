@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vantablack Hub — Kai, tu asistente de IA privado</title>
+<meta name="description" content="Kai es un asistente de IA que corre en tu propio dispositivo: sin nube, sin cuentas, con búsqueda web opcional y voz.">
+<style>
+  :root{--bg:#07080d;--panel:#10121b;--panel2:#161926;--line:#262a3d;--text:#eceef6;--muted:#9aa0b8;--accent:#ff9500;--accent2:#ffb340}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#1b1630 0,transparent 60%),var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  a{color:var(--accent2)}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 20px}
+  header{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+  .brand{font-weight:700;letter-spacing:.3px}
+  .brand span{color:var(--accent)}
+  nav a{color:var(--muted);text-decoration:none;margin-left:20px;font-size:14px}
+  nav a:hover{color:var(--text)}
+  .hero{padding:56px 0 40px;text-align:center}
+  .pill{display:inline-block;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:5px 14px;font-size:13px}
+  h1{font-size:clamp(34px,6vw,60px);line-height:1.08;margin:18px 0 14px;letter-spacing:-1px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .lead{color:var(--muted);max-width:640px;margin:0 auto 28px;font-size:18px}
+  .btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .btn{display:inline-block;padding:13px 22px;border-radius:12px;text-decoration:none;font-weight:600;border:1px solid var(--line);background:var(--panel2);color:var(--text);box-shadow:0 6px 18px #0008,inset 0 1px 0 #ffffff12;transition:transform .15s}
+  .btn:hover{transform:translateY(-2px)}
+  .btn.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));color:#1a1000;border-color:#ffcf80}
+  .small{color:var(--muted);font-size:13px;margin-top:14px}
+  section{padding:40px 0}
+  h2{font-size:28px;margin:0 0 20px;letter-spacing:-.4px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 10px 24px #0007,inset 0 1px 0 #ffffff10}
+  .card h3{margin:0 0 6px;font-size:17px}
+  .card p{margin:0;color:var(--muted);font-size:15px}
+  ol{padding-left:22px;color:var(--muted)}
+  ol li{margin:8px 0}
+  ol b{color:var(--text)}
+  table{width:100%;border-collapse:collapse;color:var(--muted);font-size:15px}
+  td,th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}
+  th{color:var(--text)}
+  footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px;padding:28px 0 48px;margin-top:30px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">Vantablack <span>Hub</span></div>
+    <nav><a href="#funciones">Funciones</a><a href="#instalar">Instalar</a><a href="#descargas">Descargas</a><a href="https://github.com/gustavo45a/kai-assistant">GitHub</a></nav>
+  </header>
+
+  <div class="hero">
+    <span class="pill" id="ver">Última versión</span>
+    <h1>Kai, una IA que vive <em>en tu dispositivo</em></h1>
+    <p class="lead">Un asistente con modelos de lenguaje locales: tus conversaciones no salen de tu equipo, funciona sin conexión y solo busca en internet cuando tú quieres.</p>
+    <div class="btns">
+      <a class="btn primary" id="dl-android" href="https://github.com/gustavo45a/kai-assistant/releases/latest/download/vantablack_hub.apk">Descargar para Android</a>
+      <a class="btn" id="dl-win" href="https://github.com/gustavo45a/kai-assistant/releases/latest/download/vantablack_hub_windows.zip">Windows (.zip)</a>
+    </div>
+    <p class="small">Android 8 o superior · APK firmado · se actualiza desde la propia app</p>
+  </div>
+
+  <section id="funciones">
+    <h2>Qué hace</h2>
+    <div class="grid">
+      <div class="card"><h3>100 % local</h3><p>Los modelos (Qwen, Llama 3, DeepSeek) se ejecutan en tu equipo. Sin cuentas ni nube.</p></div>
+      <div class="card"><h3>Motor Z propio</h3><p>Motor de inferencia de Zynoox para Qwen, Llama y DeepSeek, con llama.cpp de respaldo.</p></div>
+      <div class="card"><h3>Orquestador</h3><p>Detecta si tu mensaje es de código, razonamiento o charla y elige el modelo ideal.</p></div>
+      <div class="card"><h3>Respuestas más precisas</h3><p>Autoverificación y debate entre voces: un crítico ataca la respuesta antes de dártela.</p></div>
+      <div class="card"><h3>Búsqueda web opcional</h3><p>Consulta internet cuando hace falta y cita las fuentes numeradas.</p></div>
+      <div class="card"><h3>Voz y estilo</h3><p>Lectura con voces neuronales en español, iconos minimalistas y paneles con relieve.</p></div>
+    </div>
+  </section>
+
+  <section id="instalar">
+    <h2>Instalar en Android</h2>
+    <ol>
+      <li><b>Descarga</b> el APK con el botón de arriba.</li>
+      <li>Ábrelo. Si Android lo pide, <b>permite instalar apps desconocidas</b> para tu navegador o gestor de archivos.</li>
+      <li>Abre Vantablack Hub y <b>descarga un modelo</b> desde el panel de modelos (empieza por uno pequeño).</li>
+      <li>Las siguientes versiones se instalan solas: la app te avisa y pregunta antes de descargar.</li>
+    </ol>
+  </section>
+
+  <section id="descargas">
+    <h2>Descargas</h2>
+    <table>
+      <tr><th>Archivo</th><th>Para qué</th></tr>
+      <tr><td><a href="https://github.com/gustavo45a/kai-assistant/releases/latest/download/vantablack_hub.apk">vantablack_hub.apk</a></td><td>Teléfonos y tablets (arm64 y arm de 32 bits). Es el que usa la actualización automática.</td></tr>
+      <tr><td><a href="https://github.com/gustavo45a/kai-assistant/releases/latest/download/vantablack_hub_completo.apk">vantablack_hub_completo.apk</a></td><td>Incluye x86_64: solo para emuladores y Chromebooks.</td></tr>
+      <tr><td><a href="https://github.com/gustavo45a/kai-assistant/releases/latest/download/vantablack_hub_windows.zip">vantablack_hub_windows.zip</a></td><td>Versión para Windows.</td></tr>
+    </table>
+    <p class="small"><a href="https://github.com/gustavo45a/kai-assistant/releases">Ver todas las versiones</a></p>
+  </section>
+
+  <footer>Vantablack Hub · hecho con Flutter · el motor Z es propiedad de Zynoox</footer>
+</div>
+<script>
+  fetch('version.json?t=' + Date.now()).then(function(r){return r.json()}).then(function(v){
+    document.getElementById('ver').textContent = 'Versión ' + v.version;
+  }).catch(function(){});
+</script>
+</body>
+</html>
