@@ -65,8 +65,8 @@ class VantablackHome extends StatefulWidget {
 }
 
 class _VantablackHomeState extends State<VantablackHome> {
-  final String _versionHub = "3.4.0";
-  final int _currentBuildNumber = 43;
+  final String _versionHub = "3.4.1";
+  final int _currentBuildNumber = 44;
   // APK publicado por CI en la última release de GitHub; version.json puede indicar otra URL en "url".
   String _urlApkRemoto = "https://github.com/gustavo45a/kai-assistant/releases/latest/download/vantablack_hub.apk";
   final GlobalKey _repaintBoundaryKey = GlobalKey();
@@ -548,7 +548,8 @@ class _VantablackHomeState extends State<VantablackHome> {
         } else if (event is TextEvent) {
           lastRaw = event.text;
           final parsed = KaiPersona.extractEmotionFromStream(event.text);
-          final clean = parsed.cleanText.isNotEmpty ? parsed.cleanText : event.text;
+          // Si por ahora solo llegó una etiqueta, no se muestra nada (nunca el texto crudo "[thinking]").
+          final clean = parsed.cleanText;
           if (parsed.detectedEmotion != null && parsed.detectedEmotion != _currentKaiEmotion) {
             _currentKaiEmotion = parsed.detectedEmotion!;
           }
@@ -568,15 +569,17 @@ class _VantablackHomeState extends State<VantablackHome> {
 
       final rawText = done?.text ?? lastRaw;
       final finalResult = KaiPersona.extractEmotionFromStream(rawText);
-      final cleanText = finalResult.cleanText.isNotEmpty ? finalResult.cleanText : rawText;
-      if (finalResult.detectedEmotion != null) {
-        _currentKaiEmotion = finalResult.detectedEmotion!;
-      }
+      final cleanText = finalResult.cleanText;
+      _currentKaiEmotion = finalResult.detectedEmotion ?? KaiEmotion.infer(text: cleanText, role: done?.role.name);
 
       final finished = done;
       threadActual.messages.last = {
         "sender": "assistant",
-        "text": cleanText.trim().isEmpty && _detenidoPorUsuario ? "Respuesta detenida." : cleanText,
+        // Un modelo pequeño puede terminar sin escribir nada: se muestra como error con "Reintentar".
+        if (cleanText.trim().isEmpty && !_detenidoPorUsuario) "error": "1",
+        "text": cleanText.trim().isEmpty
+            ? (_detenidoPorUsuario ? "Respuesta detenida." : "Kai no llegó a escribir una respuesta. Prueba de nuevo o cambia de modelo.")
+            : cleanText,
         if (finished != null) "role": finished.role.name,
         if (finished != null) "model": finished.model.name,
         if (finished != null && finished.sources.isNotEmpty) "sources": WebSource.encodeList(finished.sources),

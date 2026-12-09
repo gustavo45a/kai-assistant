@@ -63,11 +63,11 @@ void main() {
       expect(general, isNot(contains('ESPECIALIDAD ACTIVA')));
     });
 
-    test('con contexto de 1024 tokens el prompt de sistema es compacto y mantiene el tag de emoción', () {
+    test('con contexto de 1024 tokens el prompt de sistema es compacto y ya no pide etiquetas de emoción', () {
       final small = llm.buildPrompt(prompt: 'x', variables: _vars, template: PromptTemplate.chatml, overrideContextSize: 1024);
       final big = llm.buildPrompt(prompt: 'x', variables: _vars, template: PromptTemplate.chatml, overrideContextSize: 2048);
       expect(small.length, lessThan(big.length ~/ 2));
-      expect(small, contains('[emo:neutral]'));
+      expect(small, isNot(contains('[emo:')));
       expect(small, contains('Alex'));
     });
 

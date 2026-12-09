@@ -74,9 +74,21 @@ enum KaiEmotion {
     return KaiEmotion.neutral;
   }
 
+  /// Deduce la emoción de Kai a partir de la especialidad y del texto de la respuesta.
+  static KaiEmotion infer({required String text, String? role}) {
+    if (role == 'code') return KaiEmotion.focused;
+    if (role == 'reasoning') return KaiEmotion.thinking;
+    final t = text.toLowerCase();
+    if (text.contains('```')) return KaiEmotion.focused;
+    if (RegExp(r'¡|\b(genial|excelente|perfecto|listo|encantad[oa]|con gusto|claro que sí)\b').hasMatch(t)) {
+      return KaiEmotion.happy;
+    }
+    return KaiEmotion.neutral;
+  }
+
   /// Busca el primer tag `[emo:xxx]` dentro de una cadena de texto.
   static KaiEmotion? parseFromText(String text) {
-    final regex = RegExp(r'\[emo:(neutral|happy|thinking|focused|smug)\]', caseSensitive: false);
+    final regex = RegExp(r'\[\s*(?:emo\s*[:=]\s*)?(neutral|happy|thinking|focused|smug)\s*\]', caseSensitive: false);
     final match = regex.firstMatch(text);
     if (match != null && match.groupCount >= 1) {
       final tagVal = match.group(1)!.toLowerCase();
@@ -148,17 +160,8 @@ class KaiPersona {
       "EXCELENCIA TÉCNICA, el rigor analítico y la maestría en ingeniería de software."
     );
 
-    // 2. PROTOCOLO OBLIGATORIO DE TAG DE EMOCIÓN
-    buffer.writeln("\n--- PROTOCOLO DE EMOCIONES EN TIEMPO REAL ---");
-    buffer.writeln(
-      "DEBES iniciar OBLIGATORIAMENTE tu respuesta con EXACTAMENTE UN tag emocional entre corchetes al primer carácter:\n"
-      "- [emo:neutral] : Para respuestas informativas estándar o saludos equilibrados.\n"
-      "- [emo:happy] : Cuando celebres un logro, confirmes una tarea completada con éxito o interactúes amistosamente.\n"
-      "- [emo:thinking] : Cuando comiences a desglosar un problema complejo, analizar hipótesis o debatir alternativas.\n"
-      "- [emo:focused] : Cuando escribas bloques de código crítico, arquitectura de bajo nivel, scripts de terminal o optimización.\n"
-      "- [emo:smug] : Cuando presentes una solución elegante y óptima, demuestres tu eficiencia o resuelvas un bug difícil.\n"
-      "El tag va pegado al principio y después sigue tu respuesta normal; nunca lo expliques ni lo repitas."
-    );
+    // Las emociones ya no se piden al modelo: un 1B las confundía con texto (respondía solo "[thinking]").
+    // La emoción se deduce en la app con KaiEmotion.infer.
 
     // 3. MODO DE EJECUCIÓN (NORMAL vs ESTUDIANTE)
     buffer.writeln("\n--- MODO DE EJECUCIÓN ACTIVO ---");
@@ -227,7 +230,6 @@ class KaiPersona {
   ) {
     final b = StringBuffer();
     b.writeln("Eres Kai, el asistente técnico de Vantablack Hub: cercano, amable y muy preciso. Hablas en español con $userLabel.");
-    b.writeln("Empieza siempre tu respuesta con un tag de emoción: [emo:neutral], [emo:happy], [emo:thinking], [emo:focused] o [emo:smug].");
     b.writeln(mode == CoreMode.estudiante
         ? "Modo estudiante: razona paso a paso y explica el porqué."
         : "Modo normal: respuestas concisas y directas.");
@@ -260,7 +262,7 @@ class KaiPersona {
       );
     }
 
-    final emotionRegex = RegExp(r'^\[emo:(neutral|happy|thinking|focused|smug)\]\s*', caseSensitive: false);
+    final emotionRegex = RegExp(r'^\s*\[\s*(?:emo\s*[:=]\s*)?(neutral|happy|thinking|focused|smug)\s*\]\s*', caseSensitive: false);
     final match = emotionRegex.firstMatch(rawBuffer);
 
     if (match != null) {
@@ -285,7 +287,7 @@ class KaiPersona {
     }
 
     // Si no tiene tag al inicio, buscar si vino en alguna otra parte del texto
-    final generalRegex = RegExp(r'\[emo:(neutral|happy|thinking|focused|smug)\]', caseSensitive: false);
+    final generalRegex = RegExp(r'\[\s*(?:emo\s*[:=]\s*)?(neutral|happy|thinking|focused|smug)\s*\]', caseSensitive: false);
     final generalMatch = generalRegex.firstMatch(rawBuffer);
     KaiEmotion? foundEmotion;
     if (generalMatch != null) {
@@ -303,6 +305,6 @@ class KaiPersona {
   /// Remueve todos los tags de emoción `[emo:xxx]` de un texto (para TTS y UI).
   static String cleanEmotionTags(String text) {
     if (text.isEmpty) return "";
-    return text.replaceAll(RegExp(r'\[emo:(neutral|happy|thinking|focused|smug)\]\s*', caseSensitive: false), '').trim();
+    return text.replaceAll(RegExp(r'\[\s*(?:emo\s*[:=]\s*)?(neutral|happy|thinking|focused|smug)\s*\]\s*', caseSensitive: false), '').trim();
   }
 }
