@@ -70,6 +70,8 @@ jobs:
           echo "$H" | grep -i -E '^HTTP|x-accepted-github-permissions|x-oauth-scopes|github-authentication-token-expiration' || true
           U=$(curl -s -H "Authorization: Bearer $Z_PROYECT_TOKEN" https://api.github.com/user | python3 -c "import json,sys; d=json.load(sys.stdin); print('token de:', d.get('login') or d.get('message'))")
           echo "$U"
+          curl -s -H "Authorization: Bearer $Z_PROYECT_TOKEN" https://api.github.com/repos/gustavo45a/Z-proyect/contents/README.md | python3 -c "import json,sys; d=json.load(sys.stdin); print('contents:', d.get('message') or 'OK')"
+          curl -s -H "Authorization: Bearer $Z_PROYECT_TOKEN" https://api.github.com/repos/gustavo45a/Z-proyect | python3 -c "import json,sys; d=json.load(sys.stdin); print('repo:', d.get('full_name'), 'private=', d.get('private'), 'permisos=', d.get('permissions'))"
           echo "::error::GitHub rechazó el token para gustavo45a/Z-proyect. Revisa que el token sea de la cuenta dueña del repo, con acceso a Z-proyect y Contents: Read-only, y que el secreto Z_PROYECT_TOKEN tenga ese valor."
           exit 1
         fi
