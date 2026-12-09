@@ -54,10 +54,12 @@ class OrchestratorSettings extends ChangeNotifier {
   static const String keyEnabled = 'orchestrator_enabled';
   static const String keyWebMode = 'orchestrator_web_mode';
   static const String keyEngine = 'orchestrator_engine';
+  static const String keyVerify = 'orchestrator_verify';
 
   bool _enabled = true;
   WebSearchMode _webSearch = WebSearchMode.auto;
   EngineMode _engine = EngineMode.auto;
+  bool _verify = true;
   bool _loaded = false;
 
   /// Elegir automáticamente el modelo especialista según el mensaje.
@@ -65,11 +67,15 @@ class OrchestratorSettings extends ChangeNotifier {
   WebSearchMode get webSearch => _webSearch;
   EngineMode get engine => _engine;
 
+  /// Autoverificación: la respuesta se revisa una vez más antes de mostrarse (más precisa, más lenta).
+  bool get verify => _verify;
+
   Future<void> init() async {
     if (_loaded) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       _enabled = prefs.getBool(keyEnabled) ?? true;
+      _verify = prefs.getBool(keyVerify) ?? true;
       final engineName = prefs.getString(keyEngine);
       _engine = EngineMode.values.firstWhere((m) => m.name == engineName,
           orElse: () => EngineMode.auto);
@@ -88,6 +94,13 @@ class OrchestratorSettings extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(keyEnabled, value);
+  }
+
+  Future<void> setVerify(bool value) async {
+    _verify = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(keyVerify, value);
   }
 
   Future<void> setEngine(EngineMode mode) async {

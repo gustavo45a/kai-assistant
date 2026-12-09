@@ -10,9 +10,16 @@
 #define JNI_FN(name) Java_com_tuproyecto_kai_kai_1app_ZEngine_##name
 
 #ifdef KAI_HAS_Z
+#ifndef KAI_Z_KIND
+#define KAI_Z_KIND 1
+#endif
 #include <omp.h>
 #include <stdatomic.h>
 #include "z_for_ia.h"
+#if KAI_Z_KIND == 2
+extern void z_for_ia_set_context(int n);
+extern void z_for_ia_set_threads(int n);
+#endif
 
 static z_engine_context *g_ctx = NULL;
 static atomic_int g_stop = 0;
@@ -53,19 +60,32 @@ JNIEXPORT jboolean JNICALL JNI_FN(nativeAvailable)(JNIEnv *env, jclass cls) {
 #endif
 }
 
-JNIEXPORT jboolean JNICALL JNI_FN(nativeLoad)(JNIEnv *env, jclass cls, jstring path, jint threads) {
+/* 0: sin motor; 1: motor anterior (solo ChatML); 2: motor portable (Llama, Qwen, DeepSeek). */
+JNIEXPORT jint JNICALL JNI_FN(nativeKind)(JNIEnv *env, jclass cls) {
+  (void)env; (void)cls;
+#ifdef KAI_HAS_Z
+  return KAI_Z_KIND;
+#else
+  return 0;
+#endif
+}
+
+JNIEXPORT jboolean JNICALL JNI_FN(nativeLoad)(JNIEnv *env, jclass cls, jstring path, jint threads, jint contextSize) {
   (void)cls;
 #ifdef KAI_HAS_Z
   if (!path) return JNI_FALSE;
   if (g_ctx) { z_for_ia_free(g_ctx); g_ctx = NULL; }
   if (threads > 0) omp_set_num_threads(threads);
+#if KAI_Z_KIND == 2
+  if (contextSize > 0) z_for_ia_set_context(contextSize);
+#endif
   const char *p = (*env)->GetStringUTFChars(env, path, NULL);
   if (!p) return JNI_FALSE;
   g_ctx = z_for_ia_init(p);
   (*env)->ReleaseStringUTFChars(env, path, p);
   return g_ctx ? JNI_TRUE : JNI_FALSE;
 #else
-  (void)env; (void)path; (void)threads;
+  (void)env; (void)path; (void)threads; (void)contextSize;
   return JNI_FALSE;
 #endif
 }

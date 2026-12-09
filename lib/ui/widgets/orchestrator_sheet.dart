@@ -199,6 +199,21 @@ class OrchestratorSheet extends StatelessWidget {
                     style: TextStyle(color: colors.muted, fontSize: 12.5),
                   ),
                 ),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  value: settings.verify,
+                  onChanged: settings.setVerify,
+                  activeTrackColor: colors.accent,
+                  title: Text('Autoverificación',
+                      style: TextStyle(
+                          color: colors.text,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500)),
+                  subtitle: Text(
+                    'El modelo revisa su propia respuesta antes de mostrarla y entrega la más precisa. Tarda más.',
+                    style: TextStyle(color: colors.muted, fontSize: 12.5),
+                  ),
+                ),
                 // Solo aparece en compilaciones que traen el motor Z.
                 FutureBuilder<bool>(
                   future: ZEngineService.instance.isAvailable(),
@@ -216,7 +231,7 @@ class OrchestratorSheet extends StatelessWidget {
                               fontSize: 15,
                               fontWeight: FontWeight.w500)),
                       subtitle: Text(
-                        'Motor propio de Zynoox para los modelos Qwen. Los demás modelos siguen con llama.cpp.',
+                        'Motor propio de Zynoox (Qwen, Llama y DeepSeek). Si un modelo no es compatible, se usa llama.cpp.',
                         style: TextStyle(color: colors.muted, fontSize: 12.5),
                       ),
                     );

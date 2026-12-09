@@ -41,17 +41,23 @@ void main() {
   late List<String> calls;
   late bool zAvailable;
   late bool zLoadOk;
+  late int zKind;
+  String? lastTemplate;
 
   setUp(() {
     calls = [];
     zAvailable = true;
     zLoadOk = true;
+    zKind = 1;
+    lastTemplate = null;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
       calls.add(call.method);
       switch (call.method) {
         case 'available':
           return zAvailable;
+        case 'kind':
+          return zKind;
         case 'load':
           return zLoadOk;
       }
@@ -69,15 +75,17 @@ void main() {
           llama.loaded = null;
         },
         buildPrompt: (
-                {required prompt,
-                required variables,
-                history,
-                overrideContextSize,
-                template,
-                role = AgentRole.general,
-                webContext,
-                todayLabel}) =>
-            'PROMPT:$prompt',
+            {required prompt,
+            required variables,
+            history,
+            overrideContextSize,
+            template,
+            role = AgentRole.general,
+            webContext,
+            todayLabel}) {
+          lastTemplate = template?.name;
+          return 'PROMPT:$prompt';
+        },
         mode: () => mode,
         contextSize: () => 2048,
       );
@@ -92,7 +100,8 @@ void main() {
     expect(llama.loaded, isNull);
   });
 
-  test('Llama 3 y DeepSeek no se envían a Z (otra plantilla)', () async {
+  test('motor Z anterior (tipo 1): Llama 3 y DeepSeek no se envían a Z',
+      () async {
     for (final t in [PromptTemplate.llama3, PromptTemplate.deepseek]) {
       final llama = _FakeLlama();
       final b = make(llama);
@@ -144,6 +153,33 @@ void main() {
     await b.loadModel(_model(PromptTemplate.chatml), '/m/qwen.gguf');
     await b.loadModel(_model(PromptTemplate.llama3), '/m/llama.gguf');
     expect(calls, contains('free'));
+    expect(b.engineName, 'llama.cpp');
+    expect(llama.loaded, isNotNull);
+  });
+
+  test('motor Z portable (tipo 2): Llama 3 y DeepSeek usan Z con su plantilla',
+      () async {
+    zKind = 2;
+    for (final t in [PromptTemplate.llama3, PromptTemplate.deepseek]) {
+      final llama = _FakeLlama();
+      final b = make(llama);
+      await b.loadModel(_model(t), '/m/x.gguf');
+      expect(b.engineName, 'Z', reason: '$t');
+      expect(llama.loaded, isNull);
+      // El prompt se arma con la plantilla del modelo, no siempre ChatML.
+      b.generate('hola', const {}).listen((_) {}, onError: (_) {});
+      expect(lastTemplate, t.name);
+    }
+  });
+
+  test(
+      'si Z portable no puede con el modelo (otra arquitectura), cae a llama.cpp',
+      () async {
+    zKind = 2;
+    zLoadOk = false;
+    final llama = _FakeLlama();
+    final b = make(llama);
+    await b.loadModel(_model(PromptTemplate.llama3), '/m/gemma.gguf');
     expect(b.engineName, 'llama.cpp');
     expect(llama.loaded, isNotNull);
   });

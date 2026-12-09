@@ -79,6 +79,9 @@ class OrchestratorRequest {
   final double totalRamGb;
   final int threads;
 
+  /// Autoverificación: el modelo escribe un borrador, lo revisa y entrega la versión más precisa.
+  final bool verify;
+
   const OrchestratorRequest({
     required this.prompt,
     required this.history,
@@ -91,6 +94,7 @@ class OrchestratorRequest {
     this.preferredGeneralId,
     this.totalRamGb = 4.0,
     this.threads = 4,
+    this.verify = false,
   });
 }
 
@@ -226,6 +230,15 @@ class Orchestrator {
     }
   }
 
+  /// Pide al modelo revisar su borrador y entregar la versión final más precisa.
+  @visibleForTesting
+  static String verificationPrompt(String question, String draft) =>
+      'Pregunta del usuario:\n$question\n\n'
+      'Borrador de respuesta:\n$draft\n\n'
+      'Revisa el borrador con cuidado: comprueba cada dato, cálculo y afirmación, corrige errores, '
+      'quita lo que no esté respaldado y completa lo que falte. Si el borrador ya es correcto, '
+      'conserva su contenido. Escribe SOLO la respuesta final, en español, sin mencionar el borrador ni la revisión.';
+
   Stream<OrchestratorEvent> run(OrchestratorRequest r) async* {
     _cancelled = false;
 
@@ -306,15 +319,47 @@ class Orchestrator {
       todayLabel: webContext == null ? null : spanishDate(now()),
     );
 
+    // Con la autoverificación el primer pase es un borrador: no se muestra, se revisa antes.
+    final willVerify = r.verify && plan.role != AgentRole.quick;
     await for (final chunk in stream) {
       if (_cancelled) break;
       filter.add(chunk);
-      yield TextEvent(
-          SourceEchoFilter.clean(filter.visible, sources, isFinal: false),
-          isThinking: filter.isThinking);
+      if (willVerify) {
+        yield const TextEvent('', isThinking: true);
+      } else {
+        yield TextEvent(
+            SourceEchoFilter.clean(filter.visible, sources, isFinal: false),
+            isThinking: filter.isThinking);
+      }
     }
 
     var text = SourceEchoFilter.clean(filter.finish(), sources);
+
+    if (willVerify && !_cancelled && text.trim().length >= 20) {
+      yield const StatusEvent('Verificando la respuesta…');
+      final draft = text;
+      final second =
+          ThinkFilter(startsInside: model.template == PromptTemplate.deepseek);
+      await for (final chunk in backend.generate(
+        verificationPrompt(r.prompt, draft),
+        r.variables,
+        history: null,
+        role: plan.role,
+        webContext: webContext,
+        todayLabel: webContext == null ? null : spanishDate(now()),
+      )) {
+        if (_cancelled) break;
+        second.add(chunk);
+        yield TextEvent(
+            SourceEchoFilter.clean(second.visible, sources, isFinal: false),
+            isThinking: second.isThinking);
+      }
+      final revised = SourceEchoFilter.clean(second.finish(), sources);
+      // Si la revisión sale vacía o se cortó, vale el borrador.
+      text = revised.trim().length >= 10 ? revised : draft;
+    } else if (willVerify) {
+      yield TextEvent(text);
+    }
     if (text.trim().isEmpty && filter.thinking.isNotEmpty) {
       // Se acabaron los tokens antes de que terminara de razonar: mejor mostrar lo que llevaba que nada.
       text =

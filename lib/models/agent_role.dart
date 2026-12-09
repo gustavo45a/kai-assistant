@@ -62,13 +62,13 @@ extension AgentRoleInfo on AgentRole {
   double get temperature {
     switch (this) {
       case AgentRole.general:
-        return 0.6;
+        return 0.35;
       case AgentRole.code:
-        return 0.25;
+        return 0.2;
       case AgentRole.reasoning:
-        return 0.6;
+        return 0.4;
       case AgentRole.quick:
-        return 0.7;
+        return 0.5;
     }
   }
 

@@ -26,8 +26,11 @@ object ZEngine {
 
     fun available(): Boolean = loaded && nativeAvailable()
 
+    fun kind(): Int = if (available()) nativeKind() else 0
+
     @JvmStatic external fun nativeAvailable(): Boolean
-    @JvmStatic external fun nativeLoad(path: String, threads: Int): Boolean
+    @JvmStatic external fun nativeKind(): Int
+    @JvmStatic external fun nativeLoad(path: String, threads: Int, contextSize: Int): Boolean
     @JvmStatic external fun nativeGenerate(
         prompt: String, temperature: Float, topK: Int, topP: Float, repeatPenalty: Float, maxTokens: Int, listener: ZListener,
     ): Int
@@ -46,14 +49,16 @@ class ZEngineChannel(flutterEngine: FlutterEngine) {
         MethodChannel(messenger, "kai/zengine").setMethodCallHandler { call, result ->
             when (call.method) {
                 "available" -> result.success(ZEngine.available())
+                "kind" -> result.success(ZEngine.kind())
                 "load" -> {
                     val path = call.argument<String>("path")
                     val threads = call.argument<Int>("threads") ?: 4
+                    val contextSize = call.argument<Int>("contextSize") ?: 0
                     if (path == null || !ZEngine.available()) {
                         result.success(false)
                     } else {
                         worker.execute {
-                            val ok = try { ZEngine.nativeLoad(path, threads) } catch (e: Throwable) { false }
+                            val ok = try { ZEngine.nativeLoad(path, threads, contextSize) } catch (e: Throwable) { false }
                             main.post { result.success(ok) }
                         }
                     }

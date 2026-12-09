@@ -29,6 +29,7 @@ class ZEngineService {
   static const EventChannel _tokens = EventChannel('kai/zengine_tokens');
 
   bool? _available;
+  int? _kind;
   String? _loadedPath;
 
   /// Ruta del modelo cargado en el motor, o null.
@@ -48,13 +49,29 @@ class ZEngineService {
     return _available!;
   }
 
+  /// 0: sin motor; 1: motor anterior (solo ChatML/Qwen); 2: motor portable (Llama, Qwen, DeepSeek).
+  Future<int> kind() async {
+    final cached = _kind;
+    if (cached != null) return cached;
+    if (!await isAvailable()) return _kind = 0;
+    try {
+      _kind = (await _method.invokeMethod<int>('kind')) ?? 1;
+    } catch (_) {
+      _kind = 1;
+    }
+    return _kind!;
+  }
+
   /// Carga un modelo GGUF. Devuelve false si el motor no lo soporta (la app usará llama.cpp).
-  Future<bool> load(String path, {int threads = 4}) async {
+  Future<bool> load(String path, {int threads = 4, int contextSize = 0}) async {
     if (!await isAvailable()) return false;
     if (_loadedPath == path) return true;
     try {
-      final ok = (await _method.invokeMethod<bool>(
-              'load', {'path': path, 'threads': threads})) ??
+      final ok = (await _method.invokeMethod<bool>('load', {
+            'path': path,
+            'threads': threads,
+            'contextSize': contextSize
+          })) ??
           false;
       _loadedPath = ok ? path : null;
       return ok;
