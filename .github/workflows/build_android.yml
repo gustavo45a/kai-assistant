@@ -77,9 +77,8 @@ jobs:
         fi
         rm -rf "$DEST/.git"
         test -f "$DEST/z_engine.c" || { echo "::error::El repo del motor no trae z_engine.c"; exit 1; }
-        # El motor reserva 2048 caracteres para el prompt y lo corta; la app envía prompts más largos.
-        grep -q 'chat_formatted\[2048\]' "$DEST/z_engine.c" || { echo "::error::z_engine.c cambió: revisar el tamaño del búfer de prompt"; exit 1; }
-        sed -i 's/chat_formatted\[2048\]/chat_formatted[16384]/g' "$DEST/z_engine.c"
+        # Ajustes mínimos para compilarlo en arm64 y aceptar los prompts de la app (ver el script).
+        python3 scripts/parchar_motor_z.py "$DEST/z_engine.c"
         echo "Z_ENGINE_FETCHED=1" >> "$GITHUB_ENV"
 
     - name: Install Dependencies
