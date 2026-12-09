@@ -22,7 +22,7 @@ void main() {
 
       expect(prompt, contains("<|im_start|>system"));
       expect(prompt, contains("Eres Kai"));
-      expect(prompt, contains("[emo:neutral]"));
+      expect(prompt, isNot(contains("[emo:")));
       expect(prompt, contains("Gustavo"));
       expect(prompt, contains("Prefiere Dart 3.0"));
       expect(prompt, contains("<|im_end|>"));

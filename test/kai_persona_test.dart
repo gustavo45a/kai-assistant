@@ -26,8 +26,7 @@ void main() {
 
       expect(prompt, contains("Eres Kai"));
       expect(prompt, contains("Gustavo"));
-      expect(prompt, contains("[emo:neutral]"));
-      expect(prompt, contains("[emo:focused]"));
+      expect(prompt, isNot(contains("[emo:")), reason: "la emoción se deduce en la app, no se pide al modelo");
       expect(prompt, contains("MODO NORMAL"));
       expect(prompt, contains("Usa Flutter y Dart"));
     });
@@ -41,6 +40,24 @@ void main() {
       expect(prompt, contains("MODO ESTUDIANTE"));
       expect(prompt, contains("Chain of Thought"));
       expect(prompt, contains("Alex"));
+    });
+
+    test('una etiqueta suelta como "[thinking]" (sin "emo:") se quita y no se muestra', () {
+      final only = KaiPersona.extractEmotionFromStream('[thinking]');
+      expect(only.detectedEmotion, KaiEmotion.thinking);
+      expect(only.cleanText, '');
+      final withText = KaiPersona.extractEmotionFromStream('[neutral] Uso Flutter y Dart.');
+      expect(withText.detectedEmotion, KaiEmotion.neutral);
+      expect(withText.cleanText, 'Uso Flutter y Dart.');
+      expect(KaiPersona.cleanEmotionTags('[Thinking]\nHola'), 'Hola');
+    });
+
+    test('KaiEmotion.infer deduce la emoción por especialidad y contenido', () {
+      expect(KaiEmotion.infer(text: 'x', role: 'code'), KaiEmotion.focused);
+      expect(KaiEmotion.infer(text: 'x', role: 'reasoning'), KaiEmotion.thinking);
+      expect(KaiEmotion.infer(text: '¡Listo, quedó!'), KaiEmotion.happy);
+      expect(KaiEmotion.infer(text: 'Aquí va:\n```dart\nvoid main(){}\n```'), KaiEmotion.focused);
+      expect(KaiEmotion.infer(text: 'La capital es Ulán Bator.'), KaiEmotion.neutral);
     });
 
     test('extractEmotionFromStream parses leading emotion tag and clean text', () {
