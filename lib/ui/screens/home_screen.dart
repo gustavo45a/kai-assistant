@@ -65,8 +65,8 @@ class VantablackHome extends StatefulWidget {
 }
 
 class _VantablackHomeState extends State<VantablackHome> {
-  final String _versionHub = "3.5.0";
-  final int _currentBuildNumber = 45;
+  final String _versionHub = "3.5.1";
+  final int _currentBuildNumber = 46;
   // APK publicado por CI en la última release de GitHub; version.json puede indicar otra URL en "url".
   String _urlApkRemoto = "https://github.com/gustavo45a/kai-assistant/releases/latest/download/vantablack_hub.apk";
   final GlobalKey _repaintBoundaryKey = GlobalKey();
@@ -231,22 +231,48 @@ class _VantablackHomeState extends State<VantablackHome> {
     }
   }
 
-  Future<void> _checkUpdates() async {
+  /// Consulta version.json. Si hay una versión nueva pregunta antes de descargar (son ~100 MB).
+  /// [manual]: el usuario pulsó el botón, así que también se avisa si ya está al día o si falla.
+  Future<void> _checkUpdates({bool manual = false}) async {
+    if (_descargandoOta) return;
+    void aviso(String texto) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
+    }
+
     try {
-      final dio = Dio();
-      final response = await dio.get("https://gustavo45a.github.io/kai-assistant/version.json");
-      if (response.statusCode == 200) {
-        final data = response.data is String ? jsonDecode(response.data) : response.data;
-        final remoteBuild = (data['buildNumber'] as num?)?.toInt() ?? _currentBuildNumber;
-        final remoteUrl = data['url'];
-        if (remoteUrl is String && remoteUrl.isNotEmpty) {
-          _urlApkRemoto = remoteUrl;
-        }
-        if (remoteBuild > _currentBuildNumber) {
-          _ejecutarActualizacionOTA();
-        }
+      final dio = Dio(BaseOptions(connectTimeout: const Duration(seconds: 10), receiveTimeout: const Duration(seconds: 10)));
+      // El parámetro evita que una caché intermedia devuelva un version.json viejo.
+      final response = await dio.get("https://gustavo45a.github.io/kai-assistant/version.json?t=${DateTime.now().millisecondsSinceEpoch}");
+      if (response.statusCode != 200) throw Exception("HTTP ${response.statusCode}");
+      final data = response.data is String ? jsonDecode(response.data) : response.data;
+      final remoteBuild = (data['buildNumber'] as num?)?.toInt() ?? _currentBuildNumber;
+      final remoteVersion = data['version']?.toString() ?? "";
+      final remoteUrl = data['url'];
+      if (remoteUrl is String && remoteUrl.isNotEmpty) {
+        _urlApkRemoto = remoteUrl;
       }
-    } catch (_) {}
+      if (remoteBuild <= _currentBuildNumber) {
+        if (manual) aviso("Ya tienes la última versión (v$_versionHub).");
+        return;
+      }
+      if (!mounted) return;
+      final aceptar = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text("Actualización disponible"),
+          content: Text("Hay una versión nueva${remoteVersion.isEmpty ? '' : ' (v$remoteVersion)'}. "
+              "Pesa unos 100 MB; se recomienda usar Wi-Fi. ¿Descargarla e instalarla ahora?"),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text("Más tarde")),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text("Actualizar")),
+          ],
+        ),
+      );
+      if (aceptar == true) await _ejecutarActualizacionOTA();
+    } catch (e) {
+      if (manual) aviso("No se pudo comprobar si hay actualizaciones. Revisa tu conexión.");
+    }
   }
 
   Future<void> _ejecutarActualizacionOTA() async {
@@ -278,7 +304,12 @@ class _VantablackHomeState extends State<VantablackHome> {
         });
       }
 
-      await OpenFile.open(savePath);
+      final tam = await File(savePath).length();
+      if (tam < 10 * 1024 * 1024) throw Exception("el archivo descargado está incompleto ($tam bytes)");
+      final res = await OpenFile.open(savePath);
+      if (res.type != ResultType.done && mounted) {
+        _mostrarModalErrorWindowsXP("No se pudo abrir el instalador (${res.message}). Si Android lo pide, permite a Vantablack Hub instalar aplicaciones y vuelve a pulsar Actualizar.");
+      }
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -1198,7 +1229,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           padding: const EdgeInsets.symmetric(vertical: 10),
                         ),
-                        onPressed: _ejecutarActualizacionOTA,
+                        onPressed: () => _checkUpdates(manual: true),
                         icon: const Icon(KaiIcons.system_update_rounded, size: 16, color: Color(0xFFFF9500)),
                         label: Text("Buscar Actualización OTA (v$_versionHub #$_currentBuildNumber)", style: const TextStyle(color: Colors.white70, fontSize: 11)),
                       ),

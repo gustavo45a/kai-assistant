@@ -12,6 +12,9 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.CAMERA" />
 
+    <!-- Instalar las actualizaciones (OTA) que la app descarga de GitHub -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <!-- Abrir enlaces de las fuentes de internet en el navegador (Android 11+) -->
     <queries>
         <intent>
