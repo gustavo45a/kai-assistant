@@ -63,7 +63,15 @@ jobs:
           exit 0
         fi
         DEST=android/app/src/main/cpp/z-engine
-        git clone --quiet --depth 1 "https://x-access-token:${Z_PROYECT_TOKEN}@github.com/gustavo45a/Z-proyect.git" "$DEST"
+        if ! git clone --quiet --depth 1 "https://x-access-token:${Z_PROYECT_TOKEN}@github.com/gustavo45a/Z-proyect.git" "$DEST"; then
+          # Diagnóstico sin mostrar el token: qué responde GitHub a este token.
+          H=$(curl -s -D - -o /dev/null -H "Authorization: Bearer $Z_PROYECT_TOKEN" https://api.github.com/repos/gustavo45a/Z-proyect | tr -d '\r')
+          echo "$H" | grep -i -E '^HTTP|x-accepted-github-permissions|x-oauth-scopes|github-authentication-token-expiration' || true
+          U=$(curl -s -H "Authorization: Bearer $Z_PROYECT_TOKEN" https://api.github.com/user | python3 -c "import json,sys; d=json.load(sys.stdin); print('token de:', d.get('login') or d.get('message'))")
+          echo "$U"
+          echo "::error::GitHub rechazó el token para gustavo45a/Z-proyect. Revisa que el token sea de la cuenta dueña del repo, con acceso a Z-proyect y Contents: Read-only, y que el secreto Z_PROYECT_TOKEN tenga ese valor."
+          exit 1
+        fi
         rm -rf "$DEST/.git"
         test -f "$DEST/z_engine.c" || { echo "::error::El repo del motor no trae z_engine.c"; exit 1; }
         # El motor reserva 2048 caracteres para el prompt y lo corta; la app envía prompts más largos.
