@@ -82,6 +82,9 @@ class OrchestratorRequest {
   /// Autoverificación: el modelo escribe un borrador, lo revisa y entrega la versión más precisa.
   final bool verify;
 
+  /// Debate en los modos de código y razonamiento: un crítico ataca el borrador y se responde con la síntesis.
+  final bool debate;
+
   const OrchestratorRequest({
     required this.prompt,
     required this.history,
@@ -95,6 +98,7 @@ class OrchestratorRequest {
     this.totalRamGb = 4.0,
     this.threads = 4,
     this.verify = false,
+    this.debate = false,
   });
 }
 
@@ -230,6 +234,30 @@ class Orchestrator {
     }
   }
 
+  /// El crítico responde "SIN FALLOS" cuando no encuentra nada que objetar.
+  @visibleForTesting
+  static bool noFlaws(String critique) {
+    final t = critique.toUpperCase().replaceAll(RegExp(r'[^A-ZÁÉÍÓÚÑ ]'), '');
+    return t.contains('SIN FALLOS') || t.contains('NO HAY FALLOS');
+  }
+
+  @visibleForTesting
+  static String criticPrompt(String question, String draft) =>
+      'Eres un crítico exigente. Pregunta del usuario:\n$question\n\n'
+      'Respuesta propuesta:\n$draft\n\n'
+      'Busca errores concretos: datos o cálculos incorrectos, fallos de lógica, código que no compila o '
+      'no cubre casos límite, partes que no responden a lo pedido. Enumera solo objeciones reales y '
+      'verificables, breves. Si no encuentras ninguna, responde únicamente: SIN FALLOS.';
+
+  @visibleForTesting
+  static String debatePrompt(String question, String draft, String critique) =>
+      'Pregunta del usuario:\n$question\n\n'
+      'Respuesta propuesta:\n$draft\n\n'
+      'Objeciones de un crítico:\n$critique\n\n'
+      'Evalúa cada objeción: acepta las que sean correctas y corrige la respuesta; rechaza las que '
+      'sean erróneas. Escribe SOLO la respuesta final, completa y precisa, en español, sin mencionar '
+      'el debate, el crítico ni el borrador.';
+
   /// Pide al modelo revisar su borrador y entregar la versión final más precisa.
   @visibleForTesting
   static String verificationPrompt(String question, String draft) =>
@@ -320,7 +348,9 @@ class Orchestrator {
     );
 
     // Con la autoverificación el primer pase es un borrador: no se muestra, se revisa antes.
-    final willVerify = r.verify && plan.role != AgentRole.quick;
+    final debating = r.debate &&
+        (plan.role == AgentRole.code || plan.role == AgentRole.reasoning);
+    final willVerify = (r.verify || debating) && plan.role != AgentRole.quick;
     await for (final chunk in stream) {
       if (_cancelled) break;
       filter.add(chunk);
@@ -335,7 +365,51 @@ class Orchestrator {
 
     var text = SourceEchoFilter.clean(filter.finish(), sources);
 
-    if (willVerify && !_cancelled && text.trim().length >= 20) {
+    if (debating && !_cancelled && text.trim().length >= 20) {
+      final draft = text;
+      yield const StatusEvent('Debate: el crítico revisa la respuesta…');
+      final criticFilter =
+          ThinkFilter(startsInside: model.template == PromptTemplate.deepseek);
+      await for (final chunk in backend.generate(
+        criticPrompt(r.prompt, draft),
+        r.variables,
+        history: null,
+        role: plan.role,
+        webContext: webContext,
+        todayLabel: webContext == null ? null : spanishDate(now()),
+      )) {
+        if (_cancelled) break;
+        criticFilter.add(chunk);
+        yield const TextEvent('', isThinking: true);
+      }
+      final critique = criticFilter.finish().trim();
+      if (_cancelled) return;
+      if (critique.isEmpty || noFlaws(critique)) {
+        // El crítico no encontró fallos: el borrador se mantiene.
+        yield TextEvent(draft);
+      } else {
+        yield const StatusEvent('Debate: respondiendo a las objeciones…');
+        final finalFilter = ThinkFilter(
+            startsInside: model.template == PromptTemplate.deepseek);
+        await for (final chunk in backend.generate(
+          debatePrompt(r.prompt, draft, critique),
+          r.variables,
+          history: null,
+          role: plan.role,
+          webContext: webContext,
+          todayLabel: webContext == null ? null : spanishDate(now()),
+        )) {
+          if (_cancelled) break;
+          finalFilter.add(chunk);
+          yield TextEvent(
+              SourceEchoFilter.clean(finalFilter.visible, sources,
+                  isFinal: false),
+              isThinking: finalFilter.isThinking);
+        }
+        final synthesis = SourceEchoFilter.clean(finalFilter.finish(), sources);
+        text = synthesis.trim().length >= 10 ? synthesis : draft;
+      }
+    } else if (willVerify && !_cancelled && text.trim().length >= 20) {
       yield const StatusEvent('Verificando la respuesta…');
       final draft = text;
       final second =

@@ -214,6 +214,21 @@ class OrchestratorSheet extends StatelessWidget {
                     style: TextStyle(color: colors.muted, fontSize: 12.5),
                   ),
                 ),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  value: settings.debate,
+                  onChanged: settings.setDebate,
+                  activeTrackColor: colors.accent,
+                  title: Text('Debate (código y razonamiento)',
+                      style: TextStyle(
+                          color: colors.text,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500)),
+                  subtitle: Text(
+                    'Un crítico ataca la respuesta y el modelo la defiende o la corrige antes de mostrarla. Es lo más lento.',
+                    style: TextStyle(color: colors.muted, fontSize: 12.5),
+                  ),
+                ),
                 // Solo aparece en compilaciones que traen el motor Z.
                 FutureBuilder<bool>(
                   future: ZEngineService.instance.isAvailable(),

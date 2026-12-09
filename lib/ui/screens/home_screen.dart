@@ -530,6 +530,7 @@ class _VantablackHomeState extends State<VantablackHome> {
         routingEnabled: settings.enabled,
         webMode: settings.webSearch,
         verify: settings.verify,
+        debate: settings.debate,
         forcedRole: _forcedRole,
         preferredGeneralId: threadActual.iaModel,
         totalRamGb: _totalRamGb,

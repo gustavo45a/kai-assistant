@@ -55,11 +55,13 @@ class OrchestratorSettings extends ChangeNotifier {
   static const String keyWebMode = 'orchestrator_web_mode';
   static const String keyEngine = 'orchestrator_engine';
   static const String keyVerify = 'orchestrator_verify';
+  static const String keyDebate = 'orchestrator_debate';
 
   bool _enabled = true;
   WebSearchMode _webSearch = WebSearchMode.auto;
   EngineMode _engine = EngineMode.auto;
   bool _verify = true;
+  bool _debate = true;
   bool _loaded = false;
 
   /// Elegir automáticamente el modelo especialista según el mensaje.
@@ -70,12 +72,16 @@ class OrchestratorSettings extends ChangeNotifier {
   /// Autoverificación: la respuesta se revisa una vez más antes de mostrarse (más precisa, más lenta).
   bool get verify => _verify;
 
+  /// Debate en código y razonamiento: un crítico ataca la respuesta antes de entregarla.
+  bool get debate => _debate;
+
   Future<void> init() async {
     if (_loaded) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       _enabled = prefs.getBool(keyEnabled) ?? true;
       _verify = prefs.getBool(keyVerify) ?? true;
+      _debate = prefs.getBool(keyDebate) ?? true;
       final engineName = prefs.getString(keyEngine);
       _engine = EngineMode.values.firstWhere((m) => m.name == engineName,
           orElse: () => EngineMode.auto);
@@ -101,6 +107,13 @@ class OrchestratorSettings extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(keyVerify, value);
+  }
+
+  Future<void> setDebate(bool value) async {
+    _debate = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(keyDebate, value);
   }
 
   Future<void> setEngine(EngineMode mode) async {
