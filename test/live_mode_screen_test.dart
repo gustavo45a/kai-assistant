@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vantablack_hub/ui/kai_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vantablack_hub/models/app_theme.dart';
@@ -51,13 +52,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       // Buscar botón de modo y pulsar
-      final modeBtn = find.byIcon(Icons.bolt_rounded);
+      final modeBtn = find.byIcon(KaiIcons.bolt_rounded);
       expect(modeBtn, findsOneWidget);
 
       await tester.tap(modeBtn);
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.byIcon(Icons.school_rounded), findsOneWidget);
+      expect(find.byIcon(KaiIcons.school_rounded), findsOneWidget);
     });
   });
 }

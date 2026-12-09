@@ -4,6 +4,7 @@ import '../../services/app_settings.dart';
 import '../widgets/theme_selector_modal.dart';
 import '../widgets/dynamic_multicolor_background.dart';
 import 'home_screen.dart';
+import 'package:vantablack_hub/ui/kai_icons.dart';
 
 class LoginScreen extends StatefulWidget {
   final String username;
@@ -101,9 +102,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Icon(Icons.shield_rounded, color: theme.primaryColor, size: 48),
+                      Icon(KaiIcons.shield_rounded, color: theme.primaryColor, size: 48),
                       IconButton(
-                        icon: Icon(Icons.palette_rounded, color: theme.primaryColor),
+                        icon: Icon(KaiIcons.palette_rounded, color: theme.primaryColor),
                         tooltip: "Cambiar Tema Visual",
                         onPressed: () => mostrarSelectorTemasModal(context, widget.currentTheme, widget.onThemeChanged),
                       )
@@ -136,7 +137,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     decoration: InputDecoration(
                       labelText: "Usuario",
                       labelStyle: TextStyle(color: theme.subtitleColor),
-                      prefixIcon: Icon(Icons.person_outline_rounded, color: theme.primaryColor),
+                      prefixIcon: Icon(KaiIcons.person_outline_rounded, color: theme.primaryColor),
                       fillColor: theme.backgroundColor.withValues(alpha: 0.5),
                       filled: true,
                       enabledBorder: OutlineInputBorder(
@@ -157,10 +158,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     decoration: InputDecoration(
                       labelText: "Contraseña",
                       labelStyle: TextStyle(color: theme.subtitleColor),
-                      prefixIcon: Icon(Icons.lock_outline_rounded, color: theme.primaryColor),
+                      prefixIcon: Icon(KaiIcons.lock_outline_rounded, color: theme.primaryColor),
                       suffixIcon: IconButton(
                         icon: Icon(
-                          _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                          _obscurePassword ? KaiIcons.visibility_off_outlined : KaiIcons.visibility_outlined,
                           color: theme.subtitleColor,
                         ),
                         onPressed: () => setState(() => _obscurePassword = !_obscurePassword),

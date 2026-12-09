@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'chat_style.dart';
+import 'package:vantablack_hub/ui/kai_icons.dart';
 
 class ChatSuggestion {
   final IconData icon;
@@ -25,10 +26,14 @@ class EmptyChatView extends StatelessWidget {
   });
 
   static const List<ChatSuggestion> suggestions = [
-    ChatSuggestion(Icons.code_rounded, 'Escribe código', 'Crea un script en Flutter que lea un archivo JSON'),
-    ChatSuggestion(Icons.lightbulb_outline_rounded, 'Explícame algo', 'Explícame la arquitectura MVVM con un ejemplo sencillo'),
-    ChatSuggestion(Icons.language_rounded, 'Busca en internet', 'Busca en internet las últimas noticias de tecnología'),
-    ChatSuggestion(Icons.school_outlined, 'Estudia conmigo', 'Hazme un resumen para estudiar las leyes de Newton'),
+    ChatSuggestion(KaiIcons.code_rounded, 'Escribe código',
+        'Crea un script en Flutter que lea un archivo JSON'),
+    ChatSuggestion(KaiIcons.lightbulb_outline_rounded, 'Explícame algo',
+        'Explícame la arquitectura MVVM con un ejemplo sencillo'),
+    ChatSuggestion(KaiIcons.language_rounded, 'Busca en internet',
+        'Busca en internet las últimas noticias de tecnología'),
+    ChatSuggestion(KaiIcons.school_outlined, 'Estudia conmigo',
+        'Hazme un resumen para estudiar las leyes de Newton'),
   ];
 
   @override
@@ -46,7 +51,8 @@ class EmptyChatView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 ShaderMask(
-                  shaderCallback: (bounds) => colors.brandGradient.createShader(bounds),
+                  shaderCallback: (bounds) =>
+                      colors.brandGradient.createShader(bounds),
                   blendMode: BlendMode.srcIn,
                   child: Text(
                     firstName.isEmpty ? 'Hola' : 'Hola, $firstName',
@@ -77,10 +83,12 @@ class EmptyChatView extends StatelessWidget {
                       SizedBox(
                         width: 12,
                         height: 12,
-                        child: CircularProgressIndicator(strokeWidth: 1.6, color: colors.accent),
+                        child: CircularProgressIndicator(
+                            strokeWidth: 1.6, color: colors.accent),
                       ),
                       const SizedBox(width: 8),
-                      Text('Preparando a Kai…', style: TextStyle(color: colors.muted, fontSize: 13)),
+                      Text('Preparando a Kai…',
+                          style: TextStyle(color: colors.muted, fontSize: 13)),
                     ],
                   ),
                 ],
@@ -93,7 +101,9 @@ class EmptyChatView extends StatelessWidget {
                       _SuggestionCard(
                         suggestion: s,
                         colors: colors,
-                        width: constraints.maxWidth >= 560 ? 240 : (constraints.maxWidth - 58) / 2,
+                        width: constraints.maxWidth >= 560
+                            ? 240
+                            : (constraints.maxWidth - 58) / 2,
                         onTap: () => onSuggestion(s.prompt),
                       ),
                   ],
@@ -113,37 +123,48 @@ class _SuggestionCard extends StatelessWidget {
   final double width;
   final VoidCallback onTap;
 
-  const _SuggestionCard({required this.suggestion, required this.colors, required this.width, required this.onTap});
+  const _SuggestionCard(
+      {required this.suggestion,
+      required this.colors,
+      required this.width,
+      required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       width: width,
-      child: Material(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
+      child: DecoratedBox(
+        decoration: colors.raised(radius: 18),
+        child: Material(
+          type: MaterialType.transparency,
           borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(suggestion.icon, size: 20, color: colors.accent),
-                const SizedBox(height: 10),
-                Text(
-                  suggestion.title,
-                  style: TextStyle(color: colors.text, fontSize: 14, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  suggestion.prompt,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: colors.muted, fontSize: 12.5, height: 1.3),
-                ),
-              ],
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(suggestion.icon, size: 20, color: colors.accent),
+                  const SizedBox(height: 10),
+                  Text(
+                    suggestion.title,
+                    style: TextStyle(
+                        color: colors.text,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    suggestion.prompt,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        color: colors.muted, fontSize: 12.5, height: 1.3),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vantablack_hub/ui/kai_icons.dart';
 
 class WindowsXPErrorDialog extends StatelessWidget {
   final String mensaje;
@@ -50,7 +51,7 @@ class WindowsXPErrorDialog extends StatelessWidget {
                 Expanded(
                   child: Row(
                     children: [
-                      const Icon(Icons.error_outline_rounded, color: Colors.white, size: 16),
+                      const Icon(KaiIcons.error_outline_rounded, color: Colors.white, size: 16),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
@@ -77,7 +78,7 @@ class WindowsXPErrorDialog extends StatelessWidget {
                       border: Border.all(color: Colors.white, width: 1),
                     ),
                     child: const Center(
-                      child: Icon(Icons.close, color: Colors.white, size: 12),
+                      child: Icon(KaiIcons.close, color: Colors.white, size: 12),
                     ),
                   ),
                 ),
@@ -98,7 +99,7 @@ class WindowsXPErrorDialog extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   child: const Center(
-                    child: Icon(Icons.close, color: Colors.white, size: 22),
+                    child: Icon(KaiIcons.close, color: Colors.white, size: 22),
                   ),
                 ),
                 const SizedBox(width: 14),

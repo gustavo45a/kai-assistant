@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:vantablack_hub/ui/kai_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -80,7 +81,7 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
 
     // Verify model badge is displayed
-    expect(find.byIcon(Icons.memory_rounded), findsOneWidget);
+    expect(find.byIcon(KaiIcons.memory_rounded), findsOneWidget);
   });
 
   testWidgets('Landscape mode with on-screen keyboard (bottom insets) does not overflow', (WidgetTester tester) async {
@@ -115,6 +116,6 @@ void main() {
     expect(scaffold.drawer, isNotNull);
 
     // Verify menu button is visible in top bar in mobile portrait
-    expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
+    expect(find.byIcon(KaiIcons.menu_rounded), findsOneWidget);
   });
 }

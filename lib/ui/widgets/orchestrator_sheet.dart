@@ -5,6 +5,7 @@ import '../../models/local_model.dart';
 import '../../services/orchestrator/model_catalog.dart';
 import '../../services/orchestrator/orchestrator_settings.dart';
 import 'chat/chat_style.dart';
+import 'package:vantablack_hub/ui/kai_icons.dart';
 
 /// Selector de especialidad para un mensaje: Auto o una especialidad fija.
 Future<void> showRolePicker(BuildContext context, AppThemeData theme, AgentRole? current, ValueChanged<AgentRole?> onSelected) {
@@ -18,7 +19,7 @@ Future<void> showRolePicker(BuildContext context, AppThemeData theme, AgentRole?
           leading: Icon(icon, color: selected ? colors.accent : colors.muted),
           title: Text(title, style: TextStyle(color: colors.text, fontWeight: FontWeight.w600)),
           subtitle: Text(subtitle, style: TextStyle(color: colors.muted, fontSize: 12.5)),
-          trailing: selected ? Icon(Icons.check_rounded, color: colors.accent) : null,
+          trailing: selected ? Icon(KaiIcons.check_rounded, color: colors.accent) : null,
           onTap: () {
             Navigator.pop(sheetContext);
             onTap();
@@ -43,7 +44,7 @@ Future<void> showRolePicker(BuildContext context, AppThemeData theme, AgentRole?
                 ),
               ),
               option(
-                icon: Icons.auto_awesome_rounded,
+                icon: KaiIcons.auto_awesome_rounded,
                 title: 'Automático',
                 subtitle: 'Kai elige el mejor especialista para cada mensaje.',
                 selected: current == null,
@@ -214,7 +215,7 @@ class _RoleTile extends StatelessWidget {
       trailing = const SizedBox.shrink();
     } else if (active != null && active!.id == best.id) {
       subtitle = '${best.name} · instalado';
-      trailing = Icon(Icons.check_circle_rounded, color: colors.accent, size: 22);
+      trailing = Icon(KaiIcons.check_circle_rounded, color: colors.accent, size: 22);
     } else if (active != null) {
       // Hay uno más ligero instalado: Kai ya lo usa y se ofrece el mejor como mejora.
       subtitle = 'Usa ${active!.name} · mejor: ${best.name} (${best.size})';
@@ -233,7 +234,7 @@ class _RoleTile extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.only(left: 14, right: 6, top: 8, bottom: 8),
-      decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(16)),
+      decoration: colors.raised(radius: 16),
       child: Row(
         children: [
           Icon(role.icon, color: colors.accent, size: 22),

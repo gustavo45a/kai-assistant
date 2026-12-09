@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'chat_style.dart';
+import 'package:vantablack_hub/ui/kai_icons.dart';
 
 enum _BlockType { paragraph, heading, bullet, numbered, code }
 
@@ -175,11 +176,7 @@ class _CodeBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      decoration: BoxDecoration(
-        color: colors.codeBackground,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: colors.divider),
-      ),
+      decoration: colors.sunken(radius: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -201,7 +198,7 @@ class _CodeBlock extends StatelessWidget {
                     );
                   },
                   style: TextButton.styleFrom(foregroundColor: colors.muted, visualDensity: VisualDensity.compact),
-                  icon: const Icon(Icons.copy_rounded, size: 14),
+                  icon: const Icon(KaiIcons.copy_rounded, size: 14),
                   label: const Text('Copiar', style: TextStyle(fontSize: 12)),
                 ),
               ],

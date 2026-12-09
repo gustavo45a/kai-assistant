@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vantablack_hub/ui/kai_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vantablack_hub/models/agent_role.dart';
@@ -102,21 +103,21 @@ void main() {
     testWidgets('internet apagado no muestra etiqueta', (tester) async {
       await tester.pumpWidget(composer(mode: WebSearchMode.off));
       expect(find.text('Web'), findsNothing);
-      expect(find.byIcon(Icons.public_off_rounded), findsOneWidget);
+      expect(find.byIcon(KaiIcons.public_off_rounded), findsOneWidget);
     });
 
     testWidgets('los chips responden al toque', (tester) async {
       var web = 0, roles = 0;
       await tester.pumpWidget(composer(onWeb: () => web++, onRole: () => roles++));
-      await tester.tap(find.byIcon(Icons.language_rounded));
-      await tester.tap(find.byIcon(Icons.auto_awesome_rounded));
+      await tester.tap(find.byIcon(KaiIcons.language_rounded));
+      await tester.tap(find.byIcon(KaiIcons.auto_awesome_rounded));
       expect([web, roles], [1, 1]);
     });
 
     testWidgets('mientras Kai responde los chips se desactivan', (tester) async {
       var web = 0;
       await tester.pumpWidget(composer(onWeb: () => web++, generating: true));
-      await tester.tap(find.byIcon(Icons.language_rounded));
+      await tester.tap(find.byIcon(KaiIcons.language_rounded));
       expect(web, 0);
     });
 
