@@ -8,7 +8,8 @@ import '../z_engine_service.dart';
 import 'orchestrator_service.dart';
 import 'orchestrator_settings.dart';
 
-/// Usa el motor Z para los modelos que soporta (ChatML: familia Qwen) y llama.cpp para el resto.
+/// Usa el motor Z para los modelos que soporta y llama.cpp para el resto: el motor portable (tipo 2)
+/// habla ChatML (Qwen), Llama 3 y DeepSeek; el anterior (tipo 1) solo ChatML.
 /// Si Z no está en esta compilación, no puede cargar el modelo o falla, se usa llama.cpp.
 class HybridBackend implements OrchestratorBackend {
   final OrchestratorBackend _llama;
@@ -30,6 +31,7 @@ class HybridBackend implements OrchestratorBackend {
   /// Motor activo con el modelo cargado.
   bool _zActive = false;
   String? _zModelId;
+  PromptTemplate _zTemplate = PromptTemplate.chatml;
 
   HybridBackend({
     required OrchestratorBackend llama,
@@ -73,22 +75,21 @@ class HybridBackend implements OrchestratorBackend {
   @override
   String? get loadedModelId => _zActive ? _zModelId : _llama.loadedModelId;
 
-  /// El motor Z solo habla ChatML (Qwen); Llama 3 y DeepSeek usan otras plantillas.
-  static bool supportsZ(LocalModel model) =>
-      model.template == PromptTemplate.chatml;
+  /// [kind] es el tipo de motor Z de la compilación (ver [ZEngineService.kind]).
+  static bool supportsZ(LocalModel model, int kind) =>
+      kind >= 2 || (kind == 1 && model.template == PromptTemplate.chatml);
 
   @override
   Future<void> loadModel(LocalModel model, String path,
       {int threads = 4}) async {
-    if (_mode() == EngineMode.auto &&
-        supportsZ(model) &&
-        await _z.isAvailable()) {
+    if (_mode() == EngineMode.auto && supportsZ(model, await _z.kind())) {
       if (_zActive && _zModelId == model.id && _z.loadedPath == path) return;
       // Un solo motor con modelo en memoria a la vez: se libera el de llama.cpp.
       if (_llama.loadedModelId != null) await _unloadLlama();
-      if (await _z.load(path, threads: threads)) {
+      if (await _z.load(path, threads: threads, contextSize: _contextSize())) {
         _zActive = true;
         _zModelId = model.id;
+        _zTemplate = model.template;
         return;
       }
       debugPrint('Motor Z no pudo cargar ${model.id}; se usa llama.cpp.');
@@ -123,7 +124,7 @@ class HybridBackend implements OrchestratorBackend {
       variables: variables,
       history: history,
       overrideContextSize: ctx,
-      template: PromptTemplate.chatml,
+      template: _zTemplate,
       role: role,
       webContext: webContext,
       todayLabel: todayLabel,

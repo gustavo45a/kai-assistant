@@ -64,7 +64,11 @@ jobs:
         fi
         DEST=android/app/src/main/cpp/z-engine
         # actions/checkout deja su propio token en la configuración de git y pisaría el del motor Z.
-        if ! git -c http.https://github.com/.extraheader= clone --quiet --depth 1 "https://x-access-token:${Z_PROYECT_TOKEN}@github.com/gustavo45a/Z-proyect.git" "$DEST"; then
+        URL="https://x-access-token:${Z_PROYECT_TOKEN}@github.com/gustavo45a/Z-proyect.git"
+        # Motor portable (zia_kernel/zia_engine.c): primero su rama; si ya se fusionó y se borró, la rama por defecto.
+        if git -c http.https://github.com/.extraheader= clone --quiet --depth 1 --branch claude/zia-motor-portable "$URL" "$DEST" 2>/dev/null; then
+          echo "Motor Z: rama claude/zia-motor-portable"
+        elif ! git -c http.https://github.com/.extraheader= clone --quiet --depth 1 "$URL" "$DEST"; then
           # Diagnóstico sin mostrar el token: qué responde GitHub a este token.
           H=$(curl -s -D - -o /dev/null -H "Authorization: Bearer $Z_PROYECT_TOKEN" https://api.github.com/repos/gustavo45a/Z-proyect | tr -d '\r')
           echo "$H" | grep -i -E '^HTTP|x-accepted-github-permissions|x-oauth-scopes|github-authentication-token-expiration' || true
@@ -76,9 +80,13 @@ jobs:
           exit 1
         fi
         rm -rf "$DEST/.git"
-        test -f "$DEST/z_engine.c" || { echo "::error::El repo del motor no trae z_engine.c"; exit 1; }
-        # Ajustes mínimos para compilarlo en arm64 y aceptar los prompts de la app (ver el script).
-        python3 scripts/parchar_motor_z.py "$DEST/z_engine.c"
+        if [ -f "$DEST/zia_kernel/zia_engine.c" ]; then
+          echo "Motor Z portable (zia): Llama, Qwen y DeepSeek."
+        else
+          test -f "$DEST/z_engine.c" || { echo "::error::El repo del motor no trae zia_engine.c ni z_engine.c"; exit 1; }
+          # Motor anterior: ajustes mínimos para compilarlo en arm64 y aceptar los prompts de la app (ver el script).
+          python3 scripts/parchar_motor_z.py "$DEST/z_engine.c"
+        fi
         echo "Z_ENGINE_FETCHED=1" >> "$GITHUB_ENV"
 
     - name: Install Dependencies

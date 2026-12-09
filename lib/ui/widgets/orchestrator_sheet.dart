@@ -216,7 +216,7 @@ class OrchestratorSheet extends StatelessWidget {
                               fontSize: 15,
                               fontWeight: FontWeight.w500)),
                       subtitle: Text(
-                        'Motor propio de Zynoox para los modelos Qwen. Los demás modelos siguen con llama.cpp.',
+                        'Motor propio de Zynoox (Qwen, Llama y DeepSeek). Si un modelo no es compatible, se usa llama.cpp.',
                         style: TextStyle(color: colors.muted, fontSize: 12.5),
                       ),
                     );
