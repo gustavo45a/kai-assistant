@@ -63,7 +63,8 @@ jobs:
           exit 0
         fi
         DEST=android/app/src/main/cpp/z-engine
-        if ! git clone --quiet --depth 1 "https://x-access-token:${Z_PROYECT_TOKEN}@github.com/gustavo45a/Z-proyect.git" "$DEST"; then
+        # actions/checkout deja su propio token en la configuración de git y pisaría el del motor Z.
+        if ! git -c http.https://github.com/.extraheader= clone --quiet --depth 1 "https://x-access-token:${Z_PROYECT_TOKEN}@github.com/gustavo45a/Z-proyect.git" "$DEST"; then
           # Diagnóstico sin mostrar el token: qué responde GitHub a este token.
           H=$(curl -s -D - -o /dev/null -H "Authorization: Bearer $Z_PROYECT_TOKEN" https://api.github.com/repos/gustavo45a/Z-proyect | tr -d '\r')
           echo "$H" | grep -i -E '^HTTP|x-accepted-github-permissions|x-oauth-scopes|github-authentication-token-expiration' || true
