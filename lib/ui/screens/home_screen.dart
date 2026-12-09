@@ -529,6 +529,7 @@ class _VantablackHomeState extends State<VantablackHome> {
         installedPaths: _installedModelPaths(),
         routingEnabled: settings.enabled,
         webMode: settings.webSearch,
+        verify: settings.verify,
         forcedRole: _forcedRole,
         preferredGeneralId: threadActual.iaModel,
         totalRamGb: _totalRamGb,
