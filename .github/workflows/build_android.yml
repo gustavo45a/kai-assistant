@@ -48,8 +48,28 @@ jobs:
         flutter-version: ${{ matrix.flutter }}
         channel: 'stable'
 
-    - name: Install Android NDK
-      run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;26.3.11579264" > /dev/null
+    - name: Install Android NDK and CMake
+      run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;26.3.11579264" "cmake;3.22.1" > /dev/null
+
+    # Motor Z: código propietario (NDA) en un repo privado. Se clona solo dentro de este trabajo,
+    # nunca se sube al repo público ni a los artefactos, y se borra al terminar.
+    # Sin el secreto Z_PROYECT_TOKEN la app se compila igual, sin el motor Z (usa llama.cpp).
+    - name: Get Z engine (private)
+      env:
+        Z_PROYECT_TOKEN: ${{ secrets.Z_PROYECT_TOKEN }}
+      run: |
+        if [ -z "$Z_PROYECT_TOKEN" ]; then
+          echo "::warning::Sin el secreto Z_PROYECT_TOKEN la app se compila sin el motor Z (usará llama.cpp)."
+          exit 0
+        fi
+        DEST=android/app/src/main/cpp/z-engine
+        git clone --quiet --depth 1 "https://x-access-token:${Z_PROYECT_TOKEN}@github.com/gustavo45a/Z-proyect.git" "$DEST"
+        rm -rf "$DEST/.git"
+        test -f "$DEST/z_engine.c" || { echo "::error::El repo del motor no trae z_engine.c"; exit 1; }
+        # El motor reserva 2048 caracteres para el prompt y lo corta; la app envía prompts más largos.
+        grep -q 'chat_formatted\[2048\]' "$DEST/z_engine.c" || { echo "::error::z_engine.c cambió: revisar el tamaño del búfer de prompt"; exit 1; }
+        sed -i 's/chat_formatted\[2048\]/chat_formatted[16384]/g' "$DEST/z_engine.c"
+        echo "Z_ENGINE_FETCHED=1" >> "$GITHUB_ENV"
 
     - name: Install Dependencies
       run: flutter pub get
@@ -96,6 +116,14 @@ jobs:
         unzip -l vantablack_hub_completo.apk | grep -q 'lib/x86_64/' || { echo "::error::El APK completo no trae x86_64"; exit 1; }
         if unzip -l vantablack_hub.apk | grep -q 'lib/x86_64/'; then echo "::error::El APK ligero no debe traer x86_64"; exit 1; fi
         unzip -l vantablack_hub.apk | grep -q 'lib/arm64-v8a/' || { echo "::error::El APK ligero no trae arm64"; exit 1; }
+        # Motor Z: si se clonó, la librería arm64 debe ser la real (el puente vacío pesa pocos KB).
+        if [ "${Z_ENGINE_FETCHED:-}" = "1" ]; then
+          for f in vantablack_hub.apk vantablack_hub_completo.apk; do
+            SZ=$(unzip -l "$f" | awk '$4=="lib/arm64-v8a/libkai_z.so" {print $1}')
+            echo "libkai_z.so arm64 en $f: ${SZ:-no está} bytes"
+            [ -n "$SZ" ] && [ "$SZ" -gt 100000 ] || { echo "::error::$f no trae el motor Z compilado"; exit 1; }
+          done
+        fi
 
     # Comprueba con qué clave quedó firmado cada APK. Si la huella cambia entre versiones, Android
     # rechaza actualizar encima de la instalada y el usuario tiene que desinstalar y perder sus datos.
@@ -131,6 +159,10 @@ jobs:
             exit 1
           fi
         fi
+
+    - name: Remove Z engine sources
+      if: always()
+      run: rm -rf android/app/src/main/cpp/z-engine
 
     - name: Read Version
       run: |

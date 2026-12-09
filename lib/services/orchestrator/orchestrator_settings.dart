@@ -37,6 +37,15 @@ extension WebSearchModeInfo on WebSearchMode {
   }
 }
 
+/// Motor de inferencia.
+enum EngineMode {
+  /// Motor Z cuando el modelo lo soporta; si no, llama.cpp.
+  auto,
+
+  /// Siempre llama.cpp.
+  llama,
+}
+
 /// Preferencias del orquestador, guardadas en el dispositivo.
 class OrchestratorSettings extends ChangeNotifier {
   static final OrchestratorSettings instance = OrchestratorSettings._();
@@ -44,22 +53,29 @@ class OrchestratorSettings extends ChangeNotifier {
 
   static const String keyEnabled = 'orchestrator_enabled';
   static const String keyWebMode = 'orchestrator_web_mode';
+  static const String keyEngine = 'orchestrator_engine';
 
   bool _enabled = true;
   WebSearchMode _webSearch = WebSearchMode.auto;
+  EngineMode _engine = EngineMode.auto;
   bool _loaded = false;
 
   /// Elegir automáticamente el modelo especialista según el mensaje.
   bool get enabled => _enabled;
   WebSearchMode get webSearch => _webSearch;
+  EngineMode get engine => _engine;
 
   Future<void> init() async {
     if (_loaded) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       _enabled = prefs.getBool(keyEnabled) ?? true;
+      final engineName = prefs.getString(keyEngine);
+      _engine = EngineMode.values.firstWhere((m) => m.name == engineName,
+          orElse: () => EngineMode.auto);
       final name = prefs.getString(keyWebMode);
-      _webSearch = WebSearchMode.values.firstWhere((m) => m.name == name, orElse: () => WebSearchMode.auto);
+      _webSearch = WebSearchMode.values
+          .firstWhere((m) => m.name == name, orElse: () => WebSearchMode.auto);
     } catch (e) {
       debugPrint('OrchestratorSettings.init: $e');
     }
@@ -74,6 +90,13 @@ class OrchestratorSettings extends ChangeNotifier {
     await prefs.setBool(keyEnabled, value);
   }
 
+  Future<void> setEngine(EngineMode mode) async {
+    _engine = mode;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(keyEngine, mode.name);
+  }
+
   Future<void> setWebSearch(WebSearchMode mode) async {
     _webSearch = mode;
     notifyListeners();
@@ -83,7 +106,8 @@ class OrchestratorSettings extends ChangeNotifier {
 
   /// Apagada → Automática → Siempre → Apagada (para el botón del globo).
   Future<void> cycleWebSearch() {
-    final next = WebSearchMode.values[(_webSearch.index + 1) % WebSearchMode.values.length];
+    final next = WebSearchMode
+        .values[(_webSearch.index + 1) % WebSearchMode.values.length];
     return setWebSearch(next);
   }
 }

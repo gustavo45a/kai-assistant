@@ -61,6 +61,15 @@ android {
         }
     }
 
+    // Motor Z (nativo). El código del motor no está en el repo: lo trae el CI en cpp/z-engine.
+    // Sin él se compila un puente vacío y la app usa llama.cpp.
+    externalNativeBuild {
+        cmake {
+            path "src/main/cpp/CMakeLists.txt"
+            version "3.22.1"
+        }
+    }
+
     signingConfigs {
         release {
             if (keystorePropertiesFile.exists()) {
