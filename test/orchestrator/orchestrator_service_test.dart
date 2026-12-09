@@ -87,6 +87,7 @@ OrchestratorRequest request(
   bool routing = true,
   AgentRole? forced,
   bool verify = false,
+  bool debate = false,
 }) {
   return OrchestratorRequest(
     prompt: prompt,
@@ -99,6 +100,7 @@ OrchestratorRequest request(
     forcedRole: forced,
     totalRamGb: 8,
     verify: verify,
+    debate: debate,
   );
 }
 
@@ -107,6 +109,41 @@ Future<List<OrchestratorEvent>> collect(
     o.run(r).toList();
 
 void main() {
+  test('debate (código): el crítico objeta y la síntesis es la respuesta final', () async {
+    final backend = FakeBackend(loaded: ModelCatalog.coder)
+      ..replies = [
+        ['def suma(a, b): return a - b  # borrador con error'],
+        ['Objeción: la función resta en lugar de sumar.'],
+        ['def suma(a, b):\n    return a + b'],
+      ];
+    final o = Orchestrator(backend: backend, search: WebSearchService.custom([FakeProvider()]));
+    final events = await collect(o, request('Escribe una función en Python que sume dos números', web: WebSearchMode.off, debate: true, installed: {ModelCatalog.coder, ModelCatalog.llama}));
+    expect(backend.prompts.length, 3);
+    expect(backend.prompts[1], contains('crítico'));
+    expect(backend.prompts[2], contains('resta en lugar de sumar'));
+    expect(events.whereType<StatusEvent>().where((e) => e.text.startsWith('Debate')).length, 2);
+    expect(events.whereType<DoneEvent>().single.text, contains('a + b'));
+  });
+
+  test('debate: si el crítico dice SIN FALLOS se conserva el borrador', () async {
+    final backend = FakeBackend(loaded: ModelCatalog.coder)
+      ..replies = [
+        ['def suma(a, b):\n    return a + b'],
+        ['SIN FALLOS.'],
+      ];
+    final o = Orchestrator(backend: backend, search: WebSearchService.custom([FakeProvider()]));
+    final events = await collect(o, request('Escribe una función en Python que sume dos números', web: WebSearchMode.off, debate: true, installed: {ModelCatalog.coder, ModelCatalog.llama}));
+    expect(backend.prompts.length, 2);
+    expect(events.whereType<DoneEvent>().single.text, contains('a + b'));
+  });
+
+  test('debate no aplica a conversación general', () async {
+    final backend = FakeBackend(loaded: ModelCatalog.llama);
+    final o = Orchestrator(backend: backend, search: WebSearchService.custom([FakeProvider()]));
+    await collect(o, request('Cuéntame algo interesante de los gatos', web: WebSearchMode.off, debate: true));
+    expect(backend.prompts.length, 1);
+  });
+
   test(
       'autoverificación: el borrador no se muestra y la respuesta final es la revisada',
       () async {
