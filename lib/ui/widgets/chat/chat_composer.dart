@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../models/agent_role.dart';
 import '../../../services/orchestrator/orchestrator_settings.dart';
 import 'chat_style.dart';
+import 'package:vantablack_hub/ui/kai_icons.dart';
 
 /// Caja de texto inferior estilo Claude/Gemini.
 ///
@@ -43,11 +44,7 @@ class ChatComposer extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 8, 8),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: colors.divider),
-      ),
+      decoration: colors.raised(radius: 28, level: 2),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -72,7 +69,7 @@ class ChatComposer extends StatelessWidget {
           Row(
             children: [
               _RoundIcon(
-                icon: Icons.add_rounded,
+                icon: KaiIcons.add_rounded,
                 tooltip: 'Herramientas, fotos y documentos',
                 color: colors.text,
                 background: colors.surfaceHigh,
@@ -93,7 +90,7 @@ class ChatComposer extends StatelessWidget {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: _ModeChip(
-                    icon: forcedRole?.icon ?? Icons.auto_awesome_rounded,
+                    icon: forcedRole?.icon ?? KaiIcons.auto_awesome_rounded,
                     label: forcedRole?.label ?? 'Auto',
                     tooltip: forcedRole == null ? 'Kai elige el especialista' : 'Especialista: ${forcedRole!.label}',
                     active: forcedRole != null,
@@ -104,7 +101,7 @@ class ChatComposer extends StatelessWidget {
                 ),
               ),
               _RoundIcon(
-                icon: isListening ? Icons.mic_rounded : Icons.mic_none_rounded,
+                icon: isListening ? KaiIcons.mic_rounded : KaiIcons.mic_none_rounded,
                 tooltip: isListening ? 'Detener dictado' : 'Dictar por voz',
                 color: isListening ? Colors.redAccent : colors.muted,
                 background: Colors.transparent,
@@ -117,7 +114,7 @@ class ChatComposer extends StatelessWidget {
                   final hasText = value.text.trim().isNotEmpty;
                   if (isGenerating) {
                     return _RoundIcon(
-                      icon: Icons.stop_rounded,
+                      icon: KaiIcons.stop_rounded,
                       tooltip: 'Detener respuesta',
                       color: colors.background,
                       background: colors.text,
@@ -125,7 +122,7 @@ class ChatComposer extends StatelessWidget {
                     );
                   }
                   return _RoundIcon(
-                    icon: Icons.arrow_upward_rounded,
+                    icon: KaiIcons.arrow_upward_rounded,
                     tooltip: 'Enviar',
                     color: hasText ? colors.background : colors.muted,
                     background: hasText ? colors.text : colors.surfaceHigh,
@@ -141,7 +138,7 @@ class ChatComposer extends StatelessWidget {
   }
 }
 
-IconData _webIcon(WebSearchMode mode) => mode == WebSearchMode.off ? Icons.public_off_rounded : Icons.language_rounded;
+IconData _webIcon(WebSearchMode mode) => mode == WebSearchMode.off ? KaiIcons.public_off_rounded : KaiIcons.language_rounded;
 
 /// Pastilla pequeña para los modos del chat (internet y especialidad).
 class _ModeChip extends StatelessWidget {

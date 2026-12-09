@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../models/app_theme.dart';
 import '../../services/app_settings.dart';
 import '../widgets/dynamic_multicolor_background.dart';
+import 'package:vantablack_hub/ui/kai_icons.dart';
 
 class OnboardingScreen extends StatefulWidget {
   final AppThemeStyle initialTheme;
@@ -72,7 +73,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.auto_awesome_rounded, color: theme.primaryColor, size: 36),
+                      Icon(KaiIcons.auto_awesome_rounded, color: theme.primaryColor, size: 36),
                       const SizedBox(width: 12),
                       Text(
                         "BIENVENIDO A KAI v3.0.0",
@@ -109,7 +110,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     decoration: InputDecoration(
                       hintText: "Ej. Gustavo",
                       hintStyle: TextStyle(color: theme.subtitleColor.withValues(alpha: 0.6)),
-                      prefixIcon: Icon(Icons.person_rounded, color: theme.primaryColor),
+                      prefixIcon: Icon(KaiIcons.person_rounded, color: theme.primaryColor),
                       filled: true,
                       fillColor: theme.backgroundColor.withValues(alpha: 0.5),
                       enabledBorder: OutlineInputBorder(
@@ -184,7 +185,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                     ),
                                   ),
                                   if (isSelected)
-                                    Icon(Icons.check_circle_rounded, color: itemTheme.primaryColor, size: 18),
+                                    Icon(KaiIcons.check_circle_rounded, color: itemTheme.primaryColor, size: 18),
                                 ],
                               ),
                               Text(
@@ -216,7 +217,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       elevation: 6,
                     ),
                     onPressed: _finishOnboarding,
-                    icon: const Icon(Icons.rocket_launch_rounded),
+                    icon: const Icon(KaiIcons.rocket_launch_rounded),
                     label: const Text(
                       "COMENZAR EXPERIENCIA VANTABLACK V3",
                       style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, letterSpacing: 0.5),

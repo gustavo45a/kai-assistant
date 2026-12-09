@@ -46,6 +46,7 @@ import '../../services/orchestrator/orchestrator_service.dart';
 import '../../services/orchestrator/orchestrator_settings.dart';
 import '../../services/orchestrator/web_search_service.dart';
 import '../widgets/orchestrator_sheet.dart';
+import 'package:vantablack_hub/ui/kai_icons.dart';
 
 class VantablackHome extends StatefulWidget {
   final String username;
@@ -682,7 +683,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.memory_rounded, color: theme.primaryColor, size: 22),
+                            Icon(KaiIcons.memory_rounded, color: theme.primaryColor, size: 22),
                             const SizedBox(width: 8),
                             Text(
                               "MODELOS GGUF LOCALES",
@@ -696,7 +697,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                           ],
                         ),
                         IconButton(
-                          icon: Icon(Icons.close_rounded, color: theme.subtitleColor, size: 20),
+                          icon: Icon(KaiIcons.close_rounded, color: theme.subtitleColor, size: 20),
                           onPressed: () => Navigator.pop(context),
                         )
                       ],
@@ -795,7 +796,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(Icons.hub_rounded, size: 14, color: theme.primaryColor),
+                                          Icon(KaiIcons.hub_rounded, size: 14, color: theme.primaryColor),
                                           const SizedBox(width: 6),
                                           Flexible(
                                             child: Text(
@@ -826,7 +827,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                                       _guardarDatosEnDisco();
                                       Navigator.pop(context);
                                     },
-                                    icon: Icon(isActiveInThread ? Icons.check_circle_rounded : Icons.play_arrow_rounded, size: 14),
+                                    icon: Icon(isActiveInThread ? KaiIcons.check_circle_rounded : KaiIcons.play_arrow_rounded, size: 14),
                                     label: Text(
                                       isActiveInThread ? "Activo" : "Usar en Chat",
                                       style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
@@ -861,7 +862,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                                       Navigator.pop(context);
                                       await _descargarModeloLlmNativamente(_activeThread, model: model);
                                     },
-                                    icon: const Icon(Icons.cloud_download_rounded, size: 14),
+                                    icon: const Icon(KaiIcons.cloud_download_rounded, size: 14),
                                     label: Text("Descargar (${model.size})", style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                                   ),
                                 ],
@@ -909,7 +910,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.auto_awesome_rounded, color: theme.primaryColor, size: 18),
+                            Icon(KaiIcons.auto_awesome_rounded, color: theme.primaryColor, size: 18),
                             const SizedBox(width: 8),
                             Text(
                               "NÚCLEO KAI AI",
@@ -923,7 +924,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                           ],
                         ),
                         IconButton(
-                          icon: Icon(Icons.close_rounded, color: theme.subtitleColor, size: 20),
+                          icon: Icon(KaiIcons.close_rounded, color: theme.subtitleColor, size: 20),
                           onPressed: () => Navigator.pop(context),
                         ),
                       ],
@@ -1039,7 +1040,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                                       );
                                       if (context.mounted) setModalState(() {});
                                     },
-                                    icon: const Icon(Icons.palette_rounded, size: 14),
+                                    icon: const Icon(KaiIcons.palette_rounded, size: 14),
                                     label: Text(allReady ? "Regenerar Sprites HD" : "Generar Sprites (Offline PNG)", style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                                   ),
                                 ),
@@ -1088,7 +1089,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.tune_rounded, color: theme.primaryColor, size: 20),
+                            Icon(KaiIcons.tune_rounded, color: theme.primaryColor, size: 20),
                             const SizedBox(width: 8),
                             Text(
                               "AJUSTES & TELEMETRÍA",
@@ -1102,7 +1103,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                           ],
                         ),
                         IconButton(
-                          icon: Icon(Icons.close_rounded, color: theme.subtitleColor, size: 20),
+                          icon: Icon(KaiIcons.close_rounded, color: theme.subtitleColor, size: 20),
                           onPressed: () => Navigator.pop(context),
                         ),
                       ],
@@ -1122,7 +1123,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                         children: [
                           Row(
                             children: [
-                              Icon(Icons.developer_board_rounded, color: theme.primaryColor, size: 16),
+                              Icon(KaiIcons.developer_board_rounded, color: theme.primaryColor, size: 16),
                               const SizedBox(width: 6),
                               Text("HARDWARE & MEMORIA", style: TextStyle(color: theme.textColor, fontWeight: FontWeight.bold, fontSize: 11)),
                             ],
@@ -1193,7 +1194,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                           padding: const EdgeInsets.symmetric(vertical: 10),
                         ),
                         onPressed: _ejecutarActualizacionOTA,
-                        icon: const Icon(Icons.system_update_rounded, size: 16, color: Color(0xFFFF9500)),
+                        icon: const Icon(KaiIcons.system_update_rounded, size: 16, color: Color(0xFFFF9500)),
                         label: Text("Buscar Actualización OTA (v$_versionHub #$_currentBuildNumber)", style: const TextStyle(color: Colors.white70, fontSize: 11)),
                       ),
                     ),
@@ -1240,13 +1241,13 @@ class _VantablackHomeState extends State<VantablackHome> {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.handyman_rounded, color: theme.primaryColor, size: 18),
+                        Icon(KaiIcons.handyman_rounded, color: theme.primaryColor, size: 18),
                         const SizedBox(width: 8),
                         Text("HERRAMIENTAS LOCALES", style: TextStyle(color: theme.textColor, fontWeight: FontWeight.bold, fontSize: 12.5, letterSpacing: 1.0)),
                       ],
                     ),
                     IconButton(
-                      icon: Icon(Icons.close_rounded, color: theme.subtitleColor, size: 18),
+                      icon: Icon(KaiIcons.close_rounded, color: theme.subtitleColor, size: 18),
                       onPressed: () => Navigator.pop(context),
                     )
                   ],
@@ -1264,7 +1265,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                       theme: theme,
                       title: "Cámara OCR",
                       subtitle: "Capturar -> IA",
-                      icon: Icons.photo_camera_rounded,
+                      icon: KaiIcons.photo_camera_rounded,
                       color: const Color(0xFFFF0055),
                       onTap: () {
                         Navigator.pop(context);
@@ -1275,7 +1276,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                       theme: theme,
                       title: "Galería OCR",
                       subtitle: "Imagen -> IA",
-                      icon: Icons.image_rounded,
+                      icon: KaiIcons.image_rounded,
                       color: const Color(0xFF00B4D8),
                       onTap: () {
                         Navigator.pop(context);
@@ -1286,7 +1287,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                       theme: theme,
                       title: "Resumidor RAG",
                       subtitle: "Inyectar .txt / .pdf",
-                      icon: Icons.description_rounded,
+                      icon: KaiIcons.description_rounded,
                       color: const Color(0xFF9D4EDD),
                       onTap: () {
                         Navigator.pop(context);
@@ -1297,7 +1298,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                       theme: theme,
                       title: "Cajón Dev",
                       subtitle: "JSON & Código",
-                      icon: Icons.code_rounded,
+                      icon: KaiIcons.code_rounded,
                       color: const Color(0xFF2ECC71),
                       onTap: () {
                         Navigator.pop(context);
@@ -1308,7 +1309,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                       theme: theme,
                       title: "Voz de Kai",
                       subtitle: KaiTtsService.instance.isEnabled ? "Activada" : "Silenciada",
-                      icon: KaiTtsService.instance.isEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+                      icon: KaiTtsService.instance.isEnabled ? KaiIcons.volume_up_rounded : KaiIcons.volume_off_rounded,
                       color: const Color(0xFF00E5FF),
                       onTap: () {
                         Navigator.pop(context);
@@ -1321,7 +1322,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                       theme: theme,
                       title: "Modo Live",
                       subtitle: "Voz Continua IA",
-                      icon: Icons.graphic_eq_rounded,
+                      icon: KaiIcons.graphic_eq_rounded,
                       color: const Color(0xFF00E5FF),
                       onTap: () {
                         Navigator.pop(context);
@@ -1340,7 +1341,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                       theme: theme,
                       title: "Modelos GGUF",
                       subtitle: "Gestionar",
-                      icon: Icons.cloud_download_rounded,
+                      icon: KaiIcons.cloud_download_rounded,
                       color: const Color(0xFFFF9500),
                       onTap: () {
                         Navigator.pop(context);
@@ -1482,7 +1483,7 @@ class _VantablackHomeState extends State<VantablackHome> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Row(
             children: [
-              Icon(Icons.code_rounded, color: theme.primaryColor),
+              Icon(KaiIcons.code_rounded, color: theme.primaryColor),
               const SizedBox(width: 8),
               Text("Cajón Dev: Formateador", style: TextStyle(color: theme.textColor, fontSize: 14)),
             ],
@@ -1662,7 +1663,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                     if (isDrawer)
                       IconButton(
                         tooltip: 'Cerrar',
-                        icon: Icon(Icons.close_rounded, color: colors.muted, size: 20),
+                        icon: Icon(KaiIcons.close_rounded, color: colors.muted, size: 20),
                         onPressed: closeDrawer,
                       ),
                   ],
@@ -1683,7 +1684,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       child: Row(
                         children: [
-                          Icon(Icons.edit_square, size: 18, color: colors.text),
+                          Icon(KaiIcons.edit_square, size: 18, color: colors.text),
                           const SizedBox(width: 10),
                           Text('Nuevo chat', style: TextStyle(color: colors.text, fontSize: 14.5, fontWeight: FontWeight.w600)),
                         ],
@@ -1734,7 +1735,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                         if (isSelected && _threads.length > 1)
                           IconButton(
                             tooltip: 'Borrar chat',
-                            icon: Icon(Icons.delete_outline_rounded, size: 18, color: colors.muted),
+                            icon: Icon(KaiIcons.delete_outline_rounded, size: 18, color: colors.muted),
                             visualDensity: VisualDensity.compact,
                             onPressed: () => _borrarThread(thread.id),
                           )
@@ -1756,11 +1757,11 @@ class _VantablackHomeState extends State<VantablackHome> {
             children: [
               Divider(height: 1, color: colors.divider),
               const SizedBox(height: 6),
-              _sidebarItem(colors, Icons.memory_rounded, 'Modelos', trailing: '$downloadedModels/${_modelosDisponibles.length}', onTap: () {
+              _sidebarItem(colors, KaiIcons.memory_rounded, 'Modelos', trailing: '$downloadedModels/${_modelosDisponibles.length}', onTap: () {
                 closeDrawer();
                 _mostrarModalModelos();
               }),
-              _sidebarItem(colors, Icons.hub_rounded, 'Orquestador', onTap: () {
+              _sidebarItem(colors, KaiIcons.hub_rounded, 'Orquestador', onTap: () {
           closeDrawer();
           showOrchestratorSheet(
             context,
@@ -1770,18 +1771,18 @@ class _VantablackHomeState extends State<VantablackHome> {
             onDownload: (model) => _descargarModeloLlmNativamente(_activeThread, model: model),
           );
         }),
-        _sidebarItem(colors, Icons.graphic_eq_rounded, 'Voz de Kai', onTap: () {
+        _sidebarItem(colors, KaiIcons.graphic_eq_rounded, 'Voz de Kai', onTap: () {
                 closeDrawer();
                 showVoiceSettingsSheet(context, theme);
               }),
-              _sidebarItem(colors, Icons.palette_outlined, 'Tema', onTap: () {
+              _sidebarItem(colors, KaiIcons.palette_outlined, 'Tema', onTap: () {
                 closeDrawer();
                 mostrarSelectorTemasModal(context, _currentThemeStyle, (newTheme) {
                   setState(() => _currentThemeStyle = newTheme);
                   widget.onThemeChanged(newTheme);
                 });
               }),
-              _sidebarItem(colors, Icons.tune_rounded, 'Ajustes', onTap: () {
+              _sidebarItem(colors, KaiIcons.tune_rounded, 'Ajustes', onTap: () {
                 closeDrawer();
                 _mostrarModalAjustesTelemetria();
               }),
@@ -1846,7 +1847,7 @@ class _VantablackHomeState extends State<VantablackHome> {
             Builder(
               builder: (scaffoldContext) => IconButton(
                 tooltip: 'Menú',
-                icon: Icon(Icons.menu_rounded, color: colors.text),
+                icon: Icon(KaiIcons.menu_rounded, color: colors.text),
                 onPressed: () => Scaffold.of(scaffoldContext).openDrawer(),
               ),
             )
@@ -1879,7 +1880,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                       ),
                     ),
                     const SizedBox(width: 4),
-                    Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: colors.muted),
+                    Icon(KaiIcons.keyboard_arrow_down_rounded, size: 20, color: colors.muted),
                   ],
                 ),
               ),
@@ -1887,12 +1888,12 @@ class _VantablackHomeState extends State<VantablackHome> {
           ),
           IconButton(
             tooltip: isStudent ? 'Modo Estudiante (toca para Normal)' : 'Modo Normal (toca para Estudiante)',
-            icon: Icon(isStudent ? Icons.school_rounded : Icons.bolt_rounded, color: isStudent ? colors.accentSecondary : colors.muted),
+            icon: Icon(isStudent ? KaiIcons.school_rounded : KaiIcons.bolt_rounded, color: isStudent ? colors.accentSecondary : colors.muted),
             onPressed: () => setState(() => _currentMode = isStudent ? CoreMode.normal : CoreMode.estudiante),
           ),
           IconButton(
             tooltip: 'Modo Live (voz continua)',
-            icon: Icon(Icons.graphic_eq_rounded, color: colors.muted),
+            icon: Icon(KaiIcons.graphic_eq_rounded, color: colors.muted),
             onPressed: () {
               Navigator.of(context).push(
                 CupertinoPageRoute(
@@ -1907,7 +1908,7 @@ class _VantablackHomeState extends State<VantablackHome> {
           ),
           IconButton(
             tooltip: 'Nuevo chat',
-            icon: Icon(Icons.edit_square, color: colors.muted, size: 21),
+            icon: Icon(KaiIcons.edit_square, color: colors.muted, size: 21),
             onPressed: () => _crearNuevaInstanciaLocal(_activeThread.iaModel),
           ),
         ],

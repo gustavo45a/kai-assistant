@@ -7,6 +7,7 @@ import 'services/app_settings.dart';
 import 'services/device_profile.dart';
 import 'ui/screens/kai_setup_screen.dart';
 import 'ui/screens/home_screen.dart';
+import 'package:vantablack_hub/ui/kai_icons.dart';
 
 // --- ARRANQUE COMPLETO CON BLINDAJE NATIVO ---
 void main() {
@@ -26,7 +27,7 @@ void main() {
               children: [
                 const Row(
                   children: [
-                    Icon(Icons.bug_report_rounded, color: Colors.redAccent, size: 32),
+                    Icon(KaiIcons.bug_report_rounded, color: Colors.redAccent, size: 32),
                     SizedBox(width: 8),
                     Text(
                       "VANTABLACK FATAL ERROR",

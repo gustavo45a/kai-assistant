@@ -15,6 +15,7 @@ import '../../services/kai_tts_service.dart';
 import '../../services/memory_service.dart';
 import '../widgets/apple_glass_icon_button.dart';
 import '../widgets/glass_blur.dart';
+import 'package:vantablack_hub/ui/kai_icons.dart';
 
 /// Estados del ciclo de conversación en tiempo real del Modo Live
 enum LiveModeState {
@@ -750,7 +751,7 @@ class _LiveModeScreenState extends State<LiveModeScreen>
         children: [
           // Botón cerrar Live Mode
           AppleGlassIconButton(
-            icon: CupertinoIcons.xmark,
+            icon: KaiIcons.xmark,
             size: 38,
             iconSize: 18,
             borderRadius: 12,
@@ -761,7 +762,7 @@ class _LiveModeScreenState extends State<LiveModeScreen>
           // Título central
           Row(
             children: [
-              Icon(Icons.graphic_eq_rounded, color: theme.primaryColor, size: 20),
+              Icon(KaiIcons.graphic_eq_rounded, color: theme.primaryColor, size: 20),
               const SizedBox(width: 6),
               Text(
                 "KAI LIVE",
@@ -777,7 +778,7 @@ class _LiveModeScreenState extends State<LiveModeScreen>
 
           // Switch de modo de respuesta
           AppleGlassIconButton(
-            icon: _currentMode == CoreMode.estudiante ? Icons.school_rounded : Icons.bolt_rounded,
+            icon: _currentMode == CoreMode.estudiante ? KaiIcons.school_rounded : KaiIcons.bolt_rounded,
             size: 38,
             iconSize: 18,
             borderRadius: 12,
@@ -807,7 +808,7 @@ class _LiveModeScreenState extends State<LiveModeScreen>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.fingerprint_rounded, size: 14, color: theme.primaryColor),
+          Icon(KaiIcons.fingerprint_rounded, size: 14, color: theme.primaryColor),
           const SizedBox(width: 6),
           Text(
             "Huella de voz: $shortName • Pitch ${pitch.toStringAsFixed(2)}x",
@@ -856,7 +857,7 @@ class _LiveModeScreenState extends State<LiveModeScreen>
               ),
             ),
             child: Icon(
-              isPaused ? CupertinoIcons.mic_slash_fill : CupertinoIcons.mic_fill,
+              isPaused ? KaiIcons.mic_slash_fill : KaiIcons.mic_fill,
               size: 30,
               color: isPaused ? const Color(0xFF94A3B8) : Colors.black,
             ),

@@ -8,6 +8,7 @@ import '../../services/memory_service.dart';
 import '../../services/kai_tts_service.dart';
 import '../../services/neural_tts_service.dart';
 import '../widgets/chat/chat_style.dart';
+import 'package:vantablack_hub/ui/kai_icons.dart';
 
 /// Configuración inicial al estilo del Asistente de Configuración de Apple:
 /// un "Hola" multilingüe, títulos grandes, listas con palomita y un botón
@@ -162,7 +163,7 @@ class _KaiSetupScreenState extends State<KaiSetupScreen> {
                 children: [
                   if (_currentPage > 0)
                     IconButton(
-                      icon: Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: colors.accent),
+                      icon: Icon(KaiIcons.arrow_back_ios_new_rounded, size: 20, color: colors.accent),
                       tooltip: "Paso anterior",
                       onPressed: _previousPage,
                     )
@@ -412,7 +413,7 @@ class _KaiSetupScreenState extends State<KaiSetupScreen> {
             AnimatedOpacity(
               opacity: selected ? 1 : 0,
               duration: const Duration(milliseconds: 180),
-              child: Icon(Icons.check_rounded, color: colors.accent, size: 22),
+              child: Icon(KaiIcons.check_rounded, color: colors.accent, size: 22),
             ),
           ],
         ),
@@ -555,7 +556,7 @@ class _KaiSetupScreenState extends State<KaiSetupScreen> {
             width: 88,
             height: 88,
             decoration: BoxDecoration(shape: BoxShape.circle, gradient: colors.brandGradient),
-            child: Icon(Icons.check_rounded, color: colors.background, size: 52),
+            child: Icon(KaiIcons.check_rounded, color: colors.background, size: 52),
           ),
         ),
         const SizedBox(height: 28),

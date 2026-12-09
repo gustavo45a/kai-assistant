@@ -48,6 +48,7 @@ class NeuralTtsService extends ChangeNotifier {
   static const List<NeuralVoice> voices = [
     NeuralVoice(id: 'es_MX-claude-high', name: 'Claude', accent: 'México', quality: 'Alta', sizeMb: 64),
     NeuralVoice(id: 'es_AR-daniela-high', name: 'Daniela', accent: 'Argentina', quality: 'Alta', sizeMb: 110),
+    NeuralVoice(id: 'es_ES-sharvard-medium', name: 'Sharvard', accent: 'España', quality: 'Media', sizeMb: 77),
     NeuralVoice(id: 'es_ES-davefx-medium', name: 'Dave', accent: 'España', quality: 'Media', sizeMb: 64),
     NeuralVoice(id: 'es_MX-ald-medium', name: 'Ald', accent: 'México', quality: 'Media', sizeMb: 64),
     NeuralVoice(id: 'es_ES-carlfm-x_low', name: 'Carl', accent: 'España', quality: 'Ligera', sizeMb: 25, lightweight: true),

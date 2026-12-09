@@ -5,6 +5,7 @@ import '../../services/device_profile.dart';
 import '../../services/kai_tts_service.dart';
 import '../../services/neural_tts_service.dart';
 import 'chat/chat_style.dart';
+import 'package:vantablack_hub/ui/kai_icons.dart';
 
 /// Abre la hoja de ajustes de voz de Kai.
 Future<void> showVoiceSettingsSheet(BuildContext context, AppThemeData theme) {
@@ -89,7 +90,7 @@ class VoiceSettingsSheet extends StatelessWidget {
                             if (!tts.isEnabled) tts.setEnabled(true);
                             tts.speakWithEmotion(_sample, KaiEmotion.happy);
                           },
-                    icon: Icon(tts.isSpeaking ? Icons.stop_rounded : Icons.play_arrow_rounded),
+                    icon: Icon(tts.isSpeaking ? KaiIcons.stop_rounded : KaiIcons.play_arrow_rounded),
                     label: Text(tts.isSpeaking ? 'Detener' : 'Probar voz', style: const TextStyle(fontWeight: FontWeight.w600)),
                   ),
                 ),
@@ -171,7 +172,7 @@ class _VoiceTile extends StatelessWidget {
             ),
             IconButton(
               tooltip: 'Cancelar',
-              icon: Icon(Icons.close_rounded, color: colors.muted, size: 18),
+              icon: Icon(KaiIcons.close_rounded, color: colors.muted, size: 18),
               onPressed: () => service.cancelDownload(voice.id),
             ),
           ],
@@ -185,7 +186,7 @@ class _VoiceTile extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (selected)
-              Icon(Icons.check_circle_rounded, color: colors.accent, size: 22)
+              Icon(KaiIcons.check_circle_rounded, color: colors.accent, size: 22)
             else
               TextButton(
                 onPressed: () => service.selectVoice(voice.id),
@@ -193,7 +194,7 @@ class _VoiceTile extends StatelessWidget {
               ),
             IconButton(
               tooltip: 'Eliminar voz',
-              icon: Icon(Icons.delete_outline_rounded, color: colors.muted, size: 20),
+              icon: Icon(KaiIcons.delete_outline_rounded, color: colors.muted, size: 20),
               onPressed: () => service.deleteVoice(voice),
             ),
           ],
@@ -204,10 +205,7 @@ class _VoiceTile extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.only(left: 14, right: 4, top: 6, bottom: 6),
-      decoration: BoxDecoration(
-        color: selected ? colors.surfaceHigh : colors.surface,
-        borderRadius: BorderRadius.circular(16),
-      ),
+      decoration: colors.raised(radius: 16, selected: selected),
       child: Row(
         children: [
           Expanded(

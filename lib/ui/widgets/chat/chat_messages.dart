@@ -4,6 +4,7 @@ import '../../../models/agent_role.dart';
 import '../../../services/orchestrator/web_search_service.dart';
 import 'chat_style.dart';
 import 'kai_markdown.dart';
+import 'package:vantablack_hub/ui/kai_icons.dart';
 
 /// Mensaje del usuario: burbuja discreta alineada a la derecha.
 class UserMessageBubble extends StatelessWidget {
@@ -28,10 +29,7 @@ class UserMessageBubble extends StatelessWidget {
           constraints: BoxConstraints(maxWidth: maxWidth),
           margin: const EdgeInsets.only(top: 18, bottom: 6, left: 40),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-          decoration: BoxDecoration(
-            color: colors.userBubble,
-            borderRadius: BorderRadius.circular(22),
-          ),
+          decoration: colors.raised(radius: 22, base: colors.userBubble),
           child: Text(text, style: TextStyle(color: colors.text, fontSize: 15, height: 1.45)),
         ),
       ),
@@ -143,7 +141,7 @@ class AssistantMessageView extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.wifi_off_rounded, size: 15, color: colors.muted),
+                Icon(KaiIcons.wifi_off_rounded, size: 15, color: colors.muted),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -159,7 +157,7 @@ class AssistantMessageView extends StatelessWidget {
             Row(
               children: [
                 _ActionIcon(
-                  icon: Icons.copy_rounded,
+                  icon: KaiIcons.copy_rounded,
                   tooltip: 'Copiar',
                   color: colors.muted,
                   onTap: () {
@@ -170,7 +168,7 @@ class AssistantMessageView extends StatelessWidget {
                   },
                 ),
                 if (onSpeak != null)
-                  _ActionIcon(icon: Icons.volume_up_rounded, tooltip: 'Leer en voz alta', color: colors.muted, onTap: onSpeak!),
+                  _ActionIcon(icon: KaiIcons.volume_up_rounded, tooltip: 'Leer en voz alta', color: colors.muted, onTap: onSpeak!),
               ],
             ),
           ],
@@ -226,7 +224,7 @@ class SourcesRow extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(Icons.language_rounded, size: 14, color: colors.muted),
+            Icon(KaiIcons.language_rounded, size: 14, color: colors.muted),
             const SizedBox(width: 5),
             Text('Fuentes', style: TextStyle(color: colors.muted, fontSize: 12, fontWeight: FontWeight.w600)),
           ],
@@ -295,10 +293,10 @@ class _SuggestionBanner extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
-              Icon(Icons.download_rounded, size: 18, color: colors.accent),
+              Icon(KaiIcons.download_rounded, size: 18, color: colors.accent),
               const SizedBox(width: 10),
               Expanded(child: Text(text, style: TextStyle(color: colors.text, fontSize: 13, height: 1.35))),
-              Icon(Icons.chevron_right_rounded, size: 20, color: colors.muted),
+              Icon(KaiIcons.chevron_right_rounded, size: 20, color: colors.muted),
             ],
           ),
         ),
@@ -402,7 +400,7 @@ class ChatErrorCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.error_outline_rounded, color: warning, size: 20),
+              const Icon(KaiIcons.error_outline_rounded, color: warning, size: 20),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(message, style: TextStyle(color: colors.text, fontSize: 14.5, height: 1.4)),
@@ -415,7 +413,7 @@ class ChatErrorCard extends StatelessWidget {
               child: TextButton.icon(
                 onPressed: onRetry,
                 style: TextButton.styleFrom(foregroundColor: colors.text),
-                icon: const Icon(Icons.refresh_rounded, size: 18),
+                icon: const Icon(KaiIcons.refresh_rounded, size: 18),
                 label: const Text('Reintentar'),
               ),
             ),

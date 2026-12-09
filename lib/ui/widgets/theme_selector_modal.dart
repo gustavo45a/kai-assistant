@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../models/app_theme.dart';
+import 'package:vantablack_hub/ui/kai_icons.dart';
 
 void mostrarSelectorTemasModal(BuildContext context, AppThemeStyle currentStyle, Function(AppThemeStyle) onThemeChanged) {
   final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
@@ -34,7 +35,7 @@ void mostrarSelectorTemasModal(BuildContext context, AppThemeStyle currentStyle,
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.palette_rounded, color: theme.primaryColor, size: isLandscape ? 20 : 24),
+                        Icon(KaiIcons.palette_rounded, color: theme.primaryColor, size: isLandscape ? 20 : 24),
                         const SizedBox(width: 10),
                         Text(
                           "MOTOR DE TEMAS VISUALES (6 ESTILOS)",
@@ -47,7 +48,7 @@ void mostrarSelectorTemasModal(BuildContext context, AppThemeStyle currentStyle,
                         ),
                         const Spacer(),
                         IconButton(
-                          icon: Icon(Icons.close_rounded, color: theme.subtitleColor, size: isLandscape ? 18 : 24),
+                          icon: Icon(KaiIcons.close_rounded, color: theme.subtitleColor, size: isLandscape ? 18 : 24),
                           onPressed: () => Navigator.pop(context),
                         ),
                       ],
@@ -106,7 +107,7 @@ void mostrarSelectorTemasModal(BuildContext context, AppThemeStyle currentStyle,
                                       ),
                                     ),
                                     if (isSelected)
-                                      Icon(Icons.check_circle_rounded, color: itemTheme.primaryColor, size: 16),
+                                      Icon(KaiIcons.check_circle_rounded, color: itemTheme.primaryColor, size: 16),
                                   ],
                                 ),
                                 Text(

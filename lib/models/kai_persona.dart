@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'chat_thread.dart';
+import 'package:vantablack_hub/ui/kai_icons.dart';
 
 /// Emociones soportadas por el motor cognitivo de Kai.
 enum KaiEmotion {
@@ -35,15 +36,15 @@ enum KaiEmotion {
   IconData get fallbackIcon {
     switch (this) {
       case KaiEmotion.neutral:
-        return Icons.pets_rounded;
+        return KaiIcons.pets_rounded;
       case KaiEmotion.happy:
-        return Icons.sentiment_very_satisfied_rounded;
+        return KaiIcons.sentiment_very_satisfied_rounded;
       case KaiEmotion.thinking:
-        return Icons.psychology_rounded;
+        return KaiIcons.psychology_rounded;
       case KaiEmotion.focused:
-        return Icons.terminal_rounded;
+        return KaiIcons.terminal_rounded;
       case KaiEmotion.smug:
-        return Icons.auto_awesome_rounded;
+        return KaiIcons.auto_awesome_rounded;
     }
   }
 
