@@ -292,6 +292,62 @@ class NeuralTtsService extends ChangeNotifier {
     return true;
   }
 
+  /// Habla las frases que van llegando por [sentences] (por ejemplo, mientras el modelo las escribe).
+  /// Mientras suena una frase, la siguiente ya se está sintetizando en cuanto llega: sin pausas entre
+  /// frases. Termina cuando el stream se cierra y se reprodujo todo. Devuelve `false` si se detuvo antes.
+  Future<bool> speakStream(Stream<String> sentences, {double speed = 1.0}) async {
+    if (!isReady) return false;
+    await stop();
+    final session = ++_session;
+    final worker = await _ensureWorker();
+    final tmp = await getTemporaryDirectory();
+    _player ??= AudioPlayer();
+    final it = StreamIterator<String>(sentences);
+
+    Future<_Audio?> next() async {
+      while (await it.moveNext()) {
+        final parts = splitSentences(it.current);
+        if (parts.isEmpty) continue;
+        // Una entrada puede traer varias frases: se sintetizan juntas (el motor las divide solo).
+        return worker.generate(parts.join(' '), speed);
+      }
+      return null;
+    }
+
+    try {
+      Future<_Audio?> pending = next();
+      while (true) {
+        final audio = await pending;
+        if (session != _session) return false;
+        if (audio == null) return true;
+        // Empieza a esperar y sintetizar la siguiente frase mientras ésta suena.
+        pending = next();
+        if (audio.samples.isEmpty) continue;
+
+        final file = File('${tmp.path}/kai_tts_${_wavCounter++ % 3}.wav');
+        await file.writeAsBytes(encodeWav(audio.samples, audio.sampleRate), flush: true);
+        if (session != _session) return false;
+
+        final done = Completer<void>();
+        _playbackDone = done;
+        final sub = _player!.onPlayerComplete.listen((_) {
+          if (!done.isCompleted) done.complete();
+        });
+        try {
+          await _player!.play(DeviceFileSource(file.path));
+        } catch (e) {
+          await sub.cancel();
+          rethrow;
+        }
+        await done.future;
+        await sub.cancel();
+        if (session != _session) return false;
+      }
+    } finally {
+      await it.cancel();
+    }
+  }
+
   Future<void> stop() async {
     _session++;
     final done = _playbackDone;

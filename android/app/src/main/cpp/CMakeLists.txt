@@ -9,8 +9,13 @@ set(Z_DIR ${CMAKE_CURRENT_SOURCE_DIR}/z-engine)
 if(ANDROID_ABI STREQUAL "arm64-v8a" AND EXISTS ${Z_DIR}/zia_kernel/zia_engine.c)
   # Motor Z portable (zia): Llama, Qwen y DeepSeek. Es el preferido.
   add_library(kai_z SHARED zbridge.c ${Z_DIR}/zia_kernel/zia_engine.c)
-  target_include_directories(kai_z PRIVATE ${Z_DIR}/zynoox_sdk/include)
+  target_include_directories(kai_z PRIVATE ${Z_DIR}/zynoox_sdk/include ${Z_DIR}/zia_kernel)
   target_compile_definitions(kai_z PRIVATE KAI_HAS_Z=1 KAI_Z_KIND=2 NDEBUG)
+  # Generación de imágenes (SD-Turbo) del mismo motor, si el repo privado ya la trae.
+  if(EXISTS ${Z_DIR}/zia_kernel/zia_image.c)
+    target_sources(kai_z PRIVATE ${Z_DIR}/zia_kernel/zia_image.c)
+    target_compile_definitions(kai_z PRIVATE KAI_HAS_ZIMAGE=1)
+  endif()
   target_compile_options(kai_z PRIVATE -O3 -march=armv8-a -fopenmp -fvisibility=hidden
                          -ffunction-sections -fdata-sections -g0 -Wno-unknown-pragmas)
   target_link_options(kai_z PRIVATE -fopenmp -static-openmp -Wl,--gc-sections -Wl,--strip-all

@@ -92,7 +92,9 @@ jobs:
         # actions/checkout deja su propio token en la configuración de git y pisaría el del motor Z.
         URL="https://x-access-token:${Z_PROYECT_TOKEN}@github.com/gustavo45a/Z-proyect.git"
         # Motor portable (zia_kernel/zia_engine.c): primero su rama; si ya se fusionó y se borró, la rama por defecto.
-        if git -c http.https://github.com/.extraheader= clone --quiet --depth 1 --branch claude/zia-motor-portable "$URL" "$DEST" 2>/dev/null; then
+        if git -c http.https://github.com/.extraheader= clone --quiet --depth 1 --branch claude/zia-imagen "$URL" "$DEST" 2>/dev/null; then
+          echo "Motor Z: rama claude/zia-imagen (texto + imágenes)"
+        elif git -c http.https://github.com/.extraheader= clone --quiet --depth 1 --branch claude/zia-motor-portable "$URL" "$DEST" 2>/dev/null; then
           echo "Motor Z: rama claude/zia-motor-portable"
         elif ! git -c http.https://github.com/.extraheader= clone --quiet --depth 1 "$URL" "$DEST"; then
           # Diagnóstico sin mostrar el token: qué responde GitHub a este token.

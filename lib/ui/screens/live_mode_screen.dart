@@ -10,7 +10,10 @@ import '../../models/agent_role.dart';
 import '../../models/app_theme.dart';
 import '../../models/chat_thread.dart';
 import '../../models/kai_persona.dart';
+import '../../models/local_model.dart';
 import '../../services/local_llm_service.dart';
+import '../../services/orchestrator/orchestrator_service.dart';
+import '../../services/orchestrator/orchestrator_settings.dart' show WebSearchMode;
 import '../../services/kai_tts_service.dart';
 import '../../services/memory_service.dart';
 import '../widgets/apple_glass_icon_button.dart';
@@ -30,11 +33,26 @@ class LiveModeScreen extends StatefulWidget {
   final AppThemeStyle currentTheme;
   final CoreMode initialMode;
 
+  /// Orquestador de la app (motor Z o llama.cpp, carga de modelos, historial). Si no se pasa, el Modo Live
+  /// usa directamente llama.cpp como antes (pruebas y uso aislado).
+  final Orchestrator? orchestrator;
+  final List<LocalModel> catalog;
+  final Map<String, String> Function()? installedPaths;
+  final String? preferredGeneralId;
+  final double totalRamGb;
+  final int threads;
+
   const LiveModeScreen({
     super.key,
     required this.username,
     required this.currentTheme,
     this.initialMode = CoreMode.normal,
+    this.orchestrator,
+    this.catalog = const [],
+    this.installedPaths,
+    this.preferredGeneralId,
+    this.totalRamGb = 4.0,
+    this.threads = 4,
   });
 
   @override
@@ -68,7 +86,14 @@ class _LiveModeScreenState extends State<LiveModeScreen>
   bool _isSpeechAvailable = false;
   String _userSpeechBuffer = "";
   Timer? _vadSilenceTimer;
-  static const Duration _vadSilenceDuration = Duration(milliseconds: 1600);
+  // Tiempo de silencio que da por terminada la frase. Antes 1,6 s: era la mayor parte de la espera.
+  // Si la frase ya parece completa (termina en . ? !) se responde antes.
+  static const Duration _vadSilenceDuration = Duration(milliseconds: 900);
+  static const Duration _vadSilenceComplete = Duration(milliseconds: 550);
+  String? _sttLocale;
+
+  // Historial reciente de la conversación en voz (para que Kai recuerde de qué se habla).
+  final List<Map<String, String>> _history = [];
 
   // 4. TTS EN TIEMPO REAL (Chunking por Puntuación)
   final StringBuffer _llmTokenBuffer = StringBuffer();
@@ -117,6 +142,7 @@ class _LiveModeScreenState extends State<LiveModeScreen>
   @override
   void dispose() {
     _stopThinkingTimer();
+    _closeTtsStream();
     _vadSilenceTimer?.cancel();
     _breathController.dispose();
     _rippleController.dispose();
@@ -168,6 +194,24 @@ class _LiveModeScreenState extends State<LiveModeScreen>
         }
       },
     );
+
+    // Reconocimiento en español: más preciso que dejar el idioma por defecto del sistema.
+    if (_isSpeechAvailable) {
+      try {
+        final locales = await _speechToText.locales();
+        final sys = await _speechToText.systemLocale();
+        final sysId = sys?.localeId ?? '';
+        if (sysId.toLowerCase().startsWith('es')) {
+          _sttLocale = sysId;
+        } else {
+          final es = locales.where((l) => l.localeId.toLowerCase().startsWith('es')).toList();
+          if (es.isNotEmpty) {
+            final preferred = es.where((l) => l.localeId.replaceAll('-', '_').toLowerCase() == 'es_es' || l.localeId.replaceAll('-', '_').toLowerCase() == 'es_mx');
+            _sttLocale = (preferred.isNotEmpty ? preferred.first : es.first).localeId;
+          }
+        }
+      } catch (_) {}
+    }
 
     _speechInitialized = true;
     if (mounted) {
@@ -266,7 +310,8 @@ class _LiveModeScreenState extends State<LiveModeScreen>
 
             // VAD: Reiniciar temporizador de silencio continuo al detectar voz activa
             _vadSilenceTimer?.cancel();
-            _vadSilenceTimer = Timer(_vadSilenceDuration, () {
+            final looksComplete = RegExp(r'[\.\?!¿?]\s*$').hasMatch(words) && words.split(' ').length >= 3;
+            _vadSilenceTimer = Timer(looksComplete ? _vadSilenceComplete : _vadSilenceDuration, () {
               if (_liveState == LiveModeState.listening && _userSpeechBuffer.trim().isNotEmpty) {
                 _onUserStoppedSpeakingVAD();
               }
@@ -282,8 +327,9 @@ class _LiveModeScreenState extends State<LiveModeScreen>
           partialResults: true,
           onDevice: true,
           listenMode: stt.ListenMode.dictation,
-          pauseFor: const Duration(seconds: 2),
+          pauseFor: const Duration(milliseconds: 1500),
         ),
+        localeId: _sttLocale,
       );
     } catch (e) {
       debugPrint("[STT Listen Exception]: $e");
@@ -319,6 +365,51 @@ class _LiveModeScreenState extends State<LiveModeScreen>
   // 4. INFERENCIA LLM & TTS CHUNKING
   // ==========================================
 
+  // Voz en streaming: las frases entran a este controlador y la voz neuronal habla la siguiente
+  // mientras suena la actual (sin pausas entre frases).
+  StreamController<String>? _ttsCtl;
+  int _spokenChunks = 0;
+
+  /// Frases de la respuesta, a medida que el modelo las escribe. Con el orquestador de la app usa el mismo
+  /// motor y modelo que el chat (Z o llama.cpp) y conserva el historial de la conversación.
+  Stream<String> _replyChunks(String promptText) async* {
+    final variables = {
+      'modoEstudiante': _currentMode == CoreMode.estudiante,
+      'mode': _currentMode,
+      'username': widget.username,
+      'memoriaAprendida': MemoryService.instance.isLearningEnabled ? MemoryService.instance.memories : <String>[],
+    };
+    final orch = widget.orchestrator;
+    if (orch == null) {
+      yield* LocalLLMService.instance.generateResponseStream(promptText, variables, role: AgentRole.quick);
+      return;
+    }
+    final request = OrchestratorRequest(
+      // Por voz las respuestas deben ser cortas y naturales: se pide aquí, sin ensuciar el historial.
+      prompt: '$promptText\n\n(Estás hablando por voz: responde en 1 a 3 frases cortas y naturales, sin listas ni formato.)',
+      history: List<Map<String, String>>.from(_history),
+      variables: variables,
+      catalog: widget.catalog,
+      installedPaths: widget.installedPaths?.call() ?? const {},
+      routingEnabled: false,
+      webMode: WebSearchMode.off,
+      forcedRole: AgentRole.quick,
+      preferredGeneralId: widget.preferredGeneralId,
+      totalRamGb: widget.totalRamGb,
+      threads: widget.threads,
+    );
+    var emitted = '';
+    await for (final event in orch.run(request)) {
+      String? text;
+      if (event is TextEvent && !event.isThinking) text = event.text;
+      if (event is DoneEvent) text = event.text;
+      if (text != null && text.length > emitted.length && text.startsWith(emitted)) {
+        yield text.substring(emitted.length);
+        emitted = text;
+      }
+    }
+  }
+
   /// Envía el prompt al LLM y procesa tokens en tiempo real mediante oraciones divididas
   Future<void> _dispatchPromptToLocalLlm(String promptText) async {
     setState(() {
@@ -334,26 +425,15 @@ class _LiveModeScreenState extends State<LiveModeScreen>
     _llmTokenBuffer.clear();
     _pendingSpeechQueue.clear();
     _isFlushingSpeechQueue = false;
+    _closeTtsStream();
+    _spokenChunks = 0;
 
     // Extraer memoria aprendida
     MemoryService.instance.extractMemoryFromInteraction(promptText);
 
     try {
-      final stream = LocalLLMService.instance.generateResponseStream(
-        promptText,
-        {
-          'modoEstudiante': _currentMode == CoreMode.estudiante,
-          'mode': _currentMode,
-          'username': widget.username,
-          'memoriaAprendida': MemoryService.instance.isLearningEnabled
-              ? MemoryService.instance.memories
-              : <String>[],
-        },
-        // Voz continua: prompt corto y respuestas breves para que Kai conteste más rápido.
-        role: AgentRole.quick,
-      );
-
-      await for (final chunk in stream) {
+      await for (final chunk in _replyChunks(promptText)) {
+        if (_liveState == LiveModeState.paused) break;
         // En el primer token recibido del LLM, cancelar sonidos de relleno INMEDIATAMENTE
         if (!_hasReceivedFirstToken) {
           _stopThinkingTimer();
@@ -382,12 +462,35 @@ class _LiveModeScreenState extends State<LiveModeScreen>
       }
 
       // Al finalizar el stream, vaciar cualquier fragmento residual pendiente
+      _rememberTurn(promptText, _currentAiResponseFull);
       _flushRemainingSentence();
     } catch (e) {
       _stopThinkingTimer();
-      const errorSentence = "Lo siento, tuve un problema al procesar la respuesta.";
-      _enqueueSpeechSentence(errorSentence);
+      final msg = e is NoModelInstalledException
+          ? "No tengo ningún modelo descargado. Descarga uno desde la app y vuelve a intentarlo."
+          : "Lo siento, tuve un problema al procesar la respuesta.";
+      _enqueueSpeechSentence(msg);
+      _pumpSpeechQueue();
+      _closeTtsStream();
     }
+  }
+
+  /// Guarda el intercambio para que la siguiente pregunta tenga contexto (solo los últimos 8 mensajes).
+  void _rememberTurn(String user, String reply) {
+    final cleanReply = KaiPersona.cleanEmotionTags(reply).trim();
+    if (cleanReply.isEmpty) return;
+    _history
+      ..add({'sender': 'user', 'text': user})
+      ..add({'sender': 'ai', 'text': cleanReply});
+    while (_history.length > 8) {
+      _history.removeAt(0);
+    }
+  }
+
+  void _closeTtsStream() {
+    final c = _ttsCtl;
+    _ttsCtl = null;
+    if (c != null && !c.isClosed) c.close();
   }
 
   /// Extrae oraciones completas delimitadas por signos de puntuación (. ? !)
@@ -396,7 +499,12 @@ class _LiveModeScreenState extends State<LiveModeScreen>
 
     // Expresión regular para localizar delimitadores de oración seguidos de espacio o salto de línea
     final RegExp sentenceRegex = RegExp(r'([^\.\?!:\n]+[\.\?!:\n])(?:\s+|\n|$)');
-    final match = sentenceRegex.firstMatch(bufferText);
+    var match = sentenceRegex.firstMatch(bufferText);
+
+    // La primera frase sale antes: en la primera coma (si ya hay texto suficiente) en vez de esperar al punto.
+    if (match == null && _spokenChunks == 0) {
+      match = RegExp(r'([^,;\.\?!:\n]{18,}[,;])\s+').firstMatch(bufferText);
+    }
 
     if (match != null) {
       final completedSentence = match.group(1) ?? '';
@@ -421,7 +529,11 @@ class _LiveModeScreenState extends State<LiveModeScreen>
       _enqueueSpeechSentence(remaining);
       _llmTokenBuffer.clear();
       _pumpSpeechQueue();
-    } else if (_pendingSpeechQueue.isEmpty && !_isFlushingSpeechQueue) {
+    }
+    if (_ttsCtl != null) {
+      // Voz en streaming: al cerrar, termina de hablar lo que falta y avisa con el callback de fin.
+      _closeTtsStream();
+    } else if (remaining.isEmpty && _pendingSpeechQueue.isEmpty && !_isFlushingSpeechQueue) {
       _onAiFinishedSpeaking();
     }
   }
@@ -430,14 +542,30 @@ class _LiveModeScreenState extends State<LiveModeScreen>
   void _enqueueSpeechSentence(String sentence) {
     final clean = KaiPersona.cleanEmotionTags(sentence).trim();
     final sanitized = KaiTtsService.sanitizeForTts(clean);
-    if (sanitized.isNotEmpty) {
+    if (sanitized.isEmpty) return;
+    _spokenChunks++;
+    if (_spokenChunks == 1 && KaiTtsService.instance.canStreamSpeech) {
+      final ctl = StreamController<String>();
+      _ttsCtl = ctl;
+      unawaited(KaiTtsService.instance.speakStream(ctl.stream, _currentKaiEmotion));
+      if (mounted) {
+        setState(() {
+          _liveState = LiveModeState.speaking;
+        });
+      }
+    }
+    final ctl = _ttsCtl;
+    if (ctl != null && !ctl.isClosed) {
+      ctl.add(sanitized);
+      if (mounted) setState(() => _liveTranscript = sanitized);
+    } else {
       _pendingSpeechQueue.add(sanitized);
     }
   }
 
   /// Procesa secuencialmente las oraciones de la cola de voz sin solapamiento
   Future<void> _pumpSpeechQueue() async {
-    if (_isFlushingSpeechQueue || _pendingSpeechQueue.isEmpty) return;
+    if (_ttsCtl != null || _isFlushingSpeechQueue || _pendingSpeechQueue.isEmpty) return;
     _isFlushingSpeechQueue = true;
     _playNextSpeechChunk();
   }
@@ -488,6 +616,7 @@ class _LiveModeScreenState extends State<LiveModeScreen>
       _speechToText.stop();
       KaiTtsService.instance.stop();
       _pendingSpeechQueue.clear();
+      _closeTtsStream();
 
       setState(() {
         _liveState = LiveModeState.paused;

@@ -18,6 +18,7 @@ import 'package:syncfusion_flutter_pdf/pdf.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'live_mode_screen.dart';
+import 'image_studio_screen.dart';
 import '../../models/app_theme.dart';
 import '../../models/local_model.dart';
 import '../../models/chat_thread.dart';
@@ -65,8 +66,8 @@ class VantablackHome extends StatefulWidget {
 }
 
 class _VantablackHomeState extends State<VantablackHome> {
-  final String _versionHub = "3.5.1";
-  final int _currentBuildNumber = 46;
+  final String _versionHub = "3.6.0";
+  final int _currentBuildNumber = 47;
   // APK publicado por CI en la última release de GitHub; version.json puede indicar otra URL en "url".
   String _urlApkRemoto = "https://github.com/gustavo45a/kai-assistant/releases/latest/download/vantablack_hub.apk";
   final GlobalKey _repaintBoundaryKey = GlobalKey();
@@ -233,6 +234,45 @@ class _VantablackHomeState extends State<VantablackHome> {
 
   /// Consulta version.json. Si hay una versión nueva pregunta antes de descargar (son ~100 MB).
   /// [manual]: el usuario pulsó el botón, así que también se avisa si ya está al día o si falla.
+  /// Convierte la idea del usuario en un prompt de imagen en inglés usando el modelo de texto que ya
+  /// está cargado (no carga ninguno nuevo). Devuelve null si no hay modelo o falla.
+  Future<String?> _imagePromptFromIdea(String idea) async {
+    if (_orchestrator.backend.loadedModelId == null) return null;
+    try {
+      final buf = StringBuffer();
+      await for (final c in _orchestrator.backend.generate(
+        'Convierte esta idea en un prompt corto para un generador de imágenes: en inglés, una sola línea, '
+        'con sujeto, estilo y detalles visuales. Responde SOLO con el prompt, sin comillas ni explicaciones.\n\nIdea: $idea',
+        {'username': widget.username},
+        history: null,
+        role: AgentRole.quick,
+      )) {
+        buf.write(c);
+        if (buf.length > 600) break;
+      }
+      var t = buf.toString().replaceAll(RegExp(r'<think>[\s\S]*?</think>'), '').trim();
+      t = t.split('\n').firstWhere((l) => l.trim().isNotEmpty, orElse: () => '').trim();
+      t = t.replaceAll(RegExp(r'^["\x27`]+|["\x27`]+$'), '').trim();
+      if (t.length < 8) return null;
+      return t.length > 300 ? t.substring(0, 300) : t;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Modo Live con el mismo orquestador, modelos y motor que el chat.
+  LiveModeScreen _buildLiveScreen() => LiveModeScreen(
+        username: widget.username,
+        currentTheme: _currentThemeStyle,
+        initialMode: _currentMode,
+        orchestrator: _orchestrator,
+        catalog: _modelosDisponibles,
+        installedPaths: _installedModelPaths,
+        preferredGeneralId: _activeThread.iaModel,
+        totalRamGb: _totalRamGb,
+        threads: DeviceProfile.instance.llmThreads,
+      );
+
   Future<void> _checkUpdates({bool manual = false}) async {
     if (_descargandoOta) return;
     void aviso(String texto) {
@@ -1077,7 +1117,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                                       if (context.mounted) setModalState(() {});
                                     },
                                     icon: const Icon(KaiIcons.palette_rounded, size: 14),
-                                    label: Text(allReady ? "Regenerar Sprites HD" : "Generar Sprites (Offline PNG)", style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                    label: Text(allReady ? "Regenerar Sprites (Z dibuja si está instalado)" : "Generar Sprites (Z o PNG offline)", style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                                   ),
                                 ),
                               ],
@@ -1356,6 +1396,25 @@ class _VantablackHomeState extends State<VantablackHome> {
                     ),
                     _buildToolTile(
                       theme: theme,
+                      title: "Imágenes",
+                      subtitle: "Z dibuja en local",
+                      icon: KaiIcons.image_rounded,
+                      color: const Color(0xFFB388FF),
+                      onTap: () {
+                        Navigator.pop(context);
+                        Navigator.of(context).push(
+                          CupertinoPageRoute(
+                            builder: (context) => ImageStudioScreen(
+                              theme: _currentThemeStyle,
+                              threads: DeviceProfile.instance.llmThreads,
+                              translate: _imagePromptFromIdea,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    _buildToolTile(
+                      theme: theme,
                       title: "Modo Live",
                       subtitle: "Voz Continua IA",
                       icon: KaiIcons.graphic_eq_rounded,
@@ -1364,11 +1423,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                         Navigator.pop(context);
                         Navigator.of(context).push(
                           CupertinoPageRoute(
-                            builder: (context) => LiveModeScreen(
-                              username: widget.username,
-                              currentTheme: _currentThemeStyle,
-                              initialMode: _currentMode,
-                            ),
+                            builder: (context) => _buildLiveScreen(),
                           ),
                         );
                       },
@@ -1933,11 +1988,7 @@ class _VantablackHomeState extends State<VantablackHome> {
             onPressed: () {
               Navigator.of(context).push(
                 CupertinoPageRoute(
-                  builder: (context) => LiveModeScreen(
-                    username: widget.username,
-                    currentTheme: _currentThemeStyle,
-                    initialMode: _currentMode,
-                  ),
+                  builder: (context) => _buildLiveScreen(),
                 ),
               );
             },

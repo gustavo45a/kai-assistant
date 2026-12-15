@@ -5,6 +5,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import '../models/kai_persona.dart';
+import 'device_profile.dart';
+import 'z_image_service.dart';
 
 /// Servicio singleton para la gestión, almacenamiento y generación en segundo plano
 /// de los sprites locales de Kai.
@@ -421,9 +423,45 @@ class KaiSpriteService extends ChangeNotifier {
     }
   }
 
+  /// ¿Se pueden dibujar los sprites con Z Imagen (motor en la compilación y modelo descargado)?
+  Future<bool> canUseAi() async {
+    try {
+      final z = ZImageService.instance;
+      return await z.isAvailable() && await z.isInstalled();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Dibuja el sprite con Z Imagen a partir de [visualPrompts]. Todas las emociones usan la misma semilla:
+  /// así el personaje se parece entre sí y solo cambian la expresión y los colores. Null si falla.
+  Future<Uint8List?> _generateAiSpriteBytes(KaiEmotion emotion, {void Function(double fraction)? onStep}) async {
+    try {
+      final path = await ZImageService.instance.generate(
+        visualPrompts[emotion]!,
+        size: 512,
+        steps: 1,
+        seed: 20260101,
+        threads: DeviceProfile.instance.llmThreads,
+        onProgress: (p) => onStep?.call(p.fraction),
+      );
+      if (path == null) return null;
+      final bytes = await File(path).readAsBytes();
+      try {
+        await File(path).delete();
+      } catch (_) {}
+      return bytes;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Orquestador para la generación asíncrona de los 5 sprites base en segundo plano.
+  /// Con [preferAi] y Z Imagen instalado, los dibuja la IA local (más tardado, ~1-5 min por sprite según el
+  /// dispositivo); si no está disponible o falla uno, se usa el dibujo procedural, que es instantáneo.
   Future<void> generateAllSprites({
     Function(double progress, String status, KaiEmotion? currentEmotion)? onProgress,
+    bool preferAi = true,
   }) async {
     if (_isGenerating) return;
 
@@ -433,12 +471,15 @@ class KaiSpriteService extends ChangeNotifier {
     notifyListeners();
 
     try {
+      final useAi = preferAi && await canUseAi();
       final total = KaiEmotion.values.length;
       for (int i = 0; i < total; i++) {
         final emotion = KaiEmotion.values[i];
         _currentGeneratingEmotion = emotion;
         _generationProgress = i / total;
-        _generationStatusMessage = "Sintetizando sprite de ${emotion.label}...";
+        _generationStatusMessage = useAi
+            ? "Z dibuja a Kai (${emotion.label})..."
+            : "Sintetizando sprite de ${emotion.label}...";
 
         if (onProgress != null) {
           onProgress(_generationProgress, _generationStatusMessage, emotion);
@@ -446,7 +487,16 @@ class KaiSpriteService extends ChangeNotifier {
         notifyListeners();
 
         // 1. Generar bytes de imagen PNG procedural en alta definición
-        final bytes = await generateProceduralSpriteBytes(emotion, width: 512, height: 512);
+        Uint8List? bytes;
+        if (useAi) {
+          bytes = await _generateAiSpriteBytes(emotion, onStep: (f) {
+            _generationProgress = (i + f) / total;
+            onProgress?.call(_generationProgress, _generationStatusMessage, emotion);
+            notifyListeners();
+          });
+        }
+        // Sin IA (o si falló esta emoción) se dibuja procedural.
+        bytes ??= await generateProceduralSpriteBytes(emotion, width: 512, height: 512);
 
         // 2. Guardar en almacenamiento local de la aplicación
         await saveSprite(emotion, bytes, extension: 'png');
@@ -454,6 +504,8 @@ class KaiSpriteService extends ChangeNotifier {
         // Pausa ligera para permitir renderizado UI sin jank
         await Future.delayed(const Duration(milliseconds: 120));
       }
+      // Libera la memoria del modelo de imágenes (varios GB) para que el chat no se quede sin RAM.
+      if (useAi) await ZImageService.instance.free();
 
       _generationProgress = 1.0;
       _generationStatusMessage = "¡Todos los sprites de Kai fueron generados exitosamente!";
