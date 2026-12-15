@@ -5,6 +5,9 @@ import android.os.Looper
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import android.graphics.Bitmap
+import java.io.File
+import java.io.FileOutputStream
 import java.nio.ByteBuffer
 import java.nio.CharBuffer
 import java.nio.charset.CodingErrorAction
@@ -13,6 +16,11 @@ import java.util.concurrent.Executors
 /** Entrega cada pieza de texto del motor nativo. Devuelve true para detener la generación. */
 interface ZListener {
     fun onToken(bytes: ByteArray): Boolean
+}
+
+/** Progreso de la generación de imágenes. Devuelve true para cancelar. */
+interface ZImageListener {
+    fun onProgress(step: Int, total: Int, message: String): Boolean
 }
 
 /** Motor de inferencia Z (librería nativa libkai_z.so). Sin el motor, available() es false. */
@@ -36,6 +44,14 @@ object ZEngine {
     ): Int
     @JvmStatic external fun nativeStop()
     @JvmStatic external fun nativeFree()
+
+    // Generación de imágenes (Z Imagen)
+    fun imageAvailable(): Boolean = loaded && nativeImageAvailable()
+    @JvmStatic external fun nativeImageAvailable(): Boolean
+    @JvmStatic external fun nativeImageLoad(dir: String, threads: Int): Boolean
+    @JvmStatic external fun nativeImageGenerate(prompt: String, size: Int, steps: Int, seed: Long, listener: ZImageListener): ByteArray?
+    @JvmStatic external fun nativeImageCancel()
+    @JvmStatic external fun nativeImageFree()
 }
 
 /** Canales de Flutter: `kai/zengine` (cargar, estado) y `kai/zengine_tokens` (texto en streaming). */
@@ -134,5 +150,73 @@ class ZEngineChannel(flutterEngine: FlutterEngine) {
                 if (running && ZEngine.available()) ZEngine.nativeStop()
             }
         })
+    }
+}
+
+/**
+ * Canales de Flutter para Z Imagen: `kai/zimage` (disponible, cargar, generar, cancelar, liberar) y
+ * `kai/zimage_progress` (avisos de progreso mientras se genera).
+ */
+class ZImageChannel(flutterEngine: FlutterEngine) {
+    private val worker = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    @Volatile private var sink: EventChannel.EventSink? = null
+
+    init {
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        EventChannel(messenger, "kai/zimage_progress").setStreamHandler(object : EventChannel.StreamHandler {
+            override fun onListen(arguments: Any?, events: EventChannel.EventSink?) { sink = events }
+            override fun onCancel(arguments: Any?) { sink = null }
+        })
+        MethodChannel(messenger, "kai/zimage").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "available" -> result.success(ZEngine.imageAvailable())
+                "load" -> {
+                    val dir = call.argument<String>("dir")
+                    val threads = call.argument<Int>("threads") ?: 4
+                    if (dir == null || !ZEngine.imageAvailable()) { result.success(false); return@setMethodCallHandler }
+                    worker.execute {
+                        val ok = try { ZEngine.nativeImageLoad(dir, threads) } catch (e: Throwable) { false }
+                        main.post { result.success(ok) }
+                    }
+                }
+                "generate" -> {
+                    val prompt = call.argument<String>("prompt")
+                    val out = call.argument<String>("out")
+                    val size = call.argument<Int>("size") ?: 512
+                    val steps = call.argument<Int>("steps") ?: 1
+                    val seed = (call.argument<Number>("seed") ?: 0).toLong()
+                    if (prompt == null || out == null || !ZEngine.imageAvailable()) { result.success(null); return@setMethodCallHandler }
+                    worker.execute {
+                        val listener = object : ZImageListener {
+                            override fun onProgress(step: Int, total: Int, message: String): Boolean {
+                                main.post { sink?.success(mapOf("step" to step, "total" to total, "message" to message)) }
+                                return false
+                            }
+                        }
+                        val path: String? = try {
+                            val rgb = ZEngine.nativeImageGenerate(prompt, size, steps, seed, listener)
+                            if (rgb == null) null else {
+                                val px = IntArray(size * size)
+                                for (i in px.indices) {
+                                    val r = rgb[i * 3].toInt() and 0xFF
+                                    val g = rgb[i * 3 + 1].toInt() and 0xFF
+                                    val b = rgb[i * 3 + 2].toInt() and 0xFF
+                                    px[i] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+                                }
+                                val bmp = Bitmap.createBitmap(px, size, size, Bitmap.Config.ARGB_8888)
+                                FileOutputStream(File(out)).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                                bmp.recycle()
+                                out
+                            }
+                        } catch (e: Throwable) { null }
+                        main.post { result.success(path) }
+                    }
+                }
+                "cancel" -> { if (ZEngine.imageAvailable()) ZEngine.nativeImageCancel(); result.success(null) }
+                "free" -> { if (ZEngine.imageAvailable()) worker.execute { ZEngine.nativeImageFree() }; result.success(null) }
+                else -> result.notImplemented()
+            }
+        }
     }
 }
