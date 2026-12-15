@@ -260,6 +260,19 @@ class _VantablackHomeState extends State<VantablackHome> {
     }
   }
 
+  /// Modo Live con el mismo orquestador, modelos y motor que el chat.
+  LiveModeScreen _buildLiveScreen() => LiveModeScreen(
+        username: widget.username,
+        currentTheme: _currentThemeStyle,
+        initialMode: _currentMode,
+        orchestrator: _orchestrator,
+        catalog: _modelosDisponibles,
+        installedPaths: _installedModelPaths,
+        preferredGeneralId: _activeThread.iaModel,
+        totalRamGb: _totalRamGb,
+        threads: DeviceProfile.instance.llmThreads,
+      );
+
   Future<void> _checkUpdates({bool manual = false}) async {
     if (_descargandoOta) return;
     void aviso(String texto) {
@@ -1410,11 +1423,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                         Navigator.pop(context);
                         Navigator.of(context).push(
                           CupertinoPageRoute(
-                            builder: (context) => LiveModeScreen(
-                              username: widget.username,
-                              currentTheme: _currentThemeStyle,
-                              initialMode: _currentMode,
-                            ),
+                            builder: (context) => _buildLiveScreen(),
                           ),
                         );
                       },
@@ -1979,11 +1988,7 @@ class _VantablackHomeState extends State<VantablackHome> {
             onPressed: () {
               Navigator.of(context).push(
                 CupertinoPageRoute(
-                  builder: (context) => LiveModeScreen(
-                    username: widget.username,
-                    currentTheme: _currentThemeStyle,
-                    initialMode: _currentMode,
-                  ),
+                  builder: (context) => _buildLiveScreen(),
                 ),
               );
             },

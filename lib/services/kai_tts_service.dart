@@ -63,6 +63,9 @@ class KaiTtsService extends ChangeNotifier {
   bool get useNeural => _useNeural;
 
   /// Se hablará con la voz neuronal en la próxima locución.
+  /// ¿Se puede hablar frases en streaming (voz neuronal lista y voz activada)?
+  bool get canStreamSpeech => _isEnabled && isUsingNeural;
+
   bool get isUsingNeural => _useNeural && NeuralTtsService.instance.isReady;
 
   /// Nombre legible de la voz activa.
@@ -358,6 +361,41 @@ class KaiTtsService extends ChangeNotifier {
       _isSpeaking = false;
       notifyListeners();
       debugPrint("Error en speakWithEmotion: $e");
+    }
+  }
+
+  /// Habla frases a medida que llegan, sin pausas entre ellas (solo voz neuronal: es la que puede
+  /// sintetizar la siguiente frase mientras suena la actual). Devuelve false si no se pudo; entonces
+  /// quien llama debe usar [speakWithEmotion] frase a frase. Al terminar de hablar todo llama a
+  /// [setOnCompletion], igual que [speakWithEmotion].
+  Future<bool> speakStream(Stream<String> sentences, KaiEmotion emotion) async {
+    if (!_isEnabled || !isUsingNeural) return false;
+    try {
+      await stop();
+      if (!_isInitialized) await init();
+      _lastEmotion = emotion;
+      final profile = getProfileForEmotion(emotion);
+      _isSpeaking = true;
+      notifyListeners();
+      unawaited(() async {
+        var finished = false;
+        try {
+          finished = await NeuralTtsService.instance.speakStream(
+            sentences.map((s) => sanitizeForTts(s)).where((s) => s.isNotEmpty),
+            speed: profile.neuralSpeed,
+          );
+        } catch (e) {
+          debugPrint('Voz neuronal (stream) falló: $e');
+        }
+        _isSpeaking = false;
+        notifyListeners();
+        if (finished) _onCompletionCallback?.call();
+      }());
+      return true;
+    } catch (e) {
+      _isSpeaking = false;
+      notifyListeners();
+      return false;
     }
   }
 

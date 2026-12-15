@@ -1,0 +1,90 @@
+# Notas de desarrollo — Vantablack Hub / Kai
+
+Documento vivo con lo que se construyó, cómo funciona y cómo probarlo. Última actualización: 15-dic-2026.
+
+## 1. Versiones publicadas
+
+| Versión | Qué trae |
+|---|---|
+| 3.4.1 | Iconos Lucide, paneles con relieve, voz Sharvard, filtro de eco de fuentes, motor Z (ChatML), arreglo de etiquetas de emoción |
+| 3.5.0 | Motor Z portable (zia): Llama 3 y DeepSeek corren en Z; autoverificación; temperaturas más bajas |
+| 3.5.1 | Debate entre voces (código/razonamiento); actualización automática operativa; web de la app; cachés de CI |
+
+La próxima versión (rama `claude/revisar-app-loqmst`) incluye **Z Imagen** y el **Modo Live rápido** (secciones 4 y 5).
+
+## 2. Motor Z (privado, NDA)
+
+El código del motor vive en el repo privado `gustavo45a/Z-proyect` y **nunca** se sube a este repo público. El CI lo clona con el secreto `Z_PROYECT_TOKEN`, compila y borra las fuentes (`Remove Z engine sources`).
+
+* `zia_kernel/zia_engine.c` — motor de texto portable (libc + OpenMP, NEON/SSE2): llama/qwen2/qwen3, GGUF Q2_K–Q8_0/F16/BF16/F32, BPE completo, `rope_freqs` de Llama 3.x. API `z_for_ia_*`. Verificado con Qwen 0.5B, Llama 3.2 1B y DeepSeek-R1 1.5B.
+* `zia_kernel/zia_image.c` — generación de imágenes (sección 4).
+* Puente: `android/app/src/main/cpp/zbridge.c` (JNI, sin código del motor) → `ZEngine.kt` → canales `kai/zengine`, `kai/zimage` → `ZEngineService` / `ZImageService`.
+* `CMakeLists.txt` compila la librería real solo si existe `z-engine/zia_kernel/zia_engine.c` y la ABI es arm64; si no, una librería vacía que se declara "no disponible" y la app usa llama.cpp.
+* `HybridBackend`: con el motor tipo 2 envía a Z los modelos ChatML, Llama 3 y DeepSeek con su plantilla; si Z falla o no soporta el modelo, cae a llama.cpp.
+
+Ramas en Z-proyect: `claude/zia-motor-portable` (PR #4, texto) y `claude/zia-imagen` (texto + imágenes). El CI prueba primero `claude/zia-imagen`.
+
+## 3. Respuestas más precisas
+
+* **Autoverificación**: borrador oculto → revisión → respuesta final (`Orchestrator.verificationPrompt`). Ajuste en el panel del orquestador. No aplica a saludos (rol *quick*).
+* **Debate** (código y razonamiento): borrador → crítico (objeciones o `SIN FALLOS`) → síntesis que acepta o rechaza cada objeción. Si el crítico no objeta, se entrega el borrador.
+* Temperaturas por rol: general 0.35, código 0.2, razonamiento 0.4, rápido 0.5.
+
+## 4. Z Imagen (imágenes 100 % locales)
+
+Pipeline completo de difusión **SD-Turbo** escrito en C dentro del motor Z (no usa otros motores):
+
+1. Tokenizador CLIP (BPE, `vocab.json` + `merges.txt`).
+2. Codificador de texto OpenCLIP-H (23 capas, 1024 dim).
+3. UNet de SD 2.1 (conv, GroupNorm, atención propia + cruzada con GEGLU) con scheduler Euler "trailing" de 1 paso (SD-Turbo no usa guidance).
+4. Decodificador VAE.
+
+Detalles de implementación: lee los `.safetensors` fp16 por `mmap` sin convertir; convierte a f32 capa por capa; GEMM con bloques y OpenMP; convolución por im2col en bandas (≤ ~64 MB); atención por bloques de consultas.
+
+**Medidas en x86 (4 hilos)**: 256 px ≈ 18 s, 512 px ≈ 73 s, 1 paso. En la tablet será más lento: por eso hay tamaños 256/384/512 y cancelación.
+
+**Prompts**: el modelo de imágenes entiende mejor inglés. El *Estudio de imágenes* traduce y enriquece la descripción con el modelo de texto que ya está cargado (opción "Mejorar con IA").
+
+**Archivos del modelo** (`stabilityai/sd-turbo`, ~2,6 GB, descarga reanudable por archivo a `Documentos/zimage/sd-turbo`): `tokenizer/vocab.json`, `tokenizer/merges.txt`, `text_encoder/model.fp16.safetensors` (681 MB), `vae/diffusion_pytorch_model.fp16.safetensors` (167 MB), `unet/diffusion_pytorch_model.fp16.safetensors` (1,73 GB).
+
+Probar en Linux: `gcc -O3 -fopenmp zia_image.c test.c -lm` (ver `zia_image.h`).
+
+Pendiente / ideas: kernels NEON a mano para el GEMM, pesos fp16 sin conversión, más pasos (2–4) para más calidad, img2img.
+
+## 5. Modo Live
+
+Problemas encontrados en `live_mode_screen.dart`:
+
+| Problema | Efecto | Arreglo |
+|---|---|---|
+| Silencio de fin de frase 1,6 s + `pauseFor` 2 s | La mayor parte de la espera | 0,9 s (0,55 s si la frase parece completa) y `pauseFor` 1,5 s |
+| Llamaba **directo a llama.cpp** | Con el motor Z activo en el chat, el Live no encontraba el modelo cargado o cargaba otro | Usa el mismo `Orchestrator` (Z/llama.cpp, selección y carga de modelo) que el chat |
+| Sin historial | No recordaba de qué se hablaba | Historial de los últimos 8 mensajes |
+| Respuestas largas | Tarda en generar y en hablar | Se pide 1–3 frases por voz |
+| Voz frase a frase | Pausa de síntesis entre frases | `speakStream`: la voz neuronal sintetiza la siguiente frase mientras suena la actual |
+| Primera frase esperaba el punto | Retraso hasta la primera voz | La primera frase sale en la primera coma si ya hay ≥ 18 caracteres |
+| STT sin idioma fijo | Menos precisión | Se fija el idioma español (`es_*`) |
+
+Sin orquestador (pruebas o uso aislado) el Live conserva el camino anterior.
+
+## 6. Actualización automática (OTA)
+
+* La app lee `https://gustavo45a.github.io/kai-assistant/version.json`. **GitHub Pages publica la carpeta `docs/`**, no la raíz: hay que editar `docs/version.json` (y mantener `version.json` de la raíz igual).
+* Anunciar una versión: subir `buildNumber` en `docs/version.json` **después** de que la release tenga los APK.
+* Necesita el permiso `REQUEST_INSTALL_PACKAGES` (agregado en 3.5.1): la 3.5.0 no puede actualizarse sola, hay que instalar la 3.5.1 a mano una vez.
+* Cambios solo en `version.json` o `docs/**` no disparan la compilación.
+
+## 7. CI y cachés
+
+`.github/workflows/build_android.yml`: Flutter 3.47.8 (principal, publica) y 3.50.2 (aviso temprano, puede fallar). Cachés: Gradle, Flutter/pub y ccache (`CMAKE_*_COMPILER_LAUNCHER`). Los APK quedan 30 días como artefacto además de la release. Firma: clave PKCS12 propia (secretos `ANDROID_KEYSTORE_*`); sin clave el CI se niega a publicar en `main`.
+
+## 8. Web de la app
+
+`docs/index.html` (GitHub Pages): descargas, funciones e instalación. Muestra la versión leyendo `docs/version.json`.
+
+## 9. Cómo probar en la tablet (lista rápida)
+
+1. Instalar la versión nueva sobre la anterior (misma firma).
+2. **Z Imagen**: menú ☰ → *Imágenes* → descargar el modelo (Wi-Fi) → probar 256 px primero y anotar el tiempo.
+3. **Live**: abrir *Modo Live*, hacer 3 preguntas seguidas (¿recuerda el contexto?), medir desde que dejas de hablar hasta que Kai empieza a responder.
+4. Reportar: tiempos, si hay cierres por memoria en 512 px, y si Llama 3 responde bien por Z.
