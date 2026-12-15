@@ -41,7 +41,7 @@ Pipeline completo de difusión **SD-Turbo** escrito en C dentro del motor Z (no 
 
 Detalles de implementación: lee los `.safetensors` fp16 por `mmap` sin convertir; convierte a f32 capa por capa; GEMM con bloques y OpenMP; convolución por im2col en bandas (≤ ~64 MB); atención por bloques de consultas.
 
-**Medidas en x86 (4 hilos)**: 256 px ≈ 18 s, 512 px ≈ 73 s, 1 paso. En la tablet será más lento: por eso hay tamaños 256/384/512 y cancelación.
+**Medidas en x86 (4 hilos)**: 256 px ≈ 18 s, 384 px ≈ 35 s, 512 px ≈ 73 s, 1 paso; memoria máxima ≈ 2,9 GB a 384 px (incluye los pesos mapeados). En la tablet será más lento: por eso hay tamaños 256/384/512 y cancelación.
 
 **Prompts**: el modelo de imágenes entiende mejor inglés. El *Estudio de imágenes* traduce y enriquece la descripción con el modelo de texto que ya está cargado (opción "Mejorar con IA").
 
