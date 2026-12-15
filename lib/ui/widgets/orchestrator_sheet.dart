@@ -6,6 +6,7 @@ import '../../models/local_model.dart';
 import '../../services/orchestrator/model_catalog.dart';
 import '../../services/orchestrator/orchestrator_settings.dart';
 import 'chat/chat_style.dart';
+import 'storage_picker.dart';
 import 'package:vantablack_hub/ui/kai_icons.dart';
 
 /// Selector de especialidad para un mensaje: Auto o una especialidad fija.
@@ -252,6 +253,8 @@ class OrchestratorSheet extends StatelessWidget {
                     );
                   },
                 ),
+                const SizedBox(height: 8),
+                StoragePicker(colors: colors),
                 const SizedBox(height: 8),
                 Text('BÚSQUEDA EN INTERNET',
                     style: TextStyle(

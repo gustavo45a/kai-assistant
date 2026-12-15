@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
+import 'storage_service.dart';
 
 /// Un archivo del modelo de imágenes (SD-Turbo, de Hugging Face).
 class ZImageFile {
@@ -62,9 +63,17 @@ class ZImageService {
     return _available!;
   }
 
+  /// Carpeta del modelo: donde ya esté instalado (interno o tarjeta SD) o, si no, la ubicación elegida.
   Future<Directory> modelDir() async {
-    final base = await getApplicationDocumentsDirectory();
-    final d = Directory('${base.path}/zimage/sd-turbo');
+    const rel = 'zimage/sd-turbo';
+    final existing = await StorageService.instance.find('$rel/unet/diffusion_pytorch_model.fp16.safetensors', minBytes: 1000000);
+    final String path;
+    if (existing != null) {
+      path = existing.substring(0, existing.length - '/unet/diffusion_pytorch_model.fp16.safetensors'.length);
+    } else {
+      path = (await StorageService.instance.pathForNew('$rel/.dir')).replaceFirst('/.dir', '');
+    }
+    final d = Directory(path);
     if (!await d.exists()) await d.create(recursive: true);
     return d;
   }

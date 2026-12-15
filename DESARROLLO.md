@@ -12,6 +12,7 @@ Documento vivo con lo que se construyó, cómo funciona y cómo probarlo. Últim
 | 3.6.0 | Z Imagen (imágenes locales), Estudio de imágenes, sprites de Kai con IA, Modo Live rápido |
 | 3.6.1 | Arreglo urgente: autoverificación y debate pasan a ser opcionales (desactivados por defecto): duplicaban o triplicaban el tiempo y ocultaban la respuesta mientras se generaba |
 | 3.6.2 | **Arreglo del texto incoherente**: bug en el muestreo del motor Z (el mayor logit se sobrescribía y la distribución salía inf); con temperatura > 0 el modelo elegía tokens casi al azar. Verificado: respuestas coherentes con los parámetros reales de la app |
+| 3.7.0 | Compatibilidad con tarjetas de memoria externas (SD / USB) para modelos de texto e imágenes |
 
 La próxima versión (rama `claude/revisar-app-loqmst`) incluye **Z Imagen** y el **Modo Live rápido** (secciones 4 y 5).
 
@@ -73,6 +74,10 @@ Sin orquestador (pruebas o uso aislado) el Live conserva el camino anterior.
 ## 5b. Sprites de Kai
 
 `KaiSpriteService.generateAllSprites` ahora dibuja los 5 sprites con **Z Imagen** (usa `visualPrompts`, misma semilla en todos para que Kai se parezca entre emociones) cuando el motor y el modelo de imágenes están instalados; si no, o si falla una emoción, usa el dibujo procedural de siempre (instantáneo). Al terminar libera el modelo de imágenes. Botón: ☰ → ajustes de Kai → *Sprites locales*.
+
+## 5c. Tarjetas de memoria externas (SD / USB)
+
+`StorageService` detecta los volúmenes extraíbles con `getExternalStorageDirectories()` y usa la carpeta propia de la app en cada uno (`Android/data/<app>/files`): **no necesita permisos**. Ajuste: panel del orquestador → *Almacenamiento de modelos* (interno o tarjeta). Los modelos nuevos (texto e imágenes) se guardan en el destino elegido; los ya descargados se encuentran donde estén (se busca en todas las ubicaciones). Si la tarjeta elegida se quita, se vuelve al almacenamiento interno. Los motores (Z y llama.cpp) abren el archivo por ruta, así que cargan desde la tarjeta sin cambios (algo más lento según la tarjeta). Pendiente: mover modelos entre ubicaciones desde la app y mostrar espacio libre.
 
 ## 6. Actualización automática (OTA)
 
