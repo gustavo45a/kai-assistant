@@ -60,8 +60,8 @@ class OrchestratorSettings extends ChangeNotifier {
   bool _enabled = true;
   WebSearchMode _webSearch = WebSearchMode.auto;
   EngineMode _engine = EngineMode.auto;
-  bool _verify = true;
-  bool _debate = true;
+  bool _verify = false;
+  bool _debate = false;
   bool _loaded = false;
 
   /// Elegir automáticamente el modelo especialista según el mensaje.
@@ -80,8 +80,8 @@ class OrchestratorSettings extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       _enabled = prefs.getBool(keyEnabled) ?? true;
-      _verify = prefs.getBool(keyVerify) ?? true;
-      _debate = prefs.getBool(keyDebate) ?? true;
+      _verify = prefs.getBool(keyVerify) ?? false;
+      _debate = prefs.getBool(keyDebate) ?? false;
       final engineName = prefs.getString(keyEngine);
       _engine = EngineMode.values.firstWhere((m) => m.name == engineName,
           orElse: () => EngineMode.auto);

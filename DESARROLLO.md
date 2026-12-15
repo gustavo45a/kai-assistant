@@ -10,6 +10,7 @@ Documento vivo con lo que se construyó, cómo funciona y cómo probarlo. Últim
 | 3.5.0 | Motor Z portable (zia): Llama 3 y DeepSeek corren en Z; autoverificación; temperaturas más bajas |
 | 3.5.1 | Debate entre voces (código/razonamiento); actualización automática operativa; web de la app; cachés de CI |
 | 3.6.0 | Z Imagen (imágenes locales), Estudio de imágenes, sprites de Kai con IA, Modo Live rápido |
+| 3.6.1 | Arreglo urgente: autoverificación y debate pasan a ser opcionales (desactivados por defecto): duplicaban o triplicaban el tiempo y ocultaban la respuesta mientras se generaba |
 
 La próxima versión (rama `claude/revisar-app-loqmst`) incluye **Z Imagen** y el **Modo Live rápido** (secciones 4 y 5).
 
