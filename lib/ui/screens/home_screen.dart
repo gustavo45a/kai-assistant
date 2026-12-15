@@ -19,6 +19,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'live_mode_screen.dart';
 import 'image_studio_screen.dart';
+import '../../services/storage_service.dart';
 import '../../models/app_theme.dart';
 import '../../models/local_model.dart';
 import '../../models/chat_thread.dart';
@@ -66,8 +67,8 @@ class VantablackHome extends StatefulWidget {
 }
 
 class _VantablackHomeState extends State<VantablackHome> {
-  final String _versionHub = "3.6.2";
-  final int _currentBuildNumber = 49;
+  final String _versionHub = "3.7.0";
+  final int _currentBuildNumber = 50;
   // APK publicado por CI en la última release de GitHub; version.json puede indicar otra URL en "url".
   String _urlApkRemoto = "https://github.com/gustavo45a/kai-assistant/releases/latest/download/vantablack_hub.apk";
   final GlobalKey _repaintBoundaryKey = GlobalKey();
@@ -96,6 +97,7 @@ class _VantablackHomeState extends State<VantablackHome> {
   AgentRole? _forcedRole; // null = Kai elige el especialista
   final ValueNotifier<_RunStatus> _runStatus = ValueNotifier(const _RunStatus());
   String? _modelsDir;
+  final Map<String, String> _modelPaths = {};
   String _descargandoNombre = '';
   bool _detenidoPorUsuario = false;
   bool _isEngineInitializing = true;
@@ -364,6 +366,10 @@ class _VantablackHomeState extends State<VantablackHome> {
 
   /// Modelos descargados: id → ruta del archivo.
   Map<String, String> _installedModelPaths() {
+    // Rutas reales (interno o tarjeta SD) encontradas al verificar los modelos.
+    if (_modelPaths.isNotEmpty) {
+      return {for (final m in _modelosDisponibles) if (m.isDownloaded && _modelPaths[m.id] != null) m.id: _modelPaths[m.id]!};
+    }
     final dir = _modelsDir;
     if (dir == null) return {};
     return {for (final m in _modelosDisponibles) if (m.isDownloaded) m.id: '$dir/${m.id}.gguf'};
@@ -373,10 +379,15 @@ class _VantablackHomeState extends State<VantablackHome> {
     try {
       final dir = await getApplicationDocumentsDirectory();
       _modelsDir = dir.path;
+      // Busca cada modelo en el almacenamiento interno y en las tarjetas SD / USB.
       for (var model in _modelosDisponibles) {
-        final filePath = "${dir.path}/${model.id}.gguf";
-        final file = File(filePath);
-        model.isDownloaded = await file.exists();
+        final found = await StorageService.instance.find("${model.id}.gguf");
+        model.isDownloaded = found != null;
+        if (found != null) {
+          _modelPaths[model.id] = found;
+        } else {
+          _modelPaths.remove(model.id);
+        }
       }
       setState(() {});
     } catch (_) {}
@@ -397,7 +408,8 @@ class _VantablackHomeState extends State<VantablackHome> {
     String? partialPath;
     try {
       final dir = await getApplicationDocumentsDirectory();
-      final filePath = "${dir.path}/${targetModel.id}.gguf";
+      // Los modelos nuevos se guardan en la ubicación elegida (interna o tarjeta SD).
+      final filePath = await StorageService.instance.pathForNew("${targetModel.id}.gguf");
       partialPath = "$filePath.part";
       final dio = Dio();
 
@@ -418,6 +430,7 @@ class _VantablackHomeState extends State<VantablackHome> {
 
       targetModel.isDownloaded = true;
       _modelsDir = dir.path;
+      _modelPaths[targetModel.id] = filePath;
 
       // Un modelo general pasa a ser el del chat; un especialista solo se instala y el
       // orquestador lo carga cuando haga falta (no se carga ahora para no gastar RAM).

@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main ]
     # Anunciar una versión (version.json) no debe recompilar ni republicar la app.
-    paths-ignore: [ 'version.json' ]
+    paths-ignore: [ 'version.json', 'docs/**' ]
   workflow_dispatch:
 
 jobs:
