@@ -11,6 +11,7 @@ Documento vivo con lo que se construyó, cómo funciona y cómo probarlo. Últim
 | 3.5.1 | Debate entre voces (código/razonamiento); actualización automática operativa; web de la app; cachés de CI |
 | 3.6.0 | Z Imagen (imágenes locales), Estudio de imágenes, sprites de Kai con IA, Modo Live rápido |
 | 3.6.1 | Arreglo urgente: autoverificación y debate pasan a ser opcionales (desactivados por defecto): duplicaban o triplicaban el tiempo y ocultaban la respuesta mientras se generaba |
+| 3.6.2 | **Arreglo del texto incoherente**: bug en el muestreo del motor Z (el mayor logit se sobrescribía y la distribución salía inf); con temperatura > 0 el modelo elegía tokens casi al azar. Verificado: respuestas coherentes con los parámetros reales de la app |
 
 La próxima versión (rama `claude/revisar-app-loqmst`) incluye **Z Imagen** y el **Modo Live rápido** (secciones 4 y 5).
 
