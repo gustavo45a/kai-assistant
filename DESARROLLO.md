@@ -67,6 +67,10 @@ Problemas encontrados en `live_mode_screen.dart`:
 
 Sin orquestador (pruebas o uso aislado) el Live conserva el camino anterior.
 
+## 5b. Sprites de Kai
+
+`KaiSpriteService.generateAllSprites` ahora dibuja los 5 sprites con **Z Imagen** (usa `visualPrompts`, misma semilla en todos para que Kai se parezca entre emociones) cuando el motor y el modelo de imágenes están instalados; si no, o si falla una emoción, usa el dibujo procedural de siempre (instantáneo). Al terminar libera el modelo de imágenes. Botón: ☰ → ajustes de Kai → *Sprites locales*.
+
 ## 6. Actualización automática (OTA)
 
 * La app lee `https://gustavo45a.github.io/kai-assistant/version.json`. **GitHub Pages publica la carpeta `docs/`**, no la raíz: hay que editar `docs/version.json` (y mantener `version.json` de la raíz igual).

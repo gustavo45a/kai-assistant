@@ -1117,7 +1117,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                                       if (context.mounted) setModalState(() {});
                                     },
                                     icon: const Icon(KaiIcons.palette_rounded, size: 14),
-                                    label: Text(allReady ? "Regenerar Sprites HD" : "Generar Sprites (Offline PNG)", style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                    label: Text(allReady ? "Regenerar Sprites (Z dibuja si está instalado)" : "Generar Sprites (Z o PNG offline)", style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                                   ),
                                 ),
                               ],
