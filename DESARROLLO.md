@@ -9,6 +9,7 @@ Documento vivo con lo que se construyó, cómo funciona y cómo probarlo. Últim
 | 3.4.1 | Iconos Lucide, paneles con relieve, voz Sharvard, filtro de eco de fuentes, motor Z (ChatML), arreglo de etiquetas de emoción |
 | 3.5.0 | Motor Z portable (zia): Llama 3 y DeepSeek corren en Z; autoverificación; temperaturas más bajas |
 | 3.5.1 | Debate entre voces (código/razonamiento); actualización automática operativa; web de la app; cachés de CI |
+| 3.6.0 | Z Imagen (imágenes locales), Estudio de imágenes, sprites de Kai con IA, Modo Live rápido |
 
 La próxima versión (rama `claude/revisar-app-loqmst`) incluye **Z Imagen** y el **Modo Live rápido** (secciones 4 y 5).
 
