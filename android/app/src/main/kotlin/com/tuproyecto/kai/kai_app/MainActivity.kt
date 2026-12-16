@@ -20,6 +20,7 @@ class MainActivity: FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         ZEngineChannel(flutterEngine)
         ZImageChannel(flutterEngine)
+        WidgetChannel(flutterEngine, applicationContext)
 
         // 1. Configurar MethodChannel para carga e inicio de inferencia
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ENGINE_CHANNEL).setMethodCallHandler { call, result ->

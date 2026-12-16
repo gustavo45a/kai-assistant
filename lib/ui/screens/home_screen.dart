@@ -20,6 +20,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'live_mode_screen.dart';
 import 'image_studio_screen.dart';
 import '../../services/storage_service.dart';
+import '../../services/widget_service.dart';
 import '../../models/app_theme.dart';
 import '../../models/local_model.dart';
 import '../../models/chat_thread.dart';
@@ -67,8 +68,8 @@ class VantablackHome extends StatefulWidget {
 }
 
 class _VantablackHomeState extends State<VantablackHome> {
-  final String _versionHub = "3.8.0";
-  final int _currentBuildNumber = 51;
+  final String _versionHub = "3.8.1";
+  final int _currentBuildNumber = 52;
   // APK publicado por CI en la última release de GitHub; version.json puede indicar otra URL en "url".
   String _urlApkRemoto = "https://github.com/gustavo45a/kai-assistant/releases/latest/download/vantablack_hub.apk";
   final GlobalKey _repaintBoundaryKey = GlobalKey();
@@ -260,6 +261,42 @@ class _VantablackHomeState extends State<VantablackHome> {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Pide a Android fijar el widget del zorrito (también cuando la lista de widgets del lanzador no lo muestra).
+  Future<void> _agregarWidgetZorrito() async {
+    final info = await WidgetService.instance.info();
+    if (!mounted) return;
+    if (info == null) {
+      _mostrarModalErrorWindowsXP("Los widgets de pantalla de inicio solo existen en Android.");
+      return;
+    }
+    if (info.providers == 0) {
+      _mostrarModalErrorWindowsXP("Android no tiene registrado el widget de esta app. Reinicia el dispositivo y vuelve a intentarlo; si sigue igual, vuelve a instalar la app.");
+      return;
+    }
+    if (!info.pinSupported) {
+      _mostrarModalErrorWindowsXP("Tu pantalla de inicio (${info.manufacturer}) no permite fijar widgets desde la app. Agrégalo a mano: mantén pulsado un espacio vacío → Widgets → Vantablack Hub.");
+      return;
+    }
+    final fast = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text("Widget del zorrito"),
+        children: [
+          SimpleDialogOption(onPressed: () => Navigator.pop(ctx, false), child: const Text("Normal (un cuadro cada 2 s)")),
+          SimpleDialogOption(onPressed: () => Navigator.pop(ctx, true), child: const Text("Rápido (0,45 s por cuadro)")),
+        ],
+      ),
+    );
+    if (fast == null || !mounted) return;
+    final ok = await WidgetService.instance.pin(fast: fast);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(ok
+          ? "Confirma en el cuadro que aparece para agregar el zorrito."
+          : "El sistema no aceptó la solicitud. Prueba a agregarlo a mano desde Widgets."),
+    ));
   }
 
   /// Modo Live con el mismo orquestador, modelos y motor que el chat.
@@ -1405,6 +1442,17 @@ class _VantablackHomeState extends State<VantablackHome> {
                         setState(() {
                           KaiTtsService.instance.toggleEnabled();
                         });
+                      },
+                    ),
+                    _buildToolTile(
+                      theme: theme,
+                      title: "Widget Zorrito",
+                      subtitle: "Fijar en la pantalla de inicio",
+                      icon: KaiIcons.auto_awesome_rounded,
+                      color: const Color(0xFFFF9F5A),
+                      onTap: () {
+                        Navigator.pop(context);
+                        _agregarWidgetZorrito();
                       },
                     ),
                     _buildToolTile(
