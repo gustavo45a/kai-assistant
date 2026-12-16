@@ -67,8 +67,8 @@ class VantablackHome extends StatefulWidget {
 }
 
 class _VantablackHomeState extends State<VantablackHome> {
-  final String _versionHub = "3.7.0";
-  final int _currentBuildNumber = 50;
+  final String _versionHub = "3.8.0";
+  final int _currentBuildNumber = 51;
   // APK publicado por CI en la última release de GitHub; version.json puede indicar otra URL en "url".
   String _urlApkRemoto = "https://github.com/gustavo45a/kai-assistant/releases/latest/download/vantablack_hub.apk";
   final GlobalKey _repaintBoundaryKey = GlobalKey();

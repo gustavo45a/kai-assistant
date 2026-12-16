@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="fox_widget_radius">16dp</dimen>
+    <string name="fox_widget_label">Zorrito Kai</string>
+    <string name="fox_widget_fast_label">Zorrito Kai (rápido)</string>
+    <string name="fox_widget_description">Tu mascota virtual animada.</string>
+</resources>
