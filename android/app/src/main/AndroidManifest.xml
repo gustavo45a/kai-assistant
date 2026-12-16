@@ -29,6 +29,20 @@
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true">
         
+                <!-- Widgets del zorrito animado (2x2 y redimensionables) -->
+        <receiver android:name=".FoxWidgetProvider" android:exported="true" android:label="@string/fox_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/fox_widget_info" />
+        </receiver>
+        <receiver android:name=".FoxWidgetFastProvider" android:exported="true" android:label="@string/fox_widget_fast_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/fox_widget_fast_info" />
+        </receiver>
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

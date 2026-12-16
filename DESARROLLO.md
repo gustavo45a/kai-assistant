@@ -13,6 +13,7 @@ Documento vivo con lo que se construyó, cómo funciona y cómo probarlo. Últim
 | 3.6.1 | Arreglo urgente: autoverificación y debate pasan a ser opcionales (desactivados por defecto): duplicaban o triplicaban el tiempo y ocultaban la respuesta mientras se generaba |
 | 3.6.2 | **Arreglo del texto incoherente**: bug en el muestreo del motor Z (el mayor logit se sobrescribía y la distribución salía inf); con temperatura > 0 el modelo elegía tokens casi al azar. Verificado: respuestas coherentes con los parámetros reales de la app |
 | 3.7.0 | Compatibilidad con tarjetas de memoria externas (SD / USB) para modelos de texto e imágenes |
+| 3.8.0 | Widget del zorrito animado para la pantalla de inicio y GIF de la mascota |
 
 La próxima versión (rama `claude/revisar-app-loqmst`) incluye **Z Imagen** y el **Modo Live rápido** (secciones 4 y 5).
 
@@ -78,6 +79,15 @@ Sin orquestador (pruebas o uso aislado) el Live conserva el camino anterior.
 ## 5c. Tarjetas de memoria externas (SD / USB)
 
 `StorageService` detecta los volúmenes extraíbles con `getExternalStorageDirectories()` y usa la carpeta propia de la app en cada uno (`Android/data/<app>/files`): **no necesita permisos**. Ajuste: panel del orquestador → *Almacenamiento de modelos* (interno o tarjeta). Los modelos nuevos (texto e imágenes) se guardan en el destino elegido; los ya descargados se encuentran donde estén (se busca en todas las ubicaciones). Si la tarjeta elegida se quita, se vuelve al almacenamiento interno. Los motores (Z y llama.cpp) abren el archivo por ruta, así que cargan desde la tarjeta sin cambios (algo más lento según la tarjeta). Pendiente: mover modelos entre ubicaciones desde la app y mostrar espacio libre.
+
+## 5d. Widget del zorrito (pantalla de inicio)
+
+**Limitación**: los widgets de Android (`RemoteViews`) no pueden reproducir GIF. Solución: los 28 cuadros van como imágenes dentro de un `ViewFlipper` (`res/layout/fox_widget.xml`, `autoStart`, `flipInterval` 2000 ms; `fox_widget_fast.xml` a 450 ms) que anima el propio lanzador: arranca al agregar el widget, se pausa con la pantalla apagada y se reanuda al volver, y no hay servicio, alarma ni `updatePeriodMillis` (batería ≈ 0). `FoxWidgetProvider.kt` solo asigna el toque que abre la app.
+
+* Dos widgets en el selector: **Zorrito Kai** (1 cuadro cada 2 s) y **Zorrito Kai (rápido)** (0,45 s).
+* Cuadros de 320×320 en `res/drawable-nodpi/fox_frame_01..28.png` (~22 KB cada uno, ≈ 11,5 MB decodificados en el lanzador). Fondo `#5B2A86` y esquinas del sistema (`system_app_widget_background_radius` en Android 12+, 16 dp antes); la imagen se ajusta (`fitCenter`) sin deformarse ni cortarse; 2×2 y redimensionable.
+* Los GIF (480×480, 28 cuadros, bucle infinito, paleta global): `docs/mascota/zorrito_2s.gif` y `docs/mascota/zorrito_rapido_0.45s.gif`.
+* Los cuadros y los GIF se generan con `scripts/zorrito/generar_zorrito.py` (Pillow, dibujo vectorial a 4× y reducción): `python3 scripts/zorrito/generar_zorrito.py salida/`.
 
 ## 6. Actualización automática (OTA)
 
