@@ -14,6 +14,7 @@ Documento vivo con lo que se construyó, cómo funciona y cómo probarlo. Últim
 | 3.6.2 | **Arreglo del texto incoherente**: bug en el muestreo del motor Z (el mayor logit se sobrescribía y la distribución salía inf); con temperatura > 0 el modelo elegía tokens casi al azar. Verificado: respuestas coherentes con los parámetros reales de la app |
 | 3.7.0 | Compatibilidad con tarjetas de memoria externas (SD / USB) para modelos de texto e imágenes |
 | 3.8.0 | Widget del zorrito animado para la pantalla de inicio y GIF de la mascota |
+| 3.8.1 | Botón para fijar el widget del zorrito desde la app (Android `requestPinAppWidget`) y diagnóstico de widgets |
 
 La próxima versión (rama `claude/revisar-app-loqmst`) incluye **Z Imagen** y el **Modo Live rápido** (secciones 4 y 5).
 
@@ -88,6 +89,8 @@ Sin orquestador (pruebas o uso aislado) el Live conserva el camino anterior.
 * Cuadros de 320×320 en `res/drawable-nodpi/fox_frame_01..28.png` (~22 KB cada uno, ≈ 11,5 MB decodificados en el lanzador). Fondo `#5B2A86` y esquinas del sistema (`system_app_widget_background_radius` en Android 12+, 16 dp antes); la imagen se ajusta (`fitCenter`) sin deformarse ni cortarse; 2×2 y redimensionable.
 * Los GIF (480×480, 28 cuadros, bucle infinito, paleta global): `docs/mascota/zorrito_2s.gif` y `docs/mascota/zorrito_rapido_0.45s.gif`.
 * Los cuadros y los GIF se generan con `scripts/zorrito/generar_zorrito.py` (Pillow, dibujo vectorial a 4× y reducción): `python3 scripts/zorrito/generar_zorrito.py salida/`.
+
+**Fijar el widget desde la app** (3.8.1): menú ☰ → *Widget Zorrito*. Usa `AppWidgetManager.requestPinAppWidget` (canal `kai/widget`, `WidgetChannel.kt`) para que el lanzador muestre el cuadro "Agregar widget" sin pasar por la lista de widgets (en One UI la lista a veces no lo muestra). Antes consulta al sistema (`getInstalledProvidersForPackage`): si Android no registra el widget, o el lanzador no admite fijar, la app lo explica en vez de fallar en silencio.
 
 ## 6. Actualización automática (OTA)
 
