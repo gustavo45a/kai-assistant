@@ -28,6 +28,9 @@ dependencies:
   archive: ^4.5.2
   url_launcher: ^6.3.3
   lucide_icons_flutter: ^4.0.5
+  sqlite3: ^2.9.0
+  sqlite3_flutter_libs: ^0.5.32
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:

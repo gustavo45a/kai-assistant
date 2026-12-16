@@ -1,0 +1,84 @@
+name: Build Wikipedia pack
+
+# Construye el paquete de Wikipedia sin conexión (ver scripts/wikipack) y lo publica en la release
+# "wikipack-es" (pre-release, para que NO sea la "última release" que usa la actualización de la app).
+# Se ejecuta a mano: Actions -> Build Wikipedia pack -> Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      dump:
+        description: "Volcado de wikimedia/wikipedia en Hugging Face"
+        default: "20231101.es"
+      limit:
+        description: "Solo para pruebas: máximo de artículos (vacío = todos)"
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pyarrow
+        run: pip install pyarrow
+
+      - name: Download Wikipedia text (Hugging Face)
+        run: |
+          mkdir -p shards
+          API="https://huggingface.co/api/datasets/wikimedia/wikipedia/tree/main/${{ inputs.dump }}"
+          curl -fsSL "$API" | python3 -c "import json,sys; [print(f['path']) for f in json.load(sys.stdin) if f['path'].endswith('.parquet')]" > files.txt
+          cat files.txt
+          i=0
+          while read -r f; do
+            curl -fsSL --retry 5 -o "shards/$(basename "$f")" "https://huggingface.co/datasets/wikimedia/wikipedia/resolve/main/$f" &
+            i=$((i+1)); if (( i % 4 == 0 )); then wait; fi
+          done < files.txt
+          wait
+          ls -la shards; df -h .
+
+      - name: Build pack
+        run: |
+          LIMIT=""
+          if [ -n "${{ inputs.limit }}" ]; then LIMIT="--limit ${{ inputs.limit }}"; fi
+          python3 scripts/wikipack/build_wikipack.py wikipack_es.db shards/*.parquet $LIMIT \
+            --source "Wikipedia en español (wikimedia/wikipedia ${{ inputs.dump }})"
+          ls -la wikipack_es.db
+
+      - name: Split and write manifest
+        run: |
+          # GitHub admite hasta 2 GiB por archivo de una release.
+          split -b 1900000000 -d -a 3 --numeric-suffixes=1 wikipack_es.db wikipack_es.db.
+          python3 - <<'PY'
+          import glob, hashlib, json, os, sqlite3, time
+          db = sqlite3.connect("wikipack_es.db")
+          meta = dict(db.execute("select key, value from meta"))
+          parts = []
+          for p in sorted(glob.glob("wikipack_es.db.[0-9][0-9][0-9]")):
+              h = hashlib.sha256()
+              with open(p, "rb") as f:
+                  for chunk in iter(lambda: f.read(1 << 24), b""):
+                      h.update(chunk)
+              parts.append({"name": p, "size": os.path.getsize(p), "sha256": h.hexdigest()})
+          json.dump({"version": int(time.time()), "articles": int(meta["articles"]), "built": meta["built"],
+                     "source": meta["source"], "parts": parts}, open("wikipack_es.json", "w"), indent=1)
+          print(json.dumps(parts, indent=1))
+          PY
+          rm wikipack_es.db
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete wikipack-es --yes --cleanup-tag || true
+          gh release create wikipack-es --prerelease --latest=false \
+            --title "Wikipedia sin conexión (paquete de datos)" \
+            --notes "Paquete de datos de Wikipedia en español para la búsqueda sin conexión de Vantablack Hub. No es una versión de la app: la app lo descarga desde sus ajustes."
+          gh release upload wikipack-es wikipack_es.json wikipack_es.db.[0-9][0-9][0-9]

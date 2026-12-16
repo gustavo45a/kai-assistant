@@ -92,6 +92,17 @@ Sin orquestador (pruebas o uso aislado) el Live conserva el camino anterior.
 
 **Fijar el widget desde la app** (3.8.1): menú ☰ → *Widget Zorrito*. Usa `AppWidgetManager.requestPinAppWidget` (canal `kai/widget`, `WidgetChannel.kt`) para que el lanzador muestre el cuadro "Agregar widget" sin pasar por la lista de widgets (en One UI la lista a veces no lo muestra). Antes consulta al sistema (`getInstalledProvidersForPackage`): si Android no registra el widget, o el lanzador no admite fijar, la app lo explica en vez de fallar en silencio.
 
+## 5e. Wikipedia sin conexión
+
+Idea: dar datos reales al modelo (RAG). No lo hace más listo razonando, pero sí mucho más exacto con los datos y las alucinaciones bajan.
+
+* **Paquete propio y compacto** (no el ZIM de Kiwix, 13 GB): `scripts/wikipack/build_wikipack.py` lee el texto limpio de `wikimedia/wikipedia` (Hugging Face, volcado 2023-11-01) y genera una base SQLite (formato 2): `a` (título/bloque), `blocks` (32 artículos comprimidos juntos con zlib: ~38 % del texto; comprimir por bloques ahorra ~20 % frente a artículo por artículo), `f` (índice FTS5 sin contenido: título + primeros 900 caracteres), `meta`. Se quitan secciones finales (Referencias, Enlaces externos…), esbozos de menos de 180 caracteres y se conservan como máximo 12 000 caracteres por artículo. Sin librerías nativas: la app descomprime con `dart:io` (zlib) y consulta con `sqlite3` + `sqlite3_flutter_libs` (FTS5).
+* **Búsqueda** (`lib/services/wiki/wiki_search.dart`): palabras clave sin acentos ni palabras vacías → FTS5 con `bm25` (título pesa 10×) en AND y, si faltan resultados, en OR → se descomprime solo el bloque del resultado → se eligen los 2 párrafos con más palabras clave. Se ejecuta en un isolate (2–12 ms en pruebas).
+* **Orquestador**: en preguntas de datos (`WikiSearch.looksFactual`) del rol general, los pasajes entran como fuentes numeradas (con cita) junto a las de internet. Ajuste "Usar en las respuestas" y descarga/borrado en el panel del orquestador (`wiki_pack_picker.dart`).
+* **Descarga** (`WikiPackService`): partes de < 1,9 GB desde la release `wikipack-es` (pre-release, para no ser la "última" que usa la actualización), verificación de tamaño y SHA-256 por parte, reanudable, a la ubicación elegida (tarjeta SD incluida).
+* **Construcción**: workflow `Build Wikipedia pack` (manual). Publica `wikipack_es.json` y `wikipack_es.db.001…`.
+* Límites: solo español; datos de una fecha concreta; no mejora el razonamiento.
+
 ## 6. Actualización automática (OTA)
 
 * La app lee `https://gustavo45a.github.io/kai-assistant/version.json`. **GitHub Pages publica la carpeta `docs/`**, no la raíz: hay que editar `docs/version.json` (y mantener `version.json` de la raíz igual).

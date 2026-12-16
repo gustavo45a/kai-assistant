@@ -10,6 +10,7 @@ import 'model_selector.dart';
 import 'orchestrator_settings.dart';
 import 'source_echo_filter.dart';
 import 'think_filter.dart';
+import '../wiki/wiki_search.dart';
 import 'web_search_service.dart';
 
 /// Acceso al motor de inferencia; se abstrae para poder probar el orquestador sin el motor nativo.
@@ -85,6 +86,9 @@ class OrchestratorRequest {
   /// Debate en los modos de código y razonamiento: un crítico ataca el borrador y se responde con la síntesis.
   final bool debate;
 
+  /// Wikipedia sin conexión: en preguntas de datos se consulta el paquete local (si está instalado).
+  final bool wikiEnabled;
+
   const OrchestratorRequest({
     required this.prompt,
     required this.history,
@@ -99,6 +103,7 @@ class OrchestratorRequest {
     this.threads = 4,
     this.verify = false,
     this.debate = false,
+    this.wikiEnabled = false,
   });
 }
 
@@ -187,12 +192,16 @@ class Orchestrator {
   final OrchestratorBackend backend;
   final WebSearchService search;
   final DateTime Function() now;
+
+  /// Consulta a la Wikipedia sin conexión (paquete local). Null si la app no la tiene.
+  final Future<List<WebSource>> Function(String question)? wikiLookup;
   bool _cancelled = false;
 
   Orchestrator(
       {OrchestratorBackend? backend,
       WebSearchService? search,
-      DateTime Function()? now})
+      DateTime Function()? now,
+      this.wikiLookup})
       : backend = backend ?? HybridBackend.standard(),
         search = search ?? WebSearchService.instance,
         now = now ?? DateTime.now;
@@ -327,6 +336,24 @@ class Orchestrator {
         yield SourcesEvent(sources, outcome.provider);
       } else {
         searchError = outcome.error ?? 'No se encontraron resultados.';
+      }
+    }
+
+    // 2b. Wikipedia sin conexión: en preguntas de datos, los pasajes del paquete local van como fuentes.
+    if (r.wikiEnabled &&
+        wikiLookup != null &&
+        plan.role == AgentRole.general &&
+        WikiSearch.looksFactual(r.prompt)) {
+      yield const StatusEvent('Consultando Wikipedia sin conexión…');
+      List<WebSource> wiki = const [];
+      try {
+        wiki = await wikiLookup!(r.prompt).timeout(const Duration(seconds: 8));
+      } catch (_) {}
+      if (_cancelled) return;
+      if (wiki.isNotEmpty) {
+        sources = [...sources, ...wiki];
+        searchError = null; // con Wikipedia ya hay de dónde responder
+        yield SourcesEvent(sources, 'Wikipedia sin conexión');
       }
     }
 

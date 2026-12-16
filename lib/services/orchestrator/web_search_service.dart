@@ -273,9 +273,13 @@ class WebSearchService {
   /// Convierte las fuentes en texto numerado para el prompt, respetando [maxChars].
   static String buildContext(List<WebSource> sources, {int maxChars = 1400}) {
     final b = StringBuffer();
+    // Los pasajes de Wikipedia (paquete local) son más largos que los fragmentos de un buscador.
+    final hasWiki = sources.any((s) => s.domain.endsWith('wikipedia.org') && s.snippet.length > 260);
+    if (hasWiki && maxChars < 2400) maxChars = 2400;
     for (var i = 0; i < sources.length; i++) {
       final s = sources[i];
-      final snippet = s.snippet.length > 260 ? '${s.snippet.substring(0, 260).trim()}…' : s.snippet;
+      final limit = s.domain.endsWith('wikipedia.org') ? 700 : 260;
+      final snippet = s.snippet.length > limit ? '${s.snippet.substring(0, limit).trim()}…' : s.snippet;
       final entry = '[${i + 1}] ${s.title} (${s.domain})\n${snippet.isEmpty ? "(sin descripción)" : snippet}\n';
       if (b.length + entry.length > maxChars) break;
       b.write(entry);
