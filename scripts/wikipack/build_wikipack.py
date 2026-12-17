@@ -3,7 +3,7 @@
 
 Entrada: los .parquet del conjunto `wikimedia/wikipedia` de Hugging Face (texto ya limpio de marcas wiki).
 Salida: una base SQLite (`wikipack_es.db`, formato 2) con:
-  a(id, title, block, idx)    -- un artículo: en qué bloque está y en qué posición
+  a(id, title, norm, block, idx) -- un artículo: título (y su forma sin acentos, con índice) y dónde está
   blocks(id, data)            -- 32 artículos juntos (separados por \\0) comprimidos con zlib: ~38 % del texto
   f                           -- índice FTS5 SIN contenido (título + inicio del artículo): solo sirve para buscar
   meta(key, value)
@@ -33,6 +33,13 @@ INTRO_CHARS = 900        # inicio del artículo que se indexa para buscar
 MAX_CHARS = 12000        # se conserva el principio de los artículos muy largos
 BLOCK = 32               # artículos por bloque comprimido
 _ws = re.compile(r"[ \t\u00a0]+")
+_FOLD = str.maketrans("áéíóúüñ", "aeiouun")
+
+
+def fold(s: str) -> str:
+    """Minúsculas y sin acentos (mismo criterio que WikiSearch.fold en la app)."""
+    return _ws.sub(" ", s.lower().translate(_FOLD)).strip()
+
 _nl = re.compile(r"\n{3,}")
 
 
@@ -78,7 +85,7 @@ def main():
     db.executescript("""
         PRAGMA page_size=4096; PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;
         DROP TABLE IF EXISTS a; DROP TABLE IF EXISTS blocks; DROP TABLE IF EXISTS f; DROP TABLE IF EXISTS meta;
-        CREATE TABLE a(id INTEGER PRIMARY KEY, title TEXT NOT NULL, block INTEGER NOT NULL, idx INTEGER NOT NULL);
+        CREATE TABLE a(id INTEGER PRIMARY KEY, title TEXT NOT NULL, norm TEXT NOT NULL, block INTEGER NOT NULL, idx INTEGER NOT NULL);
         CREATE TABLE blocks(id INTEGER PRIMARY KEY, data BLOB NOT NULL);
         CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
         CREATE VIRTUAL TABLE f USING fts5(title, intro, content='', contentless_delete=0,
@@ -112,7 +119,7 @@ def main():
                 text = cap_text(text)
                 n += 1
                 raw += len(text.encode("utf-8"))
-                db.execute("INSERT INTO a VALUES(?,?,?,?)", (n, title, block_id + 1, len(cur)))
+                db.execute("INSERT INTO a VALUES(?,?,?,?,?)", (n, title, fold(title), block_id + 1, len(cur)))
                 db.execute("INSERT INTO f(rowid, title, intro) VALUES(?,?,?)", (n, title, intro))
                 cur.append((title, text))
                 if len(cur) == BLOCK:
@@ -126,6 +133,8 @@ def main():
             break
     flush()
     db.commit()
+    print("índice de títulos…", flush=True)
+    db.execute("CREATE INDEX a_norm ON a(norm)")
     print("optimizando índice FTS5…", flush=True)
     db.execute("INSERT INTO f(f) VALUES('optimize')")
     db.executemany("INSERT INTO meta VALUES(?,?)", [

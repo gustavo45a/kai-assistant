@@ -181,6 +181,28 @@ class WikiSearch {
       .map((w) => '"${w.replaceAll('"', '')}"')
       .join(all ? ' AND ' : ' OR ');
 
+  /// Posibles títulos de artículo dentro de la pregunta: grupos de 1 a 6 palabras seguidas (sin acentos),
+  /// los más largos primero. No terminan en palabra vacía ("de", "la"…) ni son solo palabras vacías.
+  static List<String> titleCandidates(String question) {
+    final words = [
+      for (final m
+          in RegExp(r'[\p{L}\p{N}]+', unicode: true).allMatches(question))
+        fold(m.group(0)!)
+    ];
+    final out = <String>[];
+    for (var n = words.length < 6 ? words.length : 6; n >= 1; n--) {
+      for (var i = 0; i + n <= words.length; i++) {
+        final g = words.sublist(i, i + n);
+        if (_stop.contains(g.last) || g.every(_stop.contains)) continue;
+        if (n == 1 && g.first.length < 3) continue;
+        final c = g.join(' ');
+        if (!out.contains(c)) out.add(c);
+        if (out.length >= 40) return out;
+      }
+    }
+    return out;
+  }
+
   /// Elige los párrafos del artículo que más palabras clave contienen (en orden de aparición).
   static String passages(String text, List<String> words,
       {int paragraphs = 2, int maxChars = 650}) {
@@ -234,6 +256,34 @@ class WikiSearch {
         }
       }
 
+      // 1) Artículos cuyo título es justo lo que se pregunta ("Mongolia", "Simón Bolívar"). Si hay varios,
+      //    gana el que más encaja con el resto de las palabras (bm25); así "capital de Mongolia" prefiere
+      //    "Mongolia" a "Capital".
+      final cands = titleCandidates(question);
+      if (cands.isNotEmpty) {
+        final marks = List.filled(cands.length, '?').join(',');
+        final exact = <int>[];
+        for (final r
+            in db.select('SELECT id FROM a WHERE norm IN ($marks)', cands)) {
+          exact.add(r['id'] as int);
+        }
+        if (exact.isNotEmpty) {
+          final idMarks = List.filled(exact.length, '?').join(',');
+          final ranked = db.select(
+            'SELECT rowid FROM f WHERE f MATCH ? AND rowid IN ($idMarks) ORDER BY bm25(f, 10.0, 1.0) LIMIT 2',
+            [ftsExpr(words, all: false), ...exact],
+          );
+          for (final r in ranked) {
+            ids.add(r['rowid'] as int);
+          }
+          // Los que ninguna palabra clave respalda en el índice van detrás, por orden de aparición.
+          for (final id in exact) {
+            if (ids.length >= 2) break;
+            if (!ids.contains(id)) ids.add(id);
+          }
+        }
+      }
+      // 2) Búsqueda por texto: todas las palabras (AND) y, si faltan resultados, cualquiera (OR).
       if (words.length > 1) run(ftsExpr(words, all: true));
       if (ids.length < limit) run(ftsExpr(words, all: false));
       final out = <WebSource>[];

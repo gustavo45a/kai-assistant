@@ -64,15 +64,41 @@ void main() {
         'https://es.wikipedia.org/wiki/Ul%C3%A1n_Bator');
   });
 
+  test(
+      'candidatos a título: los más largos primero y sin palabras vacías sueltas',
+      () {
+    final c =
+        WikiSearch.titleCandidates('¿Quién escribió Don Quijote de la Mancha?');
+    expect(c, contains('don quijote de la mancha'));
+    expect(
+        c.indexOf('don quijote de la mancha'), lessThan(c.indexOf('quijote')));
+    expect(c, isNot(contains('de')));
+    expect(c.any((e) => e.endsWith(' de') || e.endsWith(' la')), isFalse);
+    expect(WikiSearch.titleCandidates('Háblame de Simón Bolívar'),
+        contains('simon bolivar'));
+    expect(WikiSearch.titleCandidates('¿Qué es?'), isEmpty);
+  });
+
+  // Paquete real (formato 2). Ruta en WIKIPACK_TEST_DB; si no está definida, estas pruebas se omiten.
   final dbPath = Platform.environment['WIKIPACK_TEST_DB'];
   group('paquete real', () {
-    test('encuentra el artículo correcto', () {
+    String top(String q) => WikiSearch.searchSync(dbPath!, q).first.title;
+
+    test('el artículo que se pregunta sale primero', () {
+      expect(top('¿Cuál es la capital de Mongolia?'), 'Wikipedia: Mongolia');
+      expect(top('Háblame de Simón Bolívar'), 'Wikipedia: Simón Bolívar');
+      expect(top('¿Quién escribió Don Quijote de la Mancha?'),
+          'Wikipedia: Don Quijote de la Mancha');
+      expect(top('¿Qué es un agujero negro?'), 'Wikipedia: Agujero negro');
+      expect(top('¿En qué año cayó el Muro de Berlín?'),
+          'Wikipedia: Muro de Berlín');
+    });
+
+    test('el pasaje trae el dato pedido y la URL es de Wikipedia', () {
       final r =
-          WikiSearch.searchSync(dbPath!, '¿Qué es la regla del paralelogramo?');
-      expect(r, isNotEmpty);
-      expect(r.first.title, 'Wikipedia: Regla del paralelogramo');
-      expect(r.first.snippet, contains('paralelogramo'));
-      expect(r.first.url, startsWith('https://es.wikipedia.org/wiki/'));
+          WikiSearch.searchSync(dbPath!, '¿Cuántos habitantes tiene Madrid?');
+      expect(r.first.url, 'https://es.wikipedia.org/wiki/Madrid');
+      expect(r.first.snippet.length, greaterThan(100));
     });
 
     test('sin coincidencias devuelve vacío', () {

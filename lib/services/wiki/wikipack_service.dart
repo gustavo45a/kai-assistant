@@ -107,7 +107,7 @@ class WikiPackService extends ChangeNotifier {
   }
 
   /// Busca en el paquete. Devuelve [] si no hay paquete, no hay resultados o tarda demasiado.
-  Future<List<WebSource>> lookup(String question, {int limit = 3}) async {
+  Future<List<WebSource>> lookup(String question, {int limit = 2}) async {
     final p = _path;
     if (_state != WikiPackState.installed || p == null) return const [];
     try {

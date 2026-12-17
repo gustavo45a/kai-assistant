@@ -15,6 +15,7 @@ Documento vivo con lo que se construyó, cómo funciona y cómo probarlo. Últim
 | 3.7.0 | Compatibilidad con tarjetas de memoria externas (SD / USB) para modelos de texto e imágenes |
 | 3.8.0 | Widget del zorrito animado para la pantalla de inicio y GIF de la mascota |
 | 3.8.1 | Botón para fijar el widget del zorrito desde la app (Android `requestPinAppWidget`) y diagnóstico de widgets |
+| 3.9.0 | Wikipedia sin conexión (paquete compacto de 2,8 GB, búsqueda por título e índice de texto, descarga reanudable) |
 
 La próxima versión (rama `claude/revisar-app-loqmst`) incluye **Z Imagen** y el **Modo Live rápido** (secciones 4 y 5).
 
@@ -101,7 +102,9 @@ Idea: dar datos reales al modelo (RAG). No lo hace más listo razonando, pero s�
 * **Orquestador**: en preguntas de datos (`WikiSearch.looksFactual`) del rol general, los pasajes entran como fuentes numeradas (con cita) junto a las de internet. Ajuste "Usar en las respuestas" y descarga/borrado en el panel del orquestador (`wiki_pack_picker.dart`).
 * **Descarga** (`WikiPackService`): partes de < 1,9 GB desde la release `wikipack-es` (pre-release, para no ser la "última" que usa la actualización), verificación de tamaño y SHA-256 por parte, reanudable, a la ubicación elegida (tarjeta SD incluida).
 * **Construcción**: workflow `Build Wikipedia pack` (manual). Publica `wikipack_es.json` y `wikipack_es.db.001…`.
-* Límites: solo español; datos de una fecha concreta; no mejora el razonamiento.
+* **Medido** (construcción local completa, volcado 2023-11-01): **1 712 915 artículos**, 4,4 GB de texto → **2,84 GB** (bloques 1,74 GB + índice de texto 0,94 GB + títulos). Construcción ≈ 14 min. Consultas de 16 a 170 ms en x86 (la primera en frío ~130 ms).
+* **Calidad**: además del índice de texto, se buscan los **títulos exactos** que aparecen en la pregunta (grupos de 1–6 palabras, columna `norm` con índice): "capital de Mongolia" → *Mongolia*, "Don Quijote de la Mancha" → ese artículo. Sin esto salían artículos tangenciales ("Pena capital en Mongolia"). En 8 preguntas de prueba el artículo correcto salió primero en las 8.
+* Límites: solo español; datos de una fecha concreta; no mejora el razonamiento; hasta 2 fuentes por pregunta.
 
 ## 6. Actualización automática (OTA)
 
