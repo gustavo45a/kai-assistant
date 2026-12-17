@@ -21,6 +21,7 @@ import 'live_mode_screen.dart';
 import 'image_studio_screen.dart';
 import '../../services/storage_service.dart';
 import '../../services/widget_service.dart';
+import '../../services/wiki/wikipack_service.dart';
 import '../../models/app_theme.dart';
 import '../../models/local_model.dart';
 import '../../models/chat_thread.dart';
@@ -68,8 +69,8 @@ class VantablackHome extends StatefulWidget {
 }
 
 class _VantablackHomeState extends State<VantablackHome> {
-  final String _versionHub = "3.8.1";
-  final int _currentBuildNumber = 52;
+  final String _versionHub = "3.9.0";
+  final int _currentBuildNumber = 53;
   // APK publicado por CI en la última release de GitHub; version.json puede indicar otra URL en "url".
   String _urlApkRemoto = "https://github.com/gustavo45a/kai-assistant/releases/latest/download/vantablack_hub.apk";
   final GlobalKey _repaintBoundaryKey = GlobalKey();
@@ -94,7 +95,7 @@ class _VantablackHomeState extends State<VantablackHome> {
   String? _customBgImagePath;
 
   bool _isGenerating = false;
-  final Orchestrator _orchestrator = Orchestrator();
+  final Orchestrator _orchestrator = Orchestrator(wikiLookup: WikiPackService.instance.lookup);
   AgentRole? _forcedRole; // null = Kai elige el especialista
   final ValueNotifier<_RunStatus> _runStatus = ValueNotifier(const _RunStatus());
   String? _modelsDir;
@@ -145,6 +146,7 @@ class _VantablackHomeState extends State<VantablackHome> {
         final diagnostic = await HardwareScanner.scan();
 
         await _verificarModelosDescargados();
+        unawaited(WikiPackService.instance.refresh());
         await _cargarDatosDesdeDisco();
 
         // Inicialización en background si el modelo local ya existe
@@ -652,6 +654,7 @@ class _VantablackHomeState extends State<VantablackHome> {
         webMode: settings.webSearch,
         verify: settings.verify,
         debate: settings.debate,
+        wikiEnabled: settings.wiki,
         forcedRole: _forcedRole,
         preferredGeneralId: threadActual.iaModel,
         totalRamGb: _totalRamGb,

@@ -1,7 +1,7 @@
 name: vantablack_hub
 description: "Vantablack Hub by KAI IA - Matriz de variantes cognitivas locales."
 publish_to: 'none'
-version: 3.8.1+52
+version: 3.9.0+53
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -28,6 +28,9 @@ dependencies:
   archive: ^4.5.2
   url_launcher: ^6.3.3
   lucide_icons_flutter: ^4.0.5
+  sqlite3: ^2.9.0
+  sqlite3_flutter_libs: ^0.5.32
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:

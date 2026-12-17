@@ -56,12 +56,14 @@ class OrchestratorSettings extends ChangeNotifier {
   static const String keyEngine = 'orchestrator_engine';
   static const String keyVerify = 'orchestrator_verify';
   static const String keyDebate = 'orchestrator_debate';
+  static const String keyWiki = 'orchestrator_wiki';
 
   bool _enabled = true;
   WebSearchMode _webSearch = WebSearchMode.auto;
   EngineMode _engine = EngineMode.auto;
   bool _verify = false;
   bool _debate = false;
+  bool _wiki = true;
   bool _loaded = false;
 
   /// Elegir automáticamente el modelo especialista según el mensaje.
@@ -75,6 +77,9 @@ class OrchestratorSettings extends ChangeNotifier {
   /// Debate en código y razonamiento: un crítico ataca la respuesta antes de entregarla.
   bool get debate => _debate;
 
+  /// Usar la Wikipedia sin conexión (si hay paquete instalado) para responder preguntas de datos.
+  bool get wiki => _wiki;
+
   Future<void> init() async {
     if (_loaded) return;
     try {
@@ -82,6 +87,7 @@ class OrchestratorSettings extends ChangeNotifier {
       _enabled = prefs.getBool(keyEnabled) ?? true;
       _verify = prefs.getBool(keyVerify) ?? false;
       _debate = prefs.getBool(keyDebate) ?? false;
+      _wiki = prefs.getBool(keyWiki) ?? true;
       final engineName = prefs.getString(keyEngine);
       _engine = EngineMode.values.firstWhere((m) => m.name == engineName,
           orElse: () => EngineMode.auto);
@@ -114,6 +120,13 @@ class OrchestratorSettings extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(keyDebate, value);
+  }
+
+  Future<void> setWiki(bool value) async {
+    _wiki = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(keyWiki, value);
   }
 
   Future<void> setEngine(EngineMode mode) async {

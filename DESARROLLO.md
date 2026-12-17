@@ -15,6 +15,7 @@ Documento vivo con lo que se construyó, cómo funciona y cómo probarlo. Últim
 | 3.7.0 | Compatibilidad con tarjetas de memoria externas (SD / USB) para modelos de texto e imágenes |
 | 3.8.0 | Widget del zorrito animado para la pantalla de inicio y GIF de la mascota |
 | 3.8.1 | Botón para fijar el widget del zorrito desde la app (Android `requestPinAppWidget`) y diagnóstico de widgets |
+| 3.9.0 | Wikipedia sin conexión (paquete compacto de 2,8 GB, búsqueda por título e índice de texto, descarga reanudable) |
 
 La próxima versión (rama `claude/revisar-app-loqmst`) incluye **Z Imagen** y el **Modo Live rápido** (secciones 4 y 5).
 
@@ -91,6 +92,19 @@ Sin orquestador (pruebas o uso aislado) el Live conserva el camino anterior.
 * Los cuadros y los GIF se generan con `scripts/zorrito/generar_zorrito.py` (Pillow, dibujo vectorial a 4× y reducción): `python3 scripts/zorrito/generar_zorrito.py salida/`.
 
 **Fijar el widget desde la app** (3.8.1): menú ☰ → *Widget Zorrito*. Usa `AppWidgetManager.requestPinAppWidget` (canal `kai/widget`, `WidgetChannel.kt`) para que el lanzador muestre el cuadro "Agregar widget" sin pasar por la lista de widgets (en One UI la lista a veces no lo muestra). Antes consulta al sistema (`getInstalledProvidersForPackage`): si Android no registra el widget, o el lanzador no admite fijar, la app lo explica en vez de fallar en silencio.
+
+## 5e. Wikipedia sin conexión
+
+Idea: dar datos reales al modelo (RAG). No lo hace más listo razonando, pero sí mucho más exacto con los datos y las alucinaciones bajan.
+
+* **Paquete propio y compacto** (no el ZIM de Kiwix, 13 GB): `scripts/wikipack/build_wikipack.py` lee el texto limpio de `wikimedia/wikipedia` (Hugging Face, volcado 2023-11-01) y genera una base SQLite (formato 2): `a` (título/bloque), `blocks` (32 artículos comprimidos juntos con zlib: ~38 % del texto; comprimir por bloques ahorra ~20 % frente a artículo por artículo), `f` (índice FTS5 sin contenido: título + primeros 900 caracteres), `meta`. Se quitan secciones finales (Referencias, Enlaces externos…), esbozos de menos de 180 caracteres y se conservan como máximo 12 000 caracteres por artículo. Sin librerías nativas: la app descomprime con `dart:io` (zlib) y consulta con `sqlite3` + `sqlite3_flutter_libs` (FTS5).
+* **Búsqueda** (`lib/services/wiki/wiki_search.dart`): palabras clave sin acentos ni palabras vacías → FTS5 con `bm25` (título pesa 10×) en AND y, si faltan resultados, en OR → se descomprime solo el bloque del resultado → se eligen los 2 párrafos con más palabras clave. Se ejecuta en un isolate (2–12 ms en pruebas).
+* **Orquestador**: en preguntas de datos (`WikiSearch.looksFactual`) del rol general, los pasajes entran como fuentes numeradas (con cita) junto a las de internet. Ajuste "Usar en las respuestas" y descarga/borrado en el panel del orquestador (`wiki_pack_picker.dart`).
+* **Descarga** (`WikiPackService`): partes de < 1,9 GB desde la release `wikipack-es` (pre-release, para no ser la "última" que usa la actualización), verificación de tamaño y SHA-256 por parte, reanudable, a la ubicación elegida (tarjeta SD incluida).
+* **Construcción**: workflow `Build Wikipedia pack` (manual). Publica `wikipack_es.json` y `wikipack_es.db.001…`.
+* **Medido** (construcción local completa, volcado 2023-11-01): **1 712 915 artículos**, 4,4 GB de texto → **2,84 GB** (bloques 1,74 GB + índice de texto 0,94 GB + títulos). Construcción ≈ 14 min. Consultas de 16 a 170 ms en x86 (la primera en frío ~130 ms).
+* **Calidad**: además del índice de texto, se buscan los **títulos exactos** que aparecen en la pregunta (grupos de 1–6 palabras, columna `norm` con índice): "capital de Mongolia" → *Mongolia*, "Don Quijote de la Mancha" → ese artículo. Sin esto salían artículos tangenciales ("Pena capital en Mongolia"). En 8 preguntas de prueba el artículo correcto salió primero en las 8.
+* Límites: solo español; datos de una fecha concreta; no mejora el razonamiento; hasta 2 fuentes por pregunta.
 
 ## 6. Actualización automática (OTA)
 
