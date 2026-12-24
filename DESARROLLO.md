@@ -16,6 +16,7 @@ Documento vivo con lo que se construyó, cómo funciona y cómo probarlo. Últim
 | 3.8.0 | Widget del zorrito animado para la pantalla de inicio y GIF de la mascota |
 | 3.8.1 | Botón para fijar el widget del zorrito desde la app (Android `requestPinAppWidget`) y diagnóstico de widgets |
 | 3.9.0 | Wikipedia sin conexión (paquete compacto de 2,8 GB, búsqueda por título e índice de texto, descarga reanudable) |
+| 3.9.1 | Rendimiento del motor Z: caché de prefijo (primer token de 23 s a 1,6 s en preguntas siguientes), núcleos más rápidos, SDOT en arm64 y reparto dinámico de hilos (ver 5f) |
 
 La próxima versión (rama `claude/revisar-app-loqmst`) incluye **Z Imagen** y el **Modo Live rápido** (secciones 4 y 5).
 
