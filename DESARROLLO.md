@@ -106,6 +106,29 @@ Idea: dar datos reales al modelo (RAG). No lo hace más listo razonando, pero s�
 * **Calidad**: además del índice de texto, se buscan los **títulos exactos** que aparecen en la pregunta (grupos de 1–6 palabras, columna `norm` con índice): "capital de Mongolia" → *Mongolia*, "Don Quijote de la Mancha" → ese artículo. Sin esto salían artículos tangenciales ("Pena capital en Mongolia"). En 8 preguntas de prueba el artículo correcto salió primero en las 8.
 * Límites: solo español; datos de una fecha concreta; no mejora el razonamiento; hasta 2 fuentes por pregunta.
 
+## 5f. Rendimiento del motor Z (sin tocar memoria ni calidad)
+
+Medido con Llama 3.2 1B Q4_K_M (el formato de los modelos del catálogo), prompt de ~270 tokens, 4 hilos en x86:
+
+| | Antes | Ahora |
+|---|---|---|
+| Primer token, 1.ª llamada | 48–62 s | **23 s** (2,1×) |
+| Primer token, llamadas siguientes (mismo prefijo) | 48–62 s | **1,6 s** (~35×) |
+| Generación | 2,5–3,4 tok/s | 3,6–4,1 tok/s |
+| 1 hilo: procesar el prompt | 2,8 tok/s | 6,7 tok/s (2,4×) |
+| 1 hilo: generar | 0,9 tok/s | 1,5 tok/s (1,7×) |
+
+Qué se cambió (`zia_kernel/zia_engine.c`, repo privado):
+
+1. **Caché de prefijo**: el K/V del prompt anterior se conserva y solo se procesa lo que cambia (texto del sistema, historial, contexto). El resultado es idéntico a recalcularlo todo. Ahorra memoria: ninguna (el K/V ya estaba reservado); la lista de tokens ocupa `contexto × 4 B`.
+2. **Producto punto de los pesos K-quant**: acumulación vectorial (sin suma horizontal por cada 16 valores) y 4 vectores de activación a la vez.
+3. **arm64: instrucción SDOT** (producto punto int8 en una instrucción), elegida *en ejecución* (HWCAP) y solo si pasa una autoprueba contra el núcleo base; si la CPU no la tiene, se usa el núcleo base. `z_for_ia_kernel()` dice cuál se está usando.
+4. **Reparto dinámico entre hilos** (`schedule(dynamic, 8)`): en CPU con núcleos grandes y pequeños (casi todos los móviles) el reparto fijo hacía esperar a todos al más lento.
+
+Verificación: salida idéntica a la del motor anterior en 4 prompts (incluidos los de caché reutilizada); el código arm64 se probó con un emulador (qemu): con SDOT (`arm64-sdot`) y sin SDOT (`base`) responde igual que x86. **No hay medidas de velocidad en la tablet**: el emulador no mide rendimiento. La ganancia de SDOT es teórica (menos instrucciones por producto punto) hasta medirla en el dispositivo.
+
+Pendiente (ideas, aún sin hacer): fusionar el desempaquetado con el producto punto en generación, instrucción I8MM (`smmla`) para procesar el prompt, reordenar los pesos por bloques (como el reempaquetado de llama.cpp), ajustar hilos/afinidad a los núcleos grandes tras medir en la tablet.
+
 ## 6. Actualización automática (OTA)
 
 * La app lee `https://gustavo45a.github.io/kai-assistant/version.json`. **GitHub Pages publica la carpeta `docs/`**, no la raíz: hay que editar `docs/version.json` (y mantener `version.json` de la raíz igual).
