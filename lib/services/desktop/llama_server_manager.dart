@@ -17,8 +17,9 @@ class LlamaServerManager extends ChangeNotifier {
   static bool get supported =>
       !kIsWeb && (Platform.isWindows || Platform.isLinux);
 
+  // Se miran varias releases: la marcada como "última" puede ser de otra cosa (p. ej. v1.3.0) y no traer las builds.
   static const String releaseApi =
-      'https://api.github.com/repos/ggml-org/llama.cpp/releases/latest';
+      'https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=30';
 
   Process? _proc;
   int? _port;
@@ -65,21 +66,37 @@ class LlamaServerManager extends ChangeNotifier {
         n.contains('bin-ubuntu-vulkan-x64');
   }
 
+  /// Del listado de releases (la más nueva primero), el archivo Vulkan de la primera que lo trae.
+  @visibleForTesting
+  static Map<String, dynamic>? pickAsset(List<dynamic> releases,
+      {required bool windows}) {
+    for (final r in releases) {
+      if (r is! Map || r['draft'] == true) continue;
+      for (final a in (r['assets'] as List? ?? const [])) {
+        if (a is Map &&
+            isWantedAsset((a['name'] ?? '').toString(), windows: windows)) {
+          return Map<String, dynamic>.from(a);
+        }
+      }
+    }
+    return null;
+  }
+
   /// Descarga `llama-server` (build Vulkan) de la última release de llama.cpp y lo extrae.
   Future<File> downloadBinary(
       {void Function(double)? onProgress,
       CancelToken? cancel,
       Dio? dio}) async {
     final client = dio ?? Dio();
-    final rel = await client.get<Map<String, dynamic>>(releaseApi,
+    final rel = await client.get<List<dynamic>>(releaseApi,
         options: Options(
             receiveTimeout: const Duration(seconds: 20),
             headers: {'Accept': 'application/vnd.github+json'}));
-    final assets = (rel.data!['assets'] as List).cast<Map<String, dynamic>>();
-    final asset = assets.firstWhere(
-        (a) => isWantedAsset(a['name'] as String, windows: Platform.isWindows),
-        orElse: () => throw Exception(
-            'No encontré la build de llama-server para este sistema.'));
+    final asset = pickAsset(rel.data!, windows: Platform.isWindows);
+    if (asset == null) {
+      throw Exception(
+          'No encontré la build de llama-server para este sistema.');
+    }
     final support = await getApplicationSupportDirectory();
     final dir =
         Directory('${support.path}${Platform.pathSeparator}llama-server');
@@ -235,7 +252,9 @@ class LlamaServerManager extends ChangeNotifier {
           if (res.statusCode == 200) {
             // Solo se dice GPU si el servidor lo confirmó (línea de la GPU o de capas descargadas).
             if (!_status.startsWith('GPU') && !_status.startsWith('CPU')) {
-              _status = gpu ? 'CPU: el servidor no detectó una GPU compatible (Vulkan)' : 'CPU';
+              _status = gpu
+                  ? 'CPU: el servidor no detectó una GPU compatible (Vulkan)'
+                  : 'CPU';
             }
             notifyListeners();
             return;
@@ -269,7 +288,8 @@ class LlamaServerManager extends ChangeNotifier {
   String? parseLine(String l, {required bool gpu}) {
     final dev = RegExp(r'ggml_vulkan: \d+ = (.+?) \(').firstMatch(l);
     if (dev != null) return 'GPU: ${dev.group(1)!.trim()} (Vulkan)';
-    if (RegExp(r'no usable GPU found', caseSensitive: false).hasMatch(l)) return 'CPU: no se encontró una GPU compatible';
+    if (RegExp(r'no usable GPU found', caseSensitive: false).hasMatch(l))
+      return 'CPU: no se encontró una GPU compatible';
     final off = RegExp(r'offloaded (\d+)/(\d+) layers to GPU').firstMatch(l);
     if (off != null) {
       final n = int.parse(off.group(1)!), t = int.parse(off.group(2)!);

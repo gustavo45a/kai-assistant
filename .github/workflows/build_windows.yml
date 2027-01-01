@@ -63,9 +63,15 @@ jobs:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         try {
-          $rel = Invoke-RestMethod -Headers @{ Authorization = "Bearer $env:GH_TOKEN" } -Uri "https://api.github.com/repos/ggml-org/llama.cpp/releases/latest"
-          $asset = $rel.assets | Where-Object { $_.name -match 'bin-win-vulkan-x64\.zip$' -and $_.name -notmatch 'cudart' } | Select-Object -First 1
-          if (-not $asset) { throw "No hay build Vulkan en la release $($rel.tag_name)" }
+          # La release marcada como "última" puede ser de otra cosa (v1.3.0): se busca la más nueva que traiga la build.
+          $rels = Invoke-RestMethod -Headers @{ Authorization = "Bearer $env:GH_TOKEN" } -Uri "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=30"
+          $rel = $null; $asset = $null
+          foreach ($r in $rels) {
+            if ($r.draft) { continue }
+            $a = $r.assets | Where-Object { $_.name -match 'bin-win-vulkan-x64\.zip$' -and $_.name -notmatch 'cudart' } | Select-Object -First 1
+            if ($a) { $rel = $r; $asset = $a; break }
+          }
+          if (-not $asset) { throw "No hay build Vulkan en las últimas $($rels.Count) releases ($(($rels | Select-Object -First 5 | ForEach-Object { $_.tag_name }) -join ', '))" }
           Invoke-WebRequest -Uri $asset.browser_download_url -OutFile llama-vulkan.zip
           $dest = "build\windows\x64\runner\Release\llama-server"
           Expand-Archive -Path llama-vulkan.zip -DestinationPath $dest -Force
