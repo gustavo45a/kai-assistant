@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Construye el paquete compacto de Wikipedia para la búsqueda sin conexión de Kai.
+"""Construye el paquete compacto de Wikipedia para la búsqueda sin conexión de Vantablack Hub.
 
 Entrada: los .parquet del conjunto `wikimedia/wikipedia` de Hugging Face (texto ya limpio de marcas wiki).
 Salida: una base SQLite (`wikipack_es.db`, formato 2) con:

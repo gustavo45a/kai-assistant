@@ -25,8 +25,8 @@ class ZEngineService {
 
   ZEngineService();
 
-  static const MethodChannel _method = MethodChannel('kai/zengine');
-  static const EventChannel _tokens = EventChannel('kai/zengine_tokens');
+  static const MethodChannel _method = MethodChannel('hub/zengine');
+  static const EventChannel _tokens = EventChannel('hub/zengine_tokens');
 
   bool? _available;
   int? _kind;

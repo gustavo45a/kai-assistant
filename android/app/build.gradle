@@ -33,19 +33,19 @@ android {
         minSdkVersion 26
         targetSdkVersion 34
         
-        versionCode 54
-        versionName "3.9.1"
+        versionCode 55
+        versionName "3.10.0"
 
         multiDexEnabled true
     }
 
-    // APK ligero: con kai.abis=arm64-v8a,armeabi-v7a (gradle.properties) solo se empaquetan esas
+    // APK ligero: con hub.abis=arm64-v8a,armeabi-v7a (gradle.properties) solo se empaquetan esas
     // arquitecturas, también las librerías nativas de los plugins (llama, sherpa-onnx/onnxruntime).
     // La opción --target-platform de Flutter no basta: solo filtra el motor de Flutter. Además de
     // abiFilters se excluyen explícitamente las carpetas sobrantes, que es lo que garantiza el resultado.
-    def kaiAbis = project.findProperty("kai.abis") ?: System.getenv("KAI_ABIS")
-    if (kaiAbis) {
-        def keep = kaiAbis.split(",").collect { it.trim() }
+    def hubAbis = project.findProperty("hub.abis") ?: System.getenv("HUB_ABIS")
+    if (hubAbis) {
+        def keep = hubAbis.split(",").collect { it.trim() }
         defaultConfig {
             ndk {
                 keep.each { abi -> abiFilters abi }

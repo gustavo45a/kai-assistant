@@ -182,7 +182,7 @@ class NoModelInstalledException implements Exception {
   String toString() => 'NoModelInstalledException($role)';
 }
 
-/// Orquestador de Kai: decide la especialidad, elige y carga el modelo adecuado,
+/// Orquestador de Vantablack Hub: decide la especialidad, elige y carga el modelo adecuado,
 /// consulta internet si hace falta y genera la respuesta.
 ///
 /// No usa un modelo extra para decidir: el motor nativo mantiene un solo modelo en

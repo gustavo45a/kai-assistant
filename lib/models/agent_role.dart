@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:vantablack_hub/ui/kai_icons.dart';
+import 'package:vantablack_hub/ui/hub_icons.dart';
 
-/// Especialidad con la que Kai atiende un mensaje. Cada rol se asigna al
+/// Especialidad con la que Vantablack Hub atiende un mensaje. Cada rol se asigna al
 /// mejor modelo local instalado (ver `ModelCatalog.chains`).
 enum AgentRole { general, code, reasoning, quick }
 
@@ -22,13 +22,13 @@ extension AgentRoleInfo on AgentRole {
   IconData get icon {
     switch (this) {
       case AgentRole.general:
-        return KaiIcons.auto_awesome_rounded;
+        return HubIcons.auto_awesome_rounded;
       case AgentRole.code:
-        return KaiIcons.code_rounded;
+        return HubIcons.code_rounded;
       case AgentRole.reasoning:
-        return KaiIcons.psychology_alt_rounded;
+        return HubIcons.psychology_alt_rounded;
       case AgentRole.quick:
-        return KaiIcons.bolt_rounded;
+        return HubIcons.bolt_rounded;
     }
   }
 

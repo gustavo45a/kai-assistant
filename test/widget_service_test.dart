@@ -4,19 +4,26 @@ import 'package:vantablack_hub/services/widget_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('kai/widget');
+  const channel = MethodChannel('hub/widget');
 
   test('sin plataforma Android, info devuelve null', () async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
     expect(await WidgetService().info(), isNull);
     expect(await WidgetService().pin(), isFalse);
   });
 
   test('info y pin hablan con el canal', () async {
     final calls = <MethodCall>[];
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
       calls.add(call);
-      if (call.method == 'info') return {'providers': 2, 'pinSupported': true, 'manufacturer': 'samsung'};
+      if (call.method == 'info')
+        return {
+          'providers': 2,
+          'pinSupported': true,
+          'manufacturer': 'samsung'
+        };
       return true;
     });
     final s = WidgetService();

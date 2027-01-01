@@ -70,7 +70,8 @@ void main() {
     });
 
     test('"final" y "programa" en español corriente no disparan código', () {
-      expect(IntentRouter.route('Al final del día quiero descansar').role, isNot(AgentRole.code));
+      expect(IntentRouter.route('Al final del día quiero descansar').role,
+          isNot(AgentRole.code));
     });
   });
 
@@ -116,14 +117,24 @@ void main() {
 
   group('IntentRouter - consulta de búsqueda', () {
     test('quita la orden y los saludos, conserva mayúsculas y tildes', () {
-      expect(IntentRouter.buildSearchQuery('Busca en internet cuál es la capital de Mongolia'), 'cuál es la capital de Mongolia');
-      expect(IntentRouter.buildSearchQuery('Hola Kai, ¿puedes buscar en la web recetas de pozole?'), 'recetas de pozole');
-      expect(IntentRouter.buildSearchQuery('¿Cuáles son las últimas noticias de tecnología?'), 'Cuáles son las últimas noticias de tecnología');
+      expect(
+          IntentRouter.buildSearchQuery(
+              'Busca en internet cuál es la capital de Mongolia'),
+          'cuál es la capital de Mongolia');
+      expect(
+          IntentRouter.buildSearchQuery(
+              'Hola Vantablack Hub, ¿puedes buscar en la web recetas de pozole?'),
+          'recetas de pozole');
+      expect(
+          IntentRouter.buildSearchQuery(
+              '¿Cuáles son las últimas noticias de tecnología?'),
+          'Cuáles son las últimas noticias de tecnología');
     });
 
     test('no envía el mensaje completo si es muy largo', () {
       final long = 'noticias ${'de tecnología ' * 40}';
-      expect(IntentRouter.buildSearchQuery(long).length, lessThanOrEqualTo(150));
+      expect(
+          IntentRouter.buildSearchQuery(long).length, lessThanOrEqualTo(150));
     });
 
     test('si no queda texto usa el original', () {

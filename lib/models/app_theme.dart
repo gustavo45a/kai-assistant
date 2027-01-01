@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:vantablack_hub/ui/kai_icons.dart';
+import 'package:vantablack_hub/ui/hub_icons.dart';
 
 enum AppThemeStyle {
   vantablackGlass,
@@ -66,7 +66,7 @@ class AppThemeConfig {
           style: AppThemeStyle.vantablackGlass,
           name: "Vantablack Glass",
           description: "Cristal esmerilado oscuro con reflejos de neón",
-          icon: KaiIcons.blur_on_rounded,
+          icon: HubIcons.blur_on_rounded,
           primaryColor: Color(0xFF00B4D8),
           secondaryColor: Color(0xFF0077B6),
           backgroundColor: Color(0xFF020408),
@@ -78,7 +78,8 @@ class AppThemeConfig {
           borderRadius: 16.0,
           isGlass: true,
           shadows: [
-            BoxShadow(color: Color(0x1F00B4D8), blurRadius: 20, spreadRadius: 1),
+            BoxShadow(
+                color: Color(0x1F00B4D8), blurRadius: 20, spreadRadius: 1),
           ],
         );
       case AppThemeStyle.doodle:
@@ -86,7 +87,7 @@ class AppThemeConfig {
           style: AppThemeStyle.doodle,
           name: "Ilustrativo / Doodle",
           description: "Colores cálidos, bordes redondeados y estilo manual",
-          icon: KaiIcons.draw_rounded,
+          icon: HubIcons.draw_rounded,
           primaryColor: Color(0xFFE07A5F),
           secondaryColor: Color(0xFFF2CC8F),
           backgroundColor: Color(0xFF1E1B18),
@@ -97,7 +98,8 @@ class AppThemeConfig {
           borderColor: Color(0xFFE07A5F),
           borderRadius: 22.0,
           shadows: [
-            BoxShadow(color: Color(0x40E07A5F), offset: Offset(4, 4), blurRadius: 0),
+            BoxShadow(
+                color: Color(0x40E07A5F), offset: Offset(4, 4), blurRadius: 0),
           ],
         );
       case AppThemeStyle.neumorphism:
@@ -105,7 +107,7 @@ class AppThemeConfig {
           style: AppThemeStyle.neumorphism,
           name: "Neumorfismo",
           description: "Sombras suaves de relieve interno/externo",
-          icon: KaiIcons.wb_cloudy_rounded,
+          icon: HubIcons.wb_cloudy_rounded,
           primaryColor: Color(0xFF4CC9F0),
           secondaryColor: Color(0xFF7209B7),
           backgroundColor: Color(0xFF1E222B),
@@ -117,8 +119,12 @@ class AppThemeConfig {
           borderRadius: 18.0,
           isNeumorphic: true,
           shadows: [
-            BoxShadow(color: Color(0xFF282D37), offset: Offset(-5, -5), blurRadius: 10),
-            BoxShadow(color: Color(0xFF14171E), offset: Offset(5, 5), blurRadius: 10),
+            BoxShadow(
+                color: Color(0xFF282D37),
+                offset: Offset(-5, -5),
+                blurRadius: 10),
+            BoxShadow(
+                color: Color(0xFF14171E), offset: Offset(5, 5), blurRadius: 10),
           ],
         );
       case AppThemeStyle.skeuomorphism:
@@ -126,7 +132,7 @@ class AppThemeConfig {
           style: AppThemeStyle.skeuomorphism,
           name: "Skeuomorfismo",
           description: "Texturas físicas y botones 3D realistas",
-          icon: KaiIcons.view_in_ar_rounded,
+          icon: HubIcons.view_in_ar_rounded,
           primaryColor: Color(0xFFFFB703),
           secondaryColor: Color(0xFFFB8500),
           backgroundColor: Color(0xFF1A1918),
@@ -143,7 +149,8 @@ class AppThemeConfig {
             end: Alignment.bottomCenter,
           ),
           shadows: [
-            BoxShadow(color: Colors.black87, offset: Offset(0, 4), blurRadius: 8),
+            BoxShadow(
+                color: Colors.black87, offset: Offset(0, 4), blurRadius: 8),
           ],
         );
       case AppThemeStyle.auroraUi:
@@ -151,7 +158,7 @@ class AppThemeConfig {
           style: AppThemeStyle.auroraUi,
           name: "Aurora UI",
           description: "Gradientes borrosos tipo aurora boreal luminous",
-          icon: KaiIcons.auto_awesome_rounded,
+          icon: HubIcons.auto_awesome_rounded,
           primaryColor: Color(0xFF00F5D4),
           secondaryColor: Color(0xFF7B2CBF),
           backgroundColor: Color(0xFF0D0B1E),
@@ -168,7 +175,8 @@ class AppThemeConfig {
             end: Alignment.bottomRight,
           ),
           shadows: [
-            BoxShadow(color: Color(0x4D00F5D4), blurRadius: 24, spreadRadius: 2),
+            BoxShadow(
+                color: Color(0x4D00F5D4), blurRadius: 24, spreadRadius: 2),
           ],
         );
       case AppThemeStyle.retroY2K:
@@ -176,7 +184,7 @@ class AppThemeConfig {
           style: AppThemeStyle.retroY2K,
           name: "Retro / Y2K",
           description: "Estética del año 2000 y tonos pastel saturados",
-          icon: KaiIcons.computer_rounded,
+          icon: HubIcons.computer_rounded,
           primaryColor: Color(0xFFFF007F),
           secondaryColor: Color(0xFF00F0FF),
           backgroundColor: Color(0xFF161324),
@@ -188,7 +196,8 @@ class AppThemeConfig {
           borderRadius: 6.0,
           isRetro: true,
           shadows: [
-            BoxShadow(color: Color(0xFF00F0FF), offset: Offset(3, 3), blurRadius: 0),
+            BoxShadow(
+                color: Color(0xFF00F0FF), offset: Offset(3, 3), blurRadius: 0),
           ],
         );
     }

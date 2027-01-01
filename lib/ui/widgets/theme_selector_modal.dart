@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../models/app_theme.dart';
-import 'package:vantablack_hub/ui/kai_icons.dart';
+import 'package:vantablack_hub/ui/hub_icons.dart';
 
-void mostrarSelectorTemasModal(BuildContext context, AppThemeStyle currentStyle, Function(AppThemeStyle) onThemeChanged) {
-  final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
+void mostrarSelectorTemasModal(BuildContext context, AppThemeStyle currentStyle,
+    Function(AppThemeStyle) onThemeChanged) {
+  final isLandscape =
+      MediaQuery.of(context).orientation == Orientation.landscape;
 
   showModalBottomSheet(
     context: context,
@@ -16,7 +18,8 @@ void mostrarSelectorTemasModal(BuildContext context, AppThemeStyle currentStyle,
 
           return ConstrainedBox(
             constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(context).size.height * (isLandscape ? 0.90 : 0.80),
+              maxHeight: MediaQuery.of(context).size.height *
+                  (isLandscape ? 0.90 : 0.80),
             ),
             child: Container(
               margin: EdgeInsets.all(isLandscape ? 8 : 16),
@@ -24,7 +27,9 @@ void mostrarSelectorTemasModal(BuildContext context, AppThemeStyle currentStyle,
               decoration: BoxDecoration(
                 color: theme.surfaceColor,
                 borderRadius: BorderRadius.circular(theme.borderRadius),
-                border: Border.all(color: theme.primaryColor.withValues(alpha: 0.5), width: 1.5),
+                border: Border.all(
+                    color: theme.primaryColor.withValues(alpha: 0.5),
+                    width: 1.5),
                 boxShadow: theme.shadows,
               ),
               child: SingleChildScrollView(
@@ -35,7 +40,9 @@ void mostrarSelectorTemasModal(BuildContext context, AppThemeStyle currentStyle,
                   children: [
                     Row(
                       children: [
-                        Icon(KaiIcons.palette_rounded, color: theme.primaryColor, size: isLandscape ? 20 : 24),
+                        Icon(HubIcons.palette_rounded,
+                            color: theme.primaryColor,
+                            size: isLandscape ? 20 : 24),
                         const SizedBox(width: 10),
                         Text(
                           "MOTOR DE TEMAS VISUALES (6 ESTILOS)",
@@ -48,7 +55,9 @@ void mostrarSelectorTemasModal(BuildContext context, AppThemeStyle currentStyle,
                         ),
                         const Spacer(),
                         IconButton(
-                          icon: Icon(KaiIcons.close_rounded, color: theme.subtitleColor, size: isLandscape ? 18 : 24),
+                          icon: Icon(HubIcons.close_rounded,
+                              color: theme.subtitleColor,
+                              size: isLandscape ? 18 : 24),
                           onPressed: () => Navigator.pop(context),
                         ),
                       ],
@@ -76,14 +85,19 @@ void mostrarSelectorTemasModal(BuildContext context, AppThemeStyle currentStyle,
                               currentStyle = itemStyle;
                             });
                           },
-                          borderRadius: BorderRadius.circular(itemTheme.borderRadius),
+                          borderRadius:
+                              BorderRadius.circular(itemTheme.borderRadius),
                           child: Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
                               color: itemTheme.cardColor,
-                              borderRadius: BorderRadius.circular(itemTheme.borderRadius),
+                              borderRadius:
+                                  BorderRadius.circular(itemTheme.borderRadius),
                               border: Border.all(
-                                color: isSelected ? itemTheme.primaryColor : itemTheme.borderColor.withValues(alpha: 0.4),
+                                color: isSelected
+                                    ? itemTheme.primaryColor
+                                    : itemTheme.borderColor
+                                        .withValues(alpha: 0.4),
                                 width: isSelected ? 2.0 : 1.0,
                               ),
                             ),
@@ -93,7 +107,9 @@ void mostrarSelectorTemasModal(BuildContext context, AppThemeStyle currentStyle,
                               children: [
                                 Row(
                                   children: [
-                                    Icon(itemTheme.icon, color: itemTheme.primaryColor, size: 18),
+                                    Icon(itemTheme.icon,
+                                        color: itemTheme.primaryColor,
+                                        size: 18),
                                     const SizedBox(width: 6),
                                     Expanded(
                                       child: Text(
@@ -107,12 +123,16 @@ void mostrarSelectorTemasModal(BuildContext context, AppThemeStyle currentStyle,
                                       ),
                                     ),
                                     if (isSelected)
-                                      Icon(KaiIcons.check_circle_rounded, color: itemTheme.primaryColor, size: 16),
+                                      Icon(HubIcons.check_circle_rounded,
+                                          color: itemTheme.primaryColor,
+                                          size: 16),
                                   ],
                                 ),
                                 Text(
                                   itemTheme.description,
-                                  style: TextStyle(color: itemTheme.subtitleColor, fontSize: 9.5),
+                                  style: TextStyle(
+                                      color: itemTheme.subtitleColor,
+                                      fontSize: 9.5),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                 ),

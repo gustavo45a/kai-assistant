@@ -4,14 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vantablack_hub/models/app_theme.dart';
 import 'package:vantablack_hub/services/app_settings.dart';
-import 'package:vantablack_hub/ui/screens/kai_setup_screen.dart';
+import 'package:vantablack_hub/ui/screens/hub_setup_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
       const MethodChannel('flutter_tts'),
       (MethodCall methodCall) async {
         return 1;
@@ -19,14 +20,16 @@ void main() {
     );
   });
 
-  group('KaiSetupScreen Widget & Flow Tests', () {
-    testWidgets('Renders the hello screen and navigates through all 6 setup steps', (WidgetTester tester) async {
+  group('HubSetupScreen Widget & Flow Tests', () {
+    testWidgets(
+        'Renders the hello screen and navigates through all 6 setup steps',
+        (WidgetTester tester) async {
       String? completedUser;
       AppThemeStyle? completedTheme;
 
       await tester.pumpWidget(
         MaterialApp(
-          home: KaiSetupScreen(
+          home: HubSetupScreen(
             initialTheme: AppThemeStyle.vantablackGlass,
             onComplete: (user, theme) {
               completedUser = user;
@@ -45,7 +48,7 @@ void main() {
       }
 
       // PASO 1: Hola
-      expect(find.text("Bienvenido a Kai"), findsOneWidget);
+      expect(find.text("Bienvenido a Vantablack Hub"), findsOneWidget);
       await next("Comenzar");
 
       // PASO 2: Nombre (Continuar deshabilitado hasta escribir uno)
@@ -70,14 +73,14 @@ void main() {
       await next("Continuar");
 
       // PASO 5: Voz (se elige la del sistema para no descargar nada en el test)
-      expect(find.text("Elige la voz de Kai"), findsOneWidget);
+      expect(find.text("Elige la voz de Vantablack Hub"), findsOneWidget);
       await tester.tap(find.text("Voz del sistema"));
       await tester.pump(const Duration(milliseconds: 100));
       await next("Continuar");
 
       // PASO 6: Listo
       expect(find.text("Todo listo, Alex"), findsOneWidget);
-      await tester.tap(find.text("Empezar a usar Kai"));
+      await tester.tap(find.text("Empezar a usar Vantablack Hub"));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 

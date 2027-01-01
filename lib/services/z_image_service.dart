@@ -31,8 +31,8 @@ class ZImageService {
   static final ZImageService instance = ZImageService();
   ZImageService();
 
-  static const MethodChannel _method = MethodChannel('kai/zimage');
-  static const EventChannel _progress = EventChannel('kai/zimage_progress');
+  static const MethodChannel _method = MethodChannel('hub/zimage');
+  static const EventChannel _progress = EventChannel('hub/zimage_progress');
 
   /// Archivos que necesita el motor (fp16). Suman ~2,6 GB.
   static const List<ZImageFile> files = [
@@ -66,12 +66,18 @@ class ZImageService {
   /// Carpeta del modelo: donde ya esté instalado (interno o tarjeta SD) o, si no, la ubicación elegida.
   Future<Directory> modelDir() async {
     const rel = 'zimage/sd-turbo';
-    final existing = await StorageService.instance.find('$rel/unet/diffusion_pytorch_model.fp16.safetensors', minBytes: 1000000);
+    final existing = await StorageService.instance.find(
+        '$rel/unet/diffusion_pytorch_model.fp16.safetensors',
+        minBytes: 1000000);
     final String path;
     if (existing != null) {
-      path = existing.substring(0, existing.length - '/unet/diffusion_pytorch_model.fp16.safetensors'.length);
+      path = existing.substring(
+          0,
+          existing.length -
+              '/unet/diffusion_pytorch_model.fp16.safetensors'.length);
     } else {
-      path = (await StorageService.instance.pathForNew('$rel/.dir')).replaceFirst('/.dir', '');
+      path = (await StorageService.instance.pathForNew('$rel/.dir'))
+          .replaceFirst('/.dir', '');
     }
     final d = Directory(path);
     if (!await d.exists()) await d.create(recursive: true);

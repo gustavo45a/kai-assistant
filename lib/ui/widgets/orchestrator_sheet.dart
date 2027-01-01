@@ -7,8 +7,10 @@ import '../../services/orchestrator/model_catalog.dart';
 import '../../services/orchestrator/orchestrator_settings.dart';
 import 'chat/chat_style.dart';
 import 'storage_picker.dart';
+import 'desktop_engine_picker.dart';
+import '../../services/desktop/llama_server_manager.dart';
 import 'wiki_pack_picker.dart';
-import 'package:vantablack_hub/ui/kai_icons.dart';
+import 'package:vantablack_hub/ui/hub_icons.dart';
 
 /// Selector de especialidad para un mensaje: Auto o una especialidad fija.
 Future<void> showRolePicker(BuildContext context, AppThemeData theme,
@@ -32,7 +34,7 @@ Future<void> showRolePicker(BuildContext context, AppThemeData theme,
           subtitle: Text(subtitle,
               style: TextStyle(color: colors.muted, fontSize: 12.5)),
           trailing: selected
-              ? Icon(KaiIcons.check_rounded, color: colors.accent)
+              ? Icon(HubIcons.check_rounded, color: colors.accent)
               : null,
           onTap: () {
             Navigator.pop(sheetContext);
@@ -67,9 +69,10 @@ Future<void> showRolePicker(BuildContext context, AppThemeData theme,
                 ),
               ),
               option(
-                icon: KaiIcons.auto_awesome_rounded,
+                icon: HubIcons.auto_awesome_rounded,
                 title: 'Automático',
-                subtitle: 'Kai elige el mejor especialista para cada mensaje.',
+                subtitle:
+                    'Vantablack Hub elige el mejor especialista para cada mensaje.',
                 selected: current == null,
                 onTap: () => onSelected(null),
               ),
@@ -128,7 +131,7 @@ class OrchestratorSheet extends StatelessWidget {
       m.roles.contains(role) ||
       (role == AgentRole.quick && m.roles.contains(AgentRole.general));
 
-  /// Mejor modelo del rol que cabe en el equipo (el que Kai usaría si estuviera instalado).
+  /// Mejor modelo del rol que cabe en el equipo (el que Vantablack Hub usaría si estuviera instalado).
   LocalModel? _idealFor(AgentRole role) {
     for (final id in ModelCatalog.chains[role]!) {
       final m = ModelCatalog.byId(models, id);
@@ -138,7 +141,7 @@ class OrchestratorSheet extends StatelessWidget {
     return null;
   }
 
-  /// Modelo instalado que Kai usará hoy para el rol (puede ser uno más ligero que el ideal).
+  /// Modelo instalado que Vantablack Hub usará hoy para el rol (puede ser uno más ligero que el ideal).
   LocalModel? _activeFor(AgentRole role) {
     for (final id in ModelCatalog.chains[role]!) {
       final m = ModelCatalog.byId(models, id);
@@ -181,7 +184,7 @@ class OrchestratorSheet extends StatelessWidget {
                         fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
                 Text(
-                  'Kai reparte cada mensaje entre modelos especialistas y puede consultar internet.',
+                  'Vantablack Hub reparte cada mensaje entre modelos especialistas y puede consultar internet.',
                   style: TextStyle(
                       color: colors.muted, fontSize: 13, height: 1.35),
                 ),
@@ -255,6 +258,10 @@ class OrchestratorSheet extends StatelessWidget {
                   },
                 ),
                 const SizedBox(height: 8),
+                if (LlamaServerManager.supported) ...[
+                  DesktopEnginePicker(colors: colors, settings: settings),
+                  const SizedBox(height: 12),
+                ],
                 StoragePicker(colors: colors),
                 const SizedBox(height: 12),
                 WikiPackPicker(colors: colors, settings: settings),
@@ -314,7 +321,7 @@ class OrchestratorSheet extends StatelessWidget {
                       onDownload: onDownload),
                 const SizedBox(height: 6),
                 Text(
-                  'Kai mantiene un solo modelo en memoria para cuidar tu RAM; cambiar de especialista tarda unos segundos.',
+                  'Vantablack Hub mantiene un solo modelo en memoria para cuidar tu RAM; cambiar de especialista tarda unos segundos.',
                   style: TextStyle(
                       color: colors.muted, fontSize: 12, height: 1.35),
                 ),
@@ -352,9 +359,9 @@ class _RoleTile extends StatelessWidget {
     } else if (active != null && active!.id == best.id) {
       subtitle = '${best.name} · instalado';
       trailing =
-          Icon(KaiIcons.check_circle_rounded, color: colors.accent, size: 22);
+          Icon(HubIcons.check_circle_rounded, color: colors.accent, size: 22);
     } else if (active != null) {
-      // Hay uno más ligero instalado: Kai ya lo usa y se ofrece el mejor como mejora.
+      // Hay uno más ligero instalado: Vantablack Hub ya lo usa y se ofrece el mejor como mejora.
       subtitle = 'Usa ${active!.name} · mejor: ${best.name} (${best.size})';
       trailing = TextButton(
         onPressed: () => onDownload(best),

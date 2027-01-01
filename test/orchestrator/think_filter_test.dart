@@ -2,7 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vantablack_hub/services/orchestrator/think_filter.dart';
 
 void main() {
-  test('DeepSeek: empieza dentro del razonamiento y muestra solo la respuesta', () {
+  test('DeepSeek: empieza dentro del razonamiento y muestra solo la respuesta',
+      () {
     final f = ThinkFilter(startsInside: true);
     f.add('Primero sumo 2 + 2.');
     expect(f.visible, isEmpty);
@@ -13,7 +14,8 @@ void main() {
     expect(f.thinking, 'Primero sumo 2 + 2. Da 4.');
   });
 
-  test('la etiqueta de cierre partida entre fragmentos no se filtra al usuario', () {
+  test('la etiqueta de cierre partida entre fragmentos no se filtra al usuario',
+      () {
     final f = ThinkFilter(startsInside: true);
     for (final part in ['pienso', '</thi', 'nk>', 'Hola ', 'mundo']) {
       f.add(part);
@@ -38,7 +40,9 @@ void main() {
     expect(f.finish(), 'si a < b entonces');
   });
 
-  test('si nunca cierra el razonamiento no hay respuesta visible pero se conserva lo pensado', () {
+  test(
+      'si nunca cierra el razonamiento no hay respuesta visible pero se conserva lo pensado',
+      () {
     final f = ThinkFilter(startsInside: true);
     f.add('sigo pensando…');
     f.finish();

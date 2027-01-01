@@ -10,7 +10,8 @@ import 'web_search_service.dart';
 /// En el celular el modelo llegó a copiar el bloque entero (títulos y resúmenes de varias
 /// fuentes). Si no queda nada más que ese eco, se responde con el resumen de la primera fuente.
 class SourceEchoFilter {
-  static String _norm(String s) => s.replaceAll(RegExp(r'\s+'), ' ').trim().toLowerCase();
+  static String _norm(String s) =>
+      s.replaceAll(RegExp(r'\s+'), ' ').trim().toLowerCase();
 
   /// La línea es exactamente como `WebSearchService.buildContext` escribe una fuente.
   static bool _isSourceLine(String line, Set<String> domains) {
@@ -19,7 +20,8 @@ class SourceEchoFilter {
     return domains.contains(m.group(1)!.trim().toLowerCase());
   }
 
-  static String _snippetKey(WebSource s) => _norm(s.snippet).replaceAll('…', '').trim();
+  static String _snippetKey(WebSource s) =>
+      _norm(s.snippet).replaceAll('…', '').trim();
 
   /// La línea es (el inicio de) el resumen de alguna fuente.
   static bool _isSnippetLine(String line, List<String> snippets) {
@@ -27,16 +29,22 @@ class SourceEchoFilter {
     if (n.isEmpty) return false;
     if (n == '(sin descripción)') return true;
     if (n.length < 12) return false;
-    return snippets.any((s) => s.length >= 12 && (s.startsWith(n) || n.startsWith(s)));
+    return snippets
+        .any((s) => s.length >= 12 && (s.startsWith(n) || n.startsWith(s)));
   }
 
   /// [isFinal] en false se usa mientras llega el texto: si lo último es un fragmento de línea que
   /// podría ser parte del eco, no se muestra todavía (para que no parpadee).
-  static String clean(String text, List<WebSource> sources, {bool isFinal = true}) {
+  static String clean(String text, List<WebSource> sources,
+      {bool isFinal = true}) {
     if (sources.isEmpty || text.isEmpty) return text;
-    final domains = sources.map((s) => s.domain.toLowerCase()).where((d) => d.isNotEmpty).toSet();
+    final domains = sources
+        .map((s) => s.domain.toLowerCase())
+        .where((d) => d.isNotEmpty)
+        .toSet();
     if (domains.isEmpty) return text;
-    final snippets = sources.map(_snippetKey).where((s) => s.isNotEmpty).toList();
+    final snippets =
+        sources.map(_snippetKey).where((s) => s.isNotEmpty).toList();
 
     final lines = text.split('\n');
     var start = 0;
@@ -52,7 +60,9 @@ class SourceEchoFilter {
       if (!isFinal && isLast) {
         // La línea todavía está llegando: se espera a ver si es parte del eco.
         final n = _norm(line);
-        final couldBeSnippet = removed && n.isNotEmpty && snippets.any((s) => s.startsWith(n) || n.startsWith(s));
+        final couldBeSnippet = removed &&
+            n.isNotEmpty &&
+            snippets.any((s) => s.startsWith(n) || n.startsWith(s));
         if (startsLikeSource || couldBeSnippet) {
           // Todo lo anterior ya era eco, así que por ahora no hay nada que mostrar.
           return '';
@@ -60,7 +70,8 @@ class SourceEchoFilter {
       }
       // Es eco si tiene el formato de una fuente y empieza con [n], o es la primera línea
       // (sin corchetes) y la respuesta continúa después; o es el resumen que sigue a una fuente repetida.
-      final isHeader = _isSourceLine(line, domains) && (startsLikeSource || (start == 0 && lines.length > 1));
+      final isHeader = _isSourceLine(line, domains) &&
+          (startsLikeSource || (start == 0 && lines.length > 1));
       final isSnippet = removed && _isSnippetLine(line, snippets);
       if (isHeader || isSnippet) {
         removed = true;
@@ -73,9 +84,11 @@ class SourceEchoFilter {
     if (cleaned.isEmpty && isFinal) {
       // Todo era eco: se resume la primera fuente que tenga contenido en vez de mostrar el bloque crudo.
       if (removed) {
-        final first = sources.firstWhere((s) => s.snippet.trim().isNotEmpty, orElse: () => sources.first);
+        final first = sources.firstWhere((s) => s.snippet.trim().isNotEmpty,
+            orElse: () => sources.first);
         final snippet = first.snippet.trim();
-        if (snippet.isNotEmpty) return 'Según ${first.domain} [${sources.indexOf(first) + 1}]: $snippet';
+        if (snippet.isNotEmpty)
+          return 'Según ${first.domain} [${sources.indexOf(first) + 1}]: $snippet';
       }
       return text;
     }

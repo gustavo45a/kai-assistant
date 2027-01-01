@@ -7,7 +7,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('AppleGlassIconButton Widget Tests', () {
-    testWidgets('Renders with icon and responds to tap gesture', (WidgetTester tester) async {
+    testWidgets('Renders with icon and responds to tap gesture',
+        (WidgetTester tester) async {
       bool tapped = false;
 
       await tester.pumpWidget(
@@ -34,7 +35,8 @@ void main() {
       expect(tapped, isTrue);
     });
 
-    testWidgets('Active and pulsing states apply glow effect without error', (WidgetTester tester) async {
+    testWidgets('Active and pulsing states apply glow effect without error',
+        (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -58,7 +60,8 @@ void main() {
   });
 
   group('AppleGlassCapsuleButton Widget Tests', () {
-    testWidgets('Renders label and icon, triggers onTap', (WidgetTester tester) async {
+    testWidgets('Renders label and icon, triggers onTap',
+        (WidgetTester tester) async {
       bool tapped = false;
 
       await tester.pumpWidget(
@@ -86,7 +89,8 @@ void main() {
   });
 
   group('AppleGlassSegmentedControl Widget Tests', () {
-    testWidgets('Switches value when option is tapped', (WidgetTester tester) async {
+    testWidgets('Switches value when option is tapped',
+        (WidgetTester tester) async {
       String selected = "normal";
 
       await tester.pumpWidget(
@@ -121,7 +125,8 @@ void main() {
   });
 
   group('AppleGlassPill Widget Tests', () {
-    testWidgets('Renders custom child and triggers tap', (WidgetTester tester) async {
+    testWidgets('Renders custom child and triggers tap',
+        (WidgetTester tester) async {
       bool tapped = false;
 
       await tester.pumpWidget(

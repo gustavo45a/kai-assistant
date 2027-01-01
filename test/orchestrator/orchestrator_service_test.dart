@@ -17,7 +17,8 @@ class FakeBackend implements OrchestratorBackend {
   List<List<String>>? replies;
   Object? failWith;
 
-  FakeBackend({this.loaded, this.reply = const ['Hola, ', 'soy Kai.']});
+  FakeBackend(
+      {this.loaded, this.reply = const ['Hola, ', 'soy Vantablack Hub.']});
 
   @override
   String? get loadedModelId => loaded;
@@ -327,7 +328,7 @@ void main() {
         contains('Cargando Qwen 2.5 Coder 1.5B…'));
 
     final done = events.whereType<DoneEvent>().single;
-    expect(done.text, 'Hola, soy Kai.');
+    expect(done.text, 'Hola, soy Vantablack Hub.');
     expect(done.role, AgentRole.code);
     expect(done.missingSpecialist, isNull);
   });
@@ -460,7 +461,7 @@ void main() {
     final events = await collect(
         o, request('¿Cuáles son las últimas noticias de tecnología?'));
     final done = events.whereType<DoneEvent>().single;
-    expect(done.text, 'Hola, soy Kai.');
+    expect(done.text, 'Hola, soy Vantablack Hub.');
     expect(done.searchError, isNotEmpty);
     expect(done.sources, isEmpty);
     expect(backend.lastWebContext, isNull);

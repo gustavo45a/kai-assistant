@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'chat_style.dart';
-import 'package:vantablack_hub/ui/kai_icons.dart';
+import 'package:vantablack_hub/ui/hub_icons.dart';
 
 class ChatSuggestion {
   final IconData icon;
@@ -26,13 +26,13 @@ class EmptyChatView extends StatelessWidget {
   });
 
   static const List<ChatSuggestion> suggestions = [
-    ChatSuggestion(KaiIcons.code_rounded, 'Escribe código',
+    ChatSuggestion(HubIcons.code_rounded, 'Escribe código',
         'Crea un script en Flutter que lea un archivo JSON'),
-    ChatSuggestion(KaiIcons.lightbulb_outline_rounded, 'Explícame algo',
+    ChatSuggestion(HubIcons.lightbulb_outline_rounded, 'Explícame algo',
         'Explícame la arquitectura MVVM con un ejemplo sencillo'),
-    ChatSuggestion(KaiIcons.language_rounded, 'Busca en internet',
+    ChatSuggestion(HubIcons.language_rounded, 'Busca en internet',
         'Busca en internet las últimas noticias de tecnología'),
-    ChatSuggestion(KaiIcons.school_outlined, 'Estudia conmigo',
+    ChatSuggestion(HubIcons.school_outlined, 'Estudia conmigo',
         'Hazme un resumen para estudiar las leyes de Newton'),
   ];
 
@@ -87,8 +87,13 @@ class EmptyChatView extends StatelessWidget {
                             strokeWidth: 1.6, color: colors.accent),
                       ),
                       const SizedBox(width: 8),
-                      Text('Preparando a Kai…',
-                          style: TextStyle(color: colors.muted, fontSize: 13)),
+                      Flexible(
+                        child: Text('Preparando Vantablack Hub…',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style:
+                                TextStyle(color: colors.muted, fontSize: 13)),
+                      ),
                     ],
                   ),
                 ],

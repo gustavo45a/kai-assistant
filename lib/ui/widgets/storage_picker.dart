@@ -36,7 +36,9 @@ class _StoragePickerState extends State<StoragePicker> {
     final c = widget.colors;
     final locs = _s.locations;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Almacenamiento de modelos', style: TextStyle(color: c.text, fontSize: 15, fontWeight: FontWeight.w500)),
+      Text('Almacenamiento de modelos',
+          style: TextStyle(
+              color: c.text, fontSize: 15, fontWeight: FontWeight.w500)),
       const SizedBox(height: 4),
       Text(
         _s.hasRemovable
@@ -53,7 +55,8 @@ class _StoragePickerState extends State<StoragePicker> {
           activeColor: c.accent,
           onChanged: (v) => _s.select(l.id),
           title: Text(l.label, style: TextStyle(color: c.text, fontSize: 14)),
-          subtitle: Text(l.path, style: TextStyle(color: c.muted, fontSize: 10.5)),
+          subtitle:
+              Text(l.path, style: TextStyle(color: c.muted, fontSize: 10.5)),
         ),
       TextButton.icon(
         onPressed: () => _s.init(force: true),

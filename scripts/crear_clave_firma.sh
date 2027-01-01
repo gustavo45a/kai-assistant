@@ -38,7 +38,7 @@ fi
 keytool -genkeypair -storetype PKCS12 -keystore "$KEYSTORE" -alias "$ALIAS" \
   -keyalg RSA -keysize 4096 -validity 10000 \
   -storepass "$PASS" -keypass "$PASS" \
-  -dname "CN=Vantablack Hub, O=Kai Assistant" 2>/dev/null
+  -dname "CN=Vantablack Hub, O=Zynoox" 2>/dev/null
 
 # El archivo en base64, en una sola línea, que es lo que espera GitHub Actions.
 base64 < "$KEYSTORE" | tr -d '\n' > "$DIR/ANDROID_KEYSTORE_BASE64.txt"

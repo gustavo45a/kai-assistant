@@ -55,6 +55,57 @@ jobs:
         $env:CFLAGS="-D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS"
         flutter build windows --release
 
+    # Motor de PC: llama-server (build Vulkan, usa la VRAM de la tarjeta gráfica) va dentro del zip, así la app
+    # no tiene que descargarlo la primera vez. Si la descarga falla, la app lo descarga sola al usarla.
+    - name: Bundle llama-server (Vulkan)
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        try {
+          # La release marcada como "última" puede ser de otra cosa (v1.3.0): se busca la más nueva que traiga la build.
+          $rels = Invoke-RestMethod -Headers @{ Authorization = "Bearer $env:GH_TOKEN" } -Uri "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=30"
+          $rel = $null; $asset = $null
+          foreach ($r in $rels) {
+            if ($r.draft) { continue }
+            $a = $r.assets | Where-Object { $_.name -match 'bin-win-vulkan-x64\.zip$' -and $_.name -notmatch 'cudart' } | Select-Object -First 1
+            if ($a) { $rel = $r; $asset = $a; break }
+          }
+          if (-not $asset) { throw "No hay build Vulkan en las últimas $($rels.Count) releases ($(($rels | Select-Object -First 5 | ForEach-Object { $_.tag_name }) -join ', '))" }
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile llama-vulkan.zip
+          $dest = "build\windows\x64\runner\Release\llama-server"
+          Expand-Archive -Path llama-vulkan.zip -DestinationPath $dest -Force
+          if (-not (Test-Path "$dest\llama-server.exe")) { throw "El zip no trae llama-server.exe" }
+          Write-Host "llama-server $($rel.tag_name) incluido ($($asset.name))"
+        } catch {
+          Write-Host "::warning::No se incluyó llama-server ($_). La app lo descargará al primer uso."
+        }
+
+    # Firma de código (opcional): con un certificado en los secretos, todo el .exe y .dll propio se firma.
+    # Sin certificado Windows muestra "editor desconocido". Ver DESARROLLO.md (sección Firma de Windows).
+    - name: Sign Windows binaries
+      shell: pwsh
+      env:
+        WINDOWS_PFX_BASE64: ${{ secrets.WINDOWS_PFX_BASE64 }}
+        WINDOWS_PFX_PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
+      run: |
+        if (-not $env:WINDOWS_PFX_BASE64) {
+          Write-Host "::warning::Sin el secreto WINDOWS_PFX_BASE64 el ejecutable no se firma (Windows mostrará 'editor desconocido')."
+          exit 0
+        }
+        [IO.File]::WriteAllBytes("firma.pfx", [Convert]::FromBase64String($env:WINDOWS_PFX_BASE64))
+        $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+        if (-not $signtool) { throw "No se encontró signtool.exe" }
+        $root = "build\windows\x64\runner\Release"
+        # Solo lo propio: el .exe de la app y las .dll de la carpeta principal (no llama-server, que es de terceros).
+        $files = Get-ChildItem $root -File | Where-Object { $_.Extension -in '.exe', '.dll' }
+        foreach ($f in $files) {
+          & $signtool.FullName sign /d "Vantablack Hub" /f firma.pfx /p $env:WINDOWS_PFX_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $f.FullName
+          if ($LASTEXITCODE -ne 0) { throw "Falló la firma de $($f.Name)" }
+        }
+        Remove-Item firma.pfx
+        Write-Host "Firmados $($files.Count) archivos."
+
     - name: Compress Build Bundle
       run: |
         Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath vantablack_hub_windows.zip -Force

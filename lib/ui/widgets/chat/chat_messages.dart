@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 import '../../../models/agent_role.dart';
 import '../../../services/orchestrator/web_search_service.dart';
 import 'chat_style.dart';
-import 'kai_markdown.dart';
-import 'package:vantablack_hub/ui/kai_icons.dart';
+import 'hub_markdown.dart';
+import 'package:vantablack_hub/ui/hub_icons.dart';
 
 /// Mensaje del usuario: burbuja discreta alineada a la derecha.
 class UserMessageBubble extends StatelessWidget {
@@ -12,7 +12,11 @@ class UserMessageBubble extends StatelessWidget {
   final ChatColors colors;
   final double maxWidth;
 
-  const UserMessageBubble({super.key, required this.text, required this.colors, required this.maxWidth});
+  const UserMessageBubble(
+      {super.key,
+      required this.text,
+      required this.colors,
+      required this.maxWidth});
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +26,9 @@ class UserMessageBubble extends StatelessWidget {
         onLongPress: () {
           Clipboard.setData(ClipboardData(text: text));
           ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-            const SnackBar(content: Text('Mensaje copiado'), duration: Duration(seconds: 1)),
+            const SnackBar(
+                content: Text('Mensaje copiado'),
+                duration: Duration(seconds: 1)),
           );
         },
         child: Container(
@@ -30,14 +36,15 @@ class UserMessageBubble extends StatelessWidget {
           margin: const EdgeInsets.only(top: 18, bottom: 6, left: 40),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
           decoration: colors.raised(radius: 22, base: colors.userBubble),
-          child: Text(text, style: TextStyle(color: colors.text, fontSize: 15, height: 1.45)),
+          child: Text(text,
+              style: TextStyle(color: colors.text, fontSize: 15, height: 1.45)),
         ),
       ),
     );
   }
 }
 
-/// Respuesta de Kai sin burbuja, a todo el ancho, con pasos, fuentes y acciones.
+/// Respuesta de Vantablack Hub sin burbuja, a todo el ancho, con pasos, fuentes y acciones.
 class AssistantMessageView extends StatelessWidget {
   final String text;
   final ChatColors colors;
@@ -91,12 +98,14 @@ class AssistantMessageView extends StatelessWidget {
         children: [
           Row(
             children: [
-              KaiMark(colors: colors, size: 20),
+              HubMark(colors: colors, size: 20),
               if (showRole) ...[
                 const SizedBox(width: 10),
                 RoleChip(role: role!, colors: colors),
               ],
-              if (modelName != null && modelName!.isNotEmpty && (showRole || sources.isNotEmpty)) ...[
+              if (modelName != null &&
+                  modelName!.isNotEmpty &&
+                  (showRole || sources.isNotEmpty)) ...[
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
@@ -126,11 +135,12 @@ class AssistantMessageView extends StatelessWidget {
               ],
             ),
           ] else
-            KaiMarkdown(text: text, colors: colors),
+            HubMarkdown(text: text, colors: colors),
           if (isStreaming && !waiting && isThinking)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text('Razonando…', style: TextStyle(color: colors.muted, fontSize: 12.5)),
+              child: Text('Razonando…',
+                  style: TextStyle(color: colors.muted, fontSize: 12.5)),
             ),
           if (sources.isNotEmpty) ...[
             const SizedBox(height: 12),
@@ -141,12 +151,13 @@ class AssistantMessageView extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(KaiIcons.wifi_off_rounded, size: 15, color: colors.muted),
+                Icon(HubIcons.wifi_off_rounded, size: 15, color: colors.muted),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     'No pude buscar en internet. $webError Respondí con lo que sé.',
-                    style: TextStyle(color: colors.muted, fontSize: 12.5, height: 1.35),
+                    style: TextStyle(
+                        color: colors.muted, fontSize: 12.5, height: 1.35),
                   ),
                 ),
               ],
@@ -157,24 +168,31 @@ class AssistantMessageView extends StatelessWidget {
             Row(
               children: [
                 _ActionIcon(
-                  icon: KaiIcons.copy_rounded,
+                  icon: HubIcons.copy_rounded,
                   tooltip: 'Copiar',
                   color: colors.muted,
                   onTap: () {
                     Clipboard.setData(ClipboardData(text: text));
                     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                      const SnackBar(content: Text('Respuesta copiada'), duration: Duration(seconds: 1)),
+                      const SnackBar(
+                          content: Text('Respuesta copiada'),
+                          duration: Duration(seconds: 1)),
                     );
                   },
                 ),
                 if (onSpeak != null)
-                  _ActionIcon(icon: KaiIcons.volume_up_rounded, tooltip: 'Leer en voz alta', color: colors.muted, onTap: onSpeak!),
+                  _ActionIcon(
+                      icon: HubIcons.volume_up_rounded,
+                      tooltip: 'Leer en voz alta',
+                      color: colors.muted,
+                      onTap: onSpeak!),
               ],
             ),
           ],
           if (suggestion != null && suggestion!.isNotEmpty && !isStreaming) ...[
             const SizedBox(height: 6),
-            _SuggestionBanner(text: suggestion!, colors: colors, onTap: onSuggestionTap),
+            _SuggestionBanner(
+                text: suggestion!, colors: colors, onTap: onSuggestionTap),
           ],
         ],
       ),
@@ -202,7 +220,11 @@ class RoleChip extends StatelessWidget {
         children: [
           Icon(role.icon, size: 13, color: colors.accent),
           const SizedBox(width: 4),
-          Text(role.label, style: TextStyle(color: colors.accent, fontSize: 11.5, fontWeight: FontWeight.w600)),
+          Text(role.label,
+              style: TextStyle(
+                  color: colors.accent,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600)),
         ],
       ),
     );
@@ -215,7 +237,8 @@ class SourcesRow extends StatelessWidget {
   final ChatColors colors;
   final ValueChanged<WebSource>? onOpen;
 
-  const SourcesRow({super.key, required this.sources, required this.colors, this.onOpen});
+  const SourcesRow(
+      {super.key, required this.sources, required this.colors, this.onOpen});
 
   @override
   Widget build(BuildContext context) {
@@ -224,9 +247,13 @@ class SourcesRow extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(KaiIcons.language_rounded, size: 14, color: colors.muted),
+            Icon(HubIcons.language_rounded, size: 14, color: colors.muted),
             const SizedBox(width: 5),
-            Text('Fuentes', style: TextStyle(color: colors.muted, fontSize: 12, fontWeight: FontWeight.w600)),
+            Text('Fuentes',
+                style: TextStyle(
+                    color: colors.muted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600)),
           ],
         ),
         const SizedBox(height: 6),
@@ -244,20 +271,28 @@ class SourcesRow extends StatelessWidget {
                     borderRadius: BorderRadius.circular(14),
                     onTap: onOpen == null ? null : () => onOpen!(sources[i]),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 200),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text('${i + 1}', style: TextStyle(color: colors.accent, fontSize: 12, fontWeight: FontWeight.w700)),
+                            Text('${i + 1}',
+                                style: TextStyle(
+                                    color: colors.accent,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700)),
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
-                                sources[i].domain.isEmpty ? sources[i].title : sources[i].domain,
+                                sources[i].domain.isEmpty
+                                    ? sources[i].title
+                                    : sources[i].domain,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(color: colors.text, fontSize: 12.5),
+                                style: TextStyle(
+                                    color: colors.text, fontSize: 12.5),
                               ),
                             ),
                           ],
@@ -279,7 +314,8 @@ class _SuggestionBanner extends StatelessWidget {
   final ChatColors colors;
   final VoidCallback? onTap;
 
-  const _SuggestionBanner({required this.text, required this.colors, this.onTap});
+  const _SuggestionBanner(
+      {required this.text, required this.colors, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -293,10 +329,14 @@ class _SuggestionBanner extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
-              Icon(KaiIcons.download_rounded, size: 18, color: colors.accent),
+              Icon(HubIcons.download_rounded, size: 18, color: colors.accent),
               const SizedBox(width: 10),
-              Expanded(child: Text(text, style: TextStyle(color: colors.text, fontSize: 13, height: 1.35))),
-              Icon(KaiIcons.chevron_right_rounded, size: 20, color: colors.muted),
+              Expanded(
+                  child: Text(text,
+                      style: TextStyle(
+                          color: colors.text, fontSize: 13, height: 1.35))),
+              Icon(HubIcons.chevron_right_rounded,
+                  size: 20, color: colors.muted),
             ],
           ),
         ),
@@ -311,7 +351,11 @@ class _ActionIcon extends StatelessWidget {
   final Color color;
   final VoidCallback onTap;
 
-  const _ActionIcon({required this.icon, required this.tooltip, required this.color, required this.onTap});
+  const _ActionIcon(
+      {required this.icon,
+      required this.tooltip,
+      required this.color,
+      required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -326,7 +370,7 @@ class _ActionIcon extends StatelessWidget {
   }
 }
 
-/// Tres puntos que laten mientras Kai prepara la respuesta.
+/// Tres puntos que laten mientras Vantablack Hub prepara la respuesta.
 class TypingIndicator extends StatefulWidget {
   final Color color;
 
@@ -336,9 +380,11 @@ class TypingIndicator extends StatefulWidget {
   State<TypingIndicator> createState() => _TypingIndicatorState();
 }
 
-class _TypingIndicatorState extends State<TypingIndicator> with SingleTickerProviderStateMixin {
-  late final AnimationController _controller =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat();
+class _TypingIndicatorState extends State<TypingIndicator>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1100))
+    ..repeat();
 
   @override
   void dispose() {
@@ -375,13 +421,14 @@ class _TypingIndicatorState extends State<TypingIndicator> with SingleTickerProv
   }
 }
 
-/// Error de Kai explicado en lenguaje claro, con opción de reintentar.
+/// Error de Vantablack Hub explicado en lenguaje claro, con opción de reintentar.
 class ChatErrorCard extends StatelessWidget {
   final String message;
   final ChatColors colors;
   final VoidCallback? onRetry;
 
-  const ChatErrorCard({super.key, required this.message, required this.colors, this.onRetry});
+  const ChatErrorCard(
+      {super.key, required this.message, required this.colors, this.onRetry});
 
   @override
   Widget build(BuildContext context) {
@@ -400,10 +447,13 @@ class ChatErrorCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(KaiIcons.error_outline_rounded, color: warning, size: 20),
+              const Icon(HubIcons.error_outline_rounded,
+                  color: warning, size: 20),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(message, style: TextStyle(color: colors.text, fontSize: 14.5, height: 1.4)),
+                child: Text(message,
+                    style: TextStyle(
+                        color: colors.text, fontSize: 14.5, height: 1.4)),
               ),
             ],
           ),
@@ -413,7 +463,7 @@ class ChatErrorCard extends StatelessWidget {
               child: TextButton.icon(
                 onPressed: onRetry,
                 style: TextButton.styleFrom(foregroundColor: colors.text),
-                icon: const Icon(KaiIcons.refresh_rounded, size: 18),
+                icon: const Icon(HubIcons.refresh_rounded, size: 18),
                 label: const Text('Reintentar'),
               ),
             ),

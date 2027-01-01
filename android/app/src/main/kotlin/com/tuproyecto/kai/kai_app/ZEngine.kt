@@ -23,10 +23,10 @@ interface ZImageListener {
     fun onProgress(step: Int, total: Int, message: String): Boolean
 }
 
-/** Motor de inferencia Z (librería nativa libkai_z.so). Sin el motor, available() es false. */
+/** Motor de inferencia Z (librería nativa libzynoox_z.so). Sin el motor, available() es false. */
 object ZEngine {
     private val loaded: Boolean = try {
-        System.loadLibrary("kai_z")
+        System.loadLibrary("zynoox_z")
         true
     } catch (e: UnsatisfiedLinkError) {
         false
@@ -62,7 +62,7 @@ class ZEngineChannel(flutterEngine: FlutterEngine) {
 
     init {
         val messenger = flutterEngine.dartExecutor.binaryMessenger
-        MethodChannel(messenger, "kai/zengine").setMethodCallHandler { call, result ->
+        MethodChannel(messenger, "hub/zengine").setMethodCallHandler { call, result ->
             when (call.method) {
                 "available" -> result.success(ZEngine.available())
                 "kind" -> result.success(ZEngine.kind())
@@ -91,7 +91,7 @@ class ZEngineChannel(flutterEngine: FlutterEngine) {
             }
         }
 
-        EventChannel(messenger, "kai/zengine_tokens").setStreamHandler(object : EventChannel.StreamHandler {
+        EventChannel(messenger, "hub/zengine_tokens").setStreamHandler(object : EventChannel.StreamHandler {
             @Volatile private var cancelled = false
             @Volatile private var running = false
 
@@ -164,11 +164,11 @@ class ZImageChannel(flutterEngine: FlutterEngine) {
 
     init {
         val messenger = flutterEngine.dartExecutor.binaryMessenger
-        EventChannel(messenger, "kai/zimage_progress").setStreamHandler(object : EventChannel.StreamHandler {
+        EventChannel(messenger, "hub/zimage_progress").setStreamHandler(object : EventChannel.StreamHandler {
             override fun onListen(arguments: Any?, events: EventChannel.EventSink?) { sink = events }
             override fun onCancel(arguments: Any?) { sink = null }
         })
-        MethodChannel(messenger, "kai/zimage").setMethodCallHandler { call, result ->
+        MethodChannel(messenger, "hub/zimage").setMethodCallHandler { call, result ->
             when (call.method) {
                 "available" -> result.success(ZEngine.imageAvailable())
                 "load" -> {

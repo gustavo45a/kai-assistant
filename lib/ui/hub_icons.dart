@@ -2,9 +2,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-/// Iconos minimalistas de Kai (Lucide, trazo fino). Un solo lugar para cambiar el estilo de toda la app.
-class KaiIcons {
-  KaiIcons._();
+/// Iconos minimalistas de Vantablack Hub (Lucide, trazo fino). Un solo lugar para cambiar el estilo de toda la app.
+class HubIcons {
+  HubIcons._();
   static const IconData add_rounded = LucideIcons.plus;
   static const IconData arrow_back_ios_new_rounded = LucideIcons.arrowLeft;
   static const IconData arrow_upward_rounded = LucideIcons.arrowUp;

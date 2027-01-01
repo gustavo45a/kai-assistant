@@ -9,23 +9,24 @@ import 'package:speech_to_text/speech_recognition_error.dart';
 import '../../models/agent_role.dart';
 import '../../models/app_theme.dart';
 import '../../models/chat_thread.dart';
-import '../../models/kai_persona.dart';
+import '../../models/hub_persona.dart';
 import '../../models/local_model.dart';
 import '../../services/local_llm_service.dart';
 import '../../services/orchestrator/orchestrator_service.dart';
-import '../../services/orchestrator/orchestrator_settings.dart' show WebSearchMode;
-import '../../services/kai_tts_service.dart';
+import '../../services/orchestrator/orchestrator_settings.dart'
+    show WebSearchMode;
+import '../../services/hub_tts_service.dart';
 import '../../services/memory_service.dart';
 import '../widgets/apple_glass_icon_button.dart';
 import '../widgets/glass_blur.dart';
-import 'package:vantablack_hub/ui/kai_icons.dart';
+import 'package:vantablack_hub/ui/hub_icons.dart';
 
 /// Estados del ciclo de conversación en tiempo real del Modo Live
 enum LiveModeState {
   listening, // Escuchando activamente la voz del usuario con VAD
-  thinking,  // Procesando en LLM local, timer de sonidos de relleno activo
-  speaking,  // Locución en tiempo real por oraciones acumuladas (Chunking)
-  paused,    // Conversación en pausa manual
+  thinking, // Procesando en LLM local, timer de sonidos de relleno activo
+  speaking, // Locución en tiempo real por oraciones acumuladas (Chunking)
+  paused, // Conversación en pausa manual
 }
 
 class LiveModeScreen extends StatefulWidget {
@@ -72,7 +73,7 @@ class _LiveModeScreenState extends State<LiveModeScreen>
   // Estado del Modo Live
   LiveModeState _liveState = LiveModeState.listening;
   CoreMode _currentMode = CoreMode.normal;
-  KaiEmotion _currentKaiEmotion = KaiEmotion.neutral;
+  HubEmotion _currentHubEmotion = HubEmotion.neutral;
 
   // 2. ACTIVE LISTENING & SONIDOS DE RELLENO (Thinking Timers)
   Timer? _thinkingTimer2s;
@@ -92,7 +93,7 @@ class _LiveModeScreenState extends State<LiveModeScreen>
   static const Duration _vadSilenceComplete = Duration(milliseconds: 550);
   String? _sttLocale;
 
-  // Historial reciente de la conversación en voz (para que Kai recuerde de qué se habla).
+  // Historial reciente de la conversación en voz (para que Vantablack Hub recuerde de qué se habla).
   final List<Map<String, String>> _history = [];
 
   // 4. TTS EN TIEMPO REAL (Chunking por Puntuación)
@@ -102,7 +103,8 @@ class _LiveModeScreenState extends State<LiveModeScreen>
   String _currentAiResponseFull = "";
 
   // Transcripción en vivo
-  String _liveTranscript = "Di algo para comenzar a hablar con Kai...";
+  String _liveTranscript =
+      "Di algo para comenzar a hablar con Vantablack Hub...";
 
   @override
   void initState() {
@@ -146,18 +148,18 @@ class _LiveModeScreenState extends State<LiveModeScreen>
     _vadSilenceTimer?.cancel();
     _breathController.dispose();
     _rippleController.dispose();
-    KaiTtsService.instance.stop();
+    HubTtsService.instance.stop();
     _speechToText.stop();
     super.dispose();
   }
 
   /// Inicializa la pipeline completa: Micrófono (STT) y Huella de Voz Única (TTS)
   Future<void> _initializeLiveAudioPipeline() async {
-    // 5. Inicializar Huella de Voz Única por Dispositivo en KaiTtsService
-    await KaiTtsService.instance.init();
+    // 5. Inicializar Huella de Voz Única por Dispositivo en HubTtsService
+    await HubTtsService.instance.init();
 
     // Callback de fin de locución para reactivar la escucha continua automáticamente
-    KaiTtsService.instance.setOnCompletion(() {
+    HubTtsService.instance.setOnCompletion(() {
       if (mounted && _liveState == LiveModeState.speaking) {
         if (_pendingSpeechQueue.isEmpty) {
           _isFlushingSpeechQueue = false;
@@ -173,7 +175,8 @@ class _LiveModeScreenState extends State<LiveModeScreen>
     if (!micStatus.isGranted) {
       if (mounted) {
         setState(() {
-          _liveTranscript = "Se requiere permiso de micrófono para el Modo Live.";
+          _liveTranscript =
+              "Se requiere permiso de micrófono para el Modo Live.";
         });
       }
       return;
@@ -188,7 +191,8 @@ class _LiveModeScreenState extends State<LiveModeScreen>
       },
       onStatus: (String status) {
         if (status == 'notListening' || status == 'done') {
-          if (_liveState == LiveModeState.listening && _userSpeechBuffer.trim().isNotEmpty) {
+          if (_liveState == LiveModeState.listening &&
+              _userSpeechBuffer.trim().isNotEmpty) {
             _onUserStoppedSpeakingVAD();
           }
         }
@@ -204,10 +208,15 @@ class _LiveModeScreenState extends State<LiveModeScreen>
         if (sysId.toLowerCase().startsWith('es')) {
           _sttLocale = sysId;
         } else {
-          final es = locales.where((l) => l.localeId.toLowerCase().startsWith('es')).toList();
+          final es = locales
+              .where((l) => l.localeId.toLowerCase().startsWith('es'))
+              .toList();
           if (es.isNotEmpty) {
-            final preferred = es.where((l) => l.localeId.replaceAll('-', '_').toLowerCase() == 'es_es' || l.localeId.replaceAll('-', '_').toLowerCase() == 'es_mx');
-            _sttLocale = (preferred.isNotEmpty ? preferred.first : es.first).localeId;
+            final preferred = es.where((l) =>
+                l.localeId.replaceAll('-', '_').toLowerCase() == 'es_es' ||
+                l.localeId.replaceAll('-', '_').toLowerCase() == 'es_mx');
+            _sttLocale =
+                (preferred.isNotEmpty ? preferred.first : es.first).localeId;
           }
         }
       } catch (_) {}
@@ -230,14 +239,18 @@ class _LiveModeScreenState extends State<LiveModeScreen>
 
     // Timer de 2 segundos: Reproduce primer murmullo / relleno sutil
     _thinkingTimer2s = Timer(const Duration(milliseconds: 2000), () {
-      if (!_hasReceivedFirstToken && mounted && _liveState == LiveModeState.thinking) {
+      if (!_hasReceivedFirstToken &&
+          mounted &&
+          _liveState == LiveModeState.thinking) {
         _playFillerSound(isFirst: true);
       }
     });
 
     // Timer de 5 segundos: Reproduce segundo murmullo de pensamiento profundo
     _thinkingTimer5s = Timer(const Duration(milliseconds: 5000), () {
-      if (!_hasReceivedFirstToken && mounted && _liveState == LiveModeState.thinking) {
+      if (!_hasReceivedFirstToken &&
+          mounted &&
+          _liveState == LiveModeState.thinking) {
         _playFillerSound(isFirst: false);
       }
     });
@@ -252,7 +265,7 @@ class _LiveModeScreenState extends State<LiveModeScreen>
     _thinkingTimer5s = null;
 
     if (_isPlayingFiller) {
-      KaiTtsService.instance.stop();
+      HubTtsService.instance.stop();
       _isPlayingFiller = false;
     }
   }
@@ -267,13 +280,16 @@ class _LiveModeScreenState extends State<LiveModeScreen>
     final fillerPhrase = isFirst ? "Umm..." : "Hmm...";
     if (mounted) {
       setState(() {
-        _liveTranscript = isFirst ? "Kai está reflexionando..." : "Kai está estructurando la respuesta...";
+        _liveTranscript = isFirst
+            ? "Vantablack Hub está reflexionando..."
+            : "Vantablack Hub está estructurando la respuesta...";
       });
     }
 
     try {
       // Intentar reproducir murmullo vocal natural a baja intensidad
-      await KaiTtsService.instance.speakWithEmotion(fillerPhrase, KaiEmotion.thinking);
+      await HubTtsService.instance
+          .speakWithEmotion(fillerPhrase, HubEmotion.thinking);
     } catch (_) {}
   }
 
@@ -283,14 +299,16 @@ class _LiveModeScreenState extends State<LiveModeScreen>
 
   /// Inicia la escucha del usuario con detección de actividad de voz (VAD)
   Future<void> _startListening() async {
-    if (!_speechInitialized || !_isSpeechAvailable || _liveState == LiveModeState.paused) return;
+    if (!_speechInitialized ||
+        !_isSpeechAvailable ||
+        _liveState == LiveModeState.paused) return;
 
-    await KaiTtsService.instance.stop();
+    await HubTtsService.instance.stop();
     _userSpeechBuffer = "";
 
     setState(() {
       _liveState = LiveModeState.listening;
-      _currentKaiEmotion = KaiEmotion.neutral;
+      _currentHubEmotion = HubEmotion.neutral;
       _liveTranscript = "Escuchando tu voz...";
     });
 
@@ -310,9 +328,12 @@ class _LiveModeScreenState extends State<LiveModeScreen>
 
             // VAD: Reiniciar temporizador de silencio continuo al detectar voz activa
             _vadSilenceTimer?.cancel();
-            final looksComplete = RegExp(r'[\.\?!¿?]\s*$').hasMatch(words) && words.split(' ').length >= 3;
-            _vadSilenceTimer = Timer(looksComplete ? _vadSilenceComplete : _vadSilenceDuration, () {
-              if (_liveState == LiveModeState.listening && _userSpeechBuffer.trim().isNotEmpty) {
+            final looksComplete = RegExp(r'[\.\?!¿?]\s*$').hasMatch(words) &&
+                words.split(' ').length >= 3;
+            _vadSilenceTimer = Timer(
+                looksComplete ? _vadSilenceComplete : _vadSilenceDuration, () {
+              if (_liveState == LiveModeState.listening &&
+                  _userSpeechBuffer.trim().isNotEmpty) {
                 _onUserStoppedSpeakingVAD();
               }
             });
@@ -377,16 +398,20 @@ class _LiveModeScreenState extends State<LiveModeScreen>
       'modoEstudiante': _currentMode == CoreMode.estudiante,
       'mode': _currentMode,
       'username': widget.username,
-      'memoriaAprendida': MemoryService.instance.isLearningEnabled ? MemoryService.instance.memories : <String>[],
+      'memoriaAprendida': MemoryService.instance.isLearningEnabled
+          ? MemoryService.instance.memories
+          : <String>[],
     };
     final orch = widget.orchestrator;
     if (orch == null) {
-      yield* LocalLLMService.instance.generateResponseStream(promptText, variables, role: AgentRole.quick);
+      yield* LocalLLMService.instance
+          .generateResponseStream(promptText, variables, role: AgentRole.quick);
       return;
     }
     final request = OrchestratorRequest(
       // Por voz las respuestas deben ser cortas y naturales: se pide aquí, sin ensuciar el historial.
-      prompt: '$promptText\n\n(Estás hablando por voz: responde en 1 a 3 frases cortas y naturales, sin listas ni formato.)',
+      prompt:
+          '$promptText\n\n(Estás hablando por voz: responde en 1 a 3 frases cortas y naturales, sin listas ni formato.)',
       history: List<Map<String, String>>.from(_history),
       variables: variables,
       catalog: widget.catalog,
@@ -403,7 +428,9 @@ class _LiveModeScreenState extends State<LiveModeScreen>
       String? text;
       if (event is TextEvent && !event.isThinking) text = event.text;
       if (event is DoneEvent) text = event.text;
-      if (text != null && text.length > emitted.length && text.startsWith(emitted)) {
+      if (text != null &&
+          text.length > emitted.length &&
+          text.startsWith(emitted)) {
         yield text.substring(emitted.length);
         emitted = text;
       }
@@ -414,8 +441,8 @@ class _LiveModeScreenState extends State<LiveModeScreen>
   Future<void> _dispatchPromptToLocalLlm(String promptText) async {
     setState(() {
       _liveState = LiveModeState.thinking;
-      _currentKaiEmotion = KaiEmotion.thinking;
-      _liveTranscript = "Kai está pensando...";
+      _currentHubEmotion = HubEmotion.thinking;
+      _liveTranscript = "Vantablack Hub está pensando...";
       _currentAiResponseFull = "";
     });
 
@@ -448,11 +475,13 @@ class _LiveModeScreenState extends State<LiveModeScreen>
         _currentAiResponseFull += chunk;
 
         // Extraer emoción detectada
-        final parsed = KaiPersona.extractEmotionFromStream(_currentAiResponseFull);
-        if (parsed.detectedEmotion != null && parsed.detectedEmotion != _currentKaiEmotion) {
+        final parsed =
+            HubPersona.extractEmotionFromStream(_currentAiResponseFull);
+        if (parsed.detectedEmotion != null &&
+            parsed.detectedEmotion != _currentHubEmotion) {
           if (mounted) {
             setState(() {
-              _currentKaiEmotion = parsed.detectedEmotion!;
+              _currentHubEmotion = parsed.detectedEmotion!;
             });
           }
         }
@@ -477,7 +506,7 @@ class _LiveModeScreenState extends State<LiveModeScreen>
 
   /// Guarda el intercambio para que la siguiente pregunta tenga contexto (solo los últimos 8 mensajes).
   void _rememberTurn(String user, String reply) {
-    final cleanReply = KaiPersona.cleanEmotionTags(reply).trim();
+    final cleanReply = HubPersona.cleanEmotionTags(reply).trim();
     if (cleanReply.isEmpty) return;
     _history
       ..add({'sender': 'user', 'text': user})
@@ -498,7 +527,8 @@ class _LiveModeScreenState extends State<LiveModeScreen>
     final bufferText = _llmTokenBuffer.toString();
 
     // Expresión regular para localizar delimitadores de oración seguidos de espacio o salto de línea
-    final RegExp sentenceRegex = RegExp(r'([^\.\?!:\n]+[\.\?!:\n])(?:\s+|\n|$)');
+    final RegExp sentenceRegex =
+        RegExp(r'([^\.\?!:\n]+[\.\?!:\n])(?:\s+|\n|$)');
     var match = sentenceRegex.firstMatch(bufferText);
 
     // La primera frase sale antes: en la primera coma (si ya hay texto suficiente) en vez de esperar al punto.
@@ -533,21 +563,24 @@ class _LiveModeScreenState extends State<LiveModeScreen>
     if (_ttsCtl != null) {
       // Voz en streaming: al cerrar, termina de hablar lo que falta y avisa con el callback de fin.
       _closeTtsStream();
-    } else if (remaining.isEmpty && _pendingSpeechQueue.isEmpty && !_isFlushingSpeechQueue) {
+    } else if (remaining.isEmpty &&
+        _pendingSpeechQueue.isEmpty &&
+        !_isFlushingSpeechQueue) {
       _onAiFinishedSpeaking();
     }
   }
 
   /// Agrega una oración sanitizada a la cola de voz
   void _enqueueSpeechSentence(String sentence) {
-    final clean = KaiPersona.cleanEmotionTags(sentence).trim();
-    final sanitized = KaiTtsService.sanitizeForTts(clean);
+    final clean = HubPersona.cleanEmotionTags(sentence).trim();
+    final sanitized = HubTtsService.sanitizeForTts(clean);
     if (sanitized.isEmpty) return;
     _spokenChunks++;
-    if (_spokenChunks == 1 && KaiTtsService.instance.canStreamSpeech) {
+    if (_spokenChunks == 1 && HubTtsService.instance.canStreamSpeech) {
       final ctl = StreamController<String>();
       _ttsCtl = ctl;
-      unawaited(KaiTtsService.instance.speakStream(ctl.stream, _currentKaiEmotion));
+      unawaited(
+          HubTtsService.instance.speakStream(ctl.stream, _currentHubEmotion));
       if (mounted) {
         setState(() {
           _liveState = LiveModeState.speaking;
@@ -565,7 +598,9 @@ class _LiveModeScreenState extends State<LiveModeScreen>
 
   /// Procesa secuencialmente las oraciones de la cola de voz sin solapamiento
   Future<void> _pumpSpeechQueue() async {
-    if (_ttsCtl != null || _isFlushingSpeechQueue || _pendingSpeechQueue.isEmpty) return;
+    if (_ttsCtl != null ||
+        _isFlushingSpeechQueue ||
+        _pendingSpeechQueue.isEmpty) return;
     _isFlushingSpeechQueue = true;
     _playNextSpeechChunk();
   }
@@ -586,7 +621,8 @@ class _LiveModeScreenState extends State<LiveModeScreen>
       });
     }
 
-    await KaiTtsService.instance.speakWithEmotion(sentenceToSpeak, _currentKaiEmotion);
+    await HubTtsService.instance
+        .speakWithEmotion(sentenceToSpeak, _currentHubEmotion);
   }
 
   /// Llamado cuando la IA termina de hablar todas las oraciones encoladas
@@ -595,7 +631,7 @@ class _LiveModeScreenState extends State<LiveModeScreen>
 
     setState(() {
       _liveState = LiveModeState.listening;
-      _currentKaiEmotion = KaiEmotion.neutral;
+      _currentHubEmotion = HubEmotion.neutral;
       _liveTranscript = "Escuchando tu voz...";
     });
 
@@ -614,13 +650,14 @@ class _LiveModeScreenState extends State<LiveModeScreen>
       _stopThinkingTimer();
       _vadSilenceTimer?.cancel();
       _speechToText.stop();
-      KaiTtsService.instance.stop();
+      HubTtsService.instance.stop();
       _pendingSpeechQueue.clear();
       _closeTtsStream();
 
       setState(() {
         _liveState = LiveModeState.paused;
-        _liveTranscript = "Modo Live en pausa. Toca el micrófono para continuar.";
+        _liveTranscript =
+            "Modo Live en pausa. Toca el micrófono para continuar.";
       });
     }
   }
@@ -662,7 +699,8 @@ class _LiveModeScreenState extends State<LiveModeScreen>
           ),
 
           // 2. Ondas de audio / Ripples expansivos detrás del Avatar
-          if (_liveState == LiveModeState.speaking || _liveState == LiveModeState.listening)
+          if (_liveState == LiveModeState.speaking ||
+              _liveState == LiveModeState.listening)
             Positioned.fill(
               child: RepaintBoundary(
                 child: AnimatedBuilder(
@@ -670,7 +708,8 @@ class _LiveModeScreenState extends State<LiveModeScreen>
                   builder: (context, child) {
                     final progress = _rippleAnimation.value;
                     final rippleRadius = 140.0 + (progress * 130.0);
-                    final opacity = (1.0 - progress) * (_liveState == LiveModeState.speaking ? 0.35 : 0.20);
+                    final opacity = (1.0 - progress) *
+                        (_liveState == LiveModeState.speaking ? 0.35 : 0.20);
 
                     return Center(
                       child: Container(
@@ -720,10 +759,15 @@ class _LiveModeScreenState extends State<LiveModeScreen>
                                 color: glowColor.withValues(
                                   alpha: _liveState == LiveModeState.speaking
                                       ? 0.48
-                                      : (_liveState == LiveModeState.thinking ? 0.40 : 0.28),
+                                      : (_liveState == LiveModeState.thinking
+                                          ? 0.40
+                                          : 0.28),
                                 ),
                                 blurRadius: glowBlur,
-                                spreadRadius: _liveState == LiveModeState.speaking ? 8 : 4,
+                                spreadRadius:
+                                    _liveState == LiveModeState.speaking
+                                        ? 8
+                                        : 4,
                               ),
                               // Sombra de profundidad interior
                               BoxShadow(
@@ -737,18 +781,18 @@ class _LiveModeScreenState extends State<LiveModeScreen>
                             child: Stack(
                               fit: StackFit.expand,
                               children: [
-                                // Imagen de Kai Avatar con fallback seguro
+                                // Imagen de Vantablack Hub Avatar con fallback seguro
                                 Image.asset(
-                                  'assets/images/kai_avatar.jpg',
+                                  'assets/images/hub_avatar.jpg',
                                   fit: BoxFit.cover,
                                   errorBuilder: (context, error, stackTrace) {
                                     return Image.asset(
-                                      'assets/kai_image.jpg',
+                                      'assets/hub_image.jpg',
                                       fit: BoxFit.cover,
                                       errorBuilder: (_, __, ___) => Container(
                                         color: const Color(0xFF1B1D27),
                                         child: Icon(
-                                          _currentKaiEmotion.fallbackIcon,
+                                          _currentHubEmotion.fallbackIcon,
                                           size: 80,
                                           color: glowColor,
                                         ),
@@ -784,7 +828,7 @@ class _LiveModeScreenState extends State<LiveModeScreen>
 
                 const SizedBox(height: 24),
 
-                // Nombre & Emoción de Kai
+                // Nombre & Emoción de Vantablack Hub
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -816,7 +860,8 @@ class _LiveModeScreenState extends State<LiveModeScreen>
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 18, vertical: 14),
                     decoration: BoxDecoration(
                       color: const Color(0xFF141622).withValues(alpha: 0.72),
                       borderRadius: BorderRadius.circular(20),
@@ -880,7 +925,7 @@ class _LiveModeScreenState extends State<LiveModeScreen>
         children: [
           // Botón cerrar Live Mode
           AppleGlassIconButton(
-            icon: KaiIcons.xmark,
+            icon: HubIcons.xmark,
             size: 38,
             iconSize: 18,
             borderRadius: 12,
@@ -891,10 +936,11 @@ class _LiveModeScreenState extends State<LiveModeScreen>
           // Título central
           Row(
             children: [
-              Icon(KaiIcons.graphic_eq_rounded, color: theme.primaryColor, size: 20),
+              Icon(HubIcons.graphic_eq_rounded,
+                  color: theme.primaryColor, size: 20),
               const SizedBox(width: 6),
               Text(
-                "KAI LIVE",
+                "VANTABLACK LIVE",
                 style: TextStyle(
                   color: theme.textColor,
                   fontSize: 14,
@@ -907,16 +953,24 @@ class _LiveModeScreenState extends State<LiveModeScreen>
 
           // Switch de modo de respuesta
           AppleGlassIconButton(
-            icon: _currentMode == CoreMode.estudiante ? KaiIcons.school_rounded : KaiIcons.bolt_rounded,
+            icon: _currentMode == CoreMode.estudiante
+                ? HubIcons.school_rounded
+                : HubIcons.bolt_rounded,
             size: 38,
             iconSize: 18,
             borderRadius: 12,
             isActive: true,
-            activeGlowColor: _currentMode == CoreMode.estudiante ? theme.secondaryColor : theme.primaryColor,
-            tooltip: _currentMode == CoreMode.estudiante ? "Modo Estudiante Activo" : "Modo Normal Activo",
+            activeGlowColor: _currentMode == CoreMode.estudiante
+                ? theme.secondaryColor
+                : theme.primaryColor,
+            tooltip: _currentMode == CoreMode.estudiante
+                ? "Modo Estudiante Activo"
+                : "Modo Normal Activo",
             onTap: () {
               setState(() {
-                _currentMode = _currentMode == CoreMode.normal ? CoreMode.estudiante : CoreMode.normal;
+                _currentMode = _currentMode == CoreMode.normal
+                    ? CoreMode.estudiante
+                    : CoreMode.normal;
               });
             },
           ),
@@ -927,8 +981,8 @@ class _LiveModeScreenState extends State<LiveModeScreen>
 
   /// Badge que muestra la huella de voz única configurada en este dispositivo
   Widget _buildVoiceFingerprintBadge(AppThemeData theme) {
-    final voiceName = KaiTtsService.instance.selectedVoiceName ?? "Voz Neural";
-    final pitch = KaiTtsService.instance.uniqueVoicePitch;
+    final voiceName = HubTtsService.instance.selectedVoiceName ?? "Voz Neural";
+    final pitch = HubTtsService.instance.uniqueVoicePitch;
     final shortName = voiceName.split('-').last.toUpperCase();
 
     return AppleGlassPill(
@@ -937,7 +991,8 @@ class _LiveModeScreenState extends State<LiveModeScreen>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(KaiIcons.fingerprint_rounded, size: 14, color: theme.primaryColor),
+          Icon(HubIcons.fingerprint_rounded,
+              size: 14, color: theme.primaryColor),
           const SizedBox(width: 6),
           Text(
             "Huella de voz: $shortName • Pitch ${pitch.toStringAsFixed(2)}x",
@@ -986,7 +1041,7 @@ class _LiveModeScreenState extends State<LiveModeScreen>
               ),
             ),
             child: Icon(
-              isPaused ? KaiIcons.mic_slash_fill : KaiIcons.mic_fill,
+              isPaused ? HubIcons.mic_slash_fill : HubIcons.mic_fill,
               size: 30,
               color: isPaused ? const Color(0xFF94A3B8) : Colors.black,
             ),
@@ -1014,11 +1069,11 @@ class _LiveModeScreenState extends State<LiveModeScreen>
   String _getStatusBadgeText() {
     switch (_liveState) {
       case LiveModeState.listening:
-        return "KAI ESCUCHANDO...";
+        return "ESCUCHANDO...";
       case LiveModeState.thinking:
-        return "KAI PENSANDO...";
+        return "PENSANDO...";
       case LiveModeState.speaking:
-        return "KAI HABLANDO...";
+        return "HABLANDO...";
       case LiveModeState.paused:
         return "MODO LIVE EN PAUSA";
     }

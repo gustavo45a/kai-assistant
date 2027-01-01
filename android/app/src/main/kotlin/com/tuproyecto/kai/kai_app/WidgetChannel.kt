@@ -13,7 +13,7 @@ import io.flutter.plugin.common.MethodChannel
  */
 class WidgetChannel(flutterEngine: FlutterEngine, private val context: Context) {
     init {
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kai/widget").setMethodCallHandler { call, result ->
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hub/widget").setMethodCallHandler { call, result ->
             val manager = AppWidgetManager.getInstance(context)
             when (call.method) {
                 "info" -> {

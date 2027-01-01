@@ -31,7 +31,8 @@ class NeuralVoice {
   });
 
   String get archiveName => 'vits-piper-$id';
-  String get url => 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/$archiveName.tar.bz2';
+  String get url =>
+      'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/$archiveName.tar.bz2';
   String get onnxFile => '$id.onnx';
 }
 
@@ -46,12 +47,43 @@ class NeuralTtsService extends ChangeNotifier {
   static const String keySelectedVoice = 'neural_voice_id';
 
   static const List<NeuralVoice> voices = [
-    NeuralVoice(id: 'es_MX-claude-high', name: 'Claude', accent: 'México', quality: 'Alta', sizeMb: 64),
-    NeuralVoice(id: 'es_AR-daniela-high', name: 'Daniela', accent: 'Argentina', quality: 'Alta', sizeMb: 110),
-    NeuralVoice(id: 'es_ES-sharvard-medium', name: 'Sharvard', accent: 'España', quality: 'Media', sizeMb: 77),
-    NeuralVoice(id: 'es_ES-davefx-medium', name: 'Dave', accent: 'España', quality: 'Media', sizeMb: 64),
-    NeuralVoice(id: 'es_MX-ald-medium', name: 'Ald', accent: 'México', quality: 'Media', sizeMb: 64),
-    NeuralVoice(id: 'es_ES-carlfm-x_low', name: 'Carl', accent: 'España', quality: 'Ligera', sizeMb: 25, lightweight: true),
+    NeuralVoice(
+        id: 'es_MX-claude-high',
+        name: 'Claude',
+        accent: 'México',
+        quality: 'Alta',
+        sizeMb: 64),
+    NeuralVoice(
+        id: 'es_AR-daniela-high',
+        name: 'Daniela',
+        accent: 'Argentina',
+        quality: 'Alta',
+        sizeMb: 110),
+    NeuralVoice(
+        id: 'es_ES-sharvard-medium',
+        name: 'Sharvard',
+        accent: 'España',
+        quality: 'Media',
+        sizeMb: 77),
+    NeuralVoice(
+        id: 'es_ES-davefx-medium',
+        name: 'Dave',
+        accent: 'España',
+        quality: 'Media',
+        sizeMb: 64),
+    NeuralVoice(
+        id: 'es_MX-ald-medium',
+        name: 'Ald',
+        accent: 'México',
+        quality: 'Media',
+        sizeMb: 64),
+    NeuralVoice(
+        id: 'es_ES-carlfm-x_low',
+        name: 'Carl',
+        accent: 'España',
+        quality: 'Ligera',
+        sizeMb: 25,
+        lightweight: true),
   ];
 
   final Map<String, NeuralVoiceStatus> _status = {};
@@ -70,15 +102,19 @@ class NeuralTtsService extends ChangeNotifier {
 
   String? get selectedVoiceId => _selectedVoiceId;
   NeuralVoice? get selectedVoice => _voiceById(_selectedVoiceId);
-  NeuralVoiceStatus statusOf(String id) => _status[id] ?? NeuralVoiceStatus.notDownloaded;
+  NeuralVoiceStatus statusOf(String id) =>
+      _status[id] ?? NeuralVoiceStatus.notDownloaded;
   double progressOf(String id) => _progress[id] ?? 0.0;
 
   /// Hay una voz seleccionada e instalada lista para hablar.
-  bool get isReady => _selectedVoiceId != null && statusOf(_selectedVoiceId!) == NeuralVoiceStatus.ready;
+  bool get isReady =>
+      _selectedVoiceId != null &&
+      statusOf(_selectedVoiceId!) == NeuralVoiceStatus.ready;
 
   /// Voz sugerida según la gama del dispositivo.
-  NeuralVoice get recommendedVoice =>
-      DeviceProfile.instance.isLowEnd ? voices.firstWhere((v) => v.lightweight) : voices.first;
+  NeuralVoice get recommendedVoice => DeviceProfile.instance.isLowEnd
+      ? voices.firstWhere((v) => v.lightweight)
+      : voices.first;
 
   static NeuralVoice? _voiceById(String? id) {
     if (id == null) return null;
@@ -96,11 +132,14 @@ class NeuralTtsService extends ChangeNotifier {
       _voicesDir = Directory('${support.path}/voices');
       await _voicesDir!.create(recursive: true);
       for (final v in voices) {
-        _status[v.id] = await _isInstalled(v) ? NeuralVoiceStatus.ready : NeuralVoiceStatus.notDownloaded;
+        _status[v.id] = await _isInstalled(v)
+            ? NeuralVoiceStatus.ready
+            : NeuralVoiceStatus.notDownloaded;
       }
       final prefs = await SharedPreferences.getInstance();
       _selectedVoiceId = prefs.getString(keySelectedVoice);
-      if (_selectedVoiceId != null && statusOf(_selectedVoiceId!) != NeuralVoiceStatus.ready) {
+      if (_selectedVoiceId != null &&
+          statusOf(_selectedVoiceId!) != NeuralVoiceStatus.ready) {
         _selectedVoiceId = null;
       }
     } catch (e) {
@@ -109,7 +148,8 @@ class NeuralTtsService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Directory _voiceDir(NeuralVoice v) => Directory('${_voicesDir!.path}/${v.archiveName}');
+  Directory _voiceDir(NeuralVoice v) =>
+      Directory('${_voicesDir!.path}/${v.archiveName}');
 
   Future<bool> _isInstalled(NeuralVoice v) async {
     final dir = _voiceDir(v);
@@ -131,7 +171,8 @@ class NeuralTtsService extends ChangeNotifier {
   Future<void> download(NeuralVoice v) async {
     await init();
     final s = statusOf(v.id);
-    if (s == NeuralVoiceStatus.downloading || s == NeuralVoiceStatus.installing) return;
+    if (s == NeuralVoiceStatus.downloading || s == NeuralVoiceStatus.installing)
+      return;
 
     final archivePath = '${_voicesDir!.path}/${v.archiveName}.tar.bz2';
     final partialPath = '$archivePath.part';
@@ -236,7 +277,8 @@ class NeuralTtsService extends ChangeNotifier {
     for (final sentence in raw) {
       if (buffer.isEmpty) {
         buffer = sentence;
-      } else if (buffer.length < 40 && buffer.length + sentence.length + 1 <= maxChars) {
+      } else if (buffer.length < 40 &&
+          buffer.length + sentence.length + 1 <= maxChars) {
         // Une frases muy cortas para que la entonación fluya.
         buffer = '$buffer $sentence';
       } else {
@@ -270,8 +312,9 @@ class NeuralTtsService extends ChangeNotifier {
       }
       if (audio.samples.isEmpty) continue;
 
-      final file = File('${tmp.path}/kai_tts_${_wavCounter++ % 3}.wav');
-      await file.writeAsBytes(encodeWav(audio.samples, audio.sampleRate), flush: true);
+      final file = File('${tmp.path}/hub_tts_${_wavCounter++ % 3}.wav');
+      await file.writeAsBytes(encodeWav(audio.samples, audio.sampleRate),
+          flush: true);
       if (session != _session) return false;
 
       final done = Completer<void>();
@@ -295,7 +338,8 @@ class NeuralTtsService extends ChangeNotifier {
   /// Habla las frases que van llegando por [sentences] (por ejemplo, mientras el modelo las escribe).
   /// Mientras suena una frase, la siguiente ya se está sintetizando en cuanto llega: sin pausas entre
   /// frases. Termina cuando el stream se cierra y se reprodujo todo. Devuelve `false` si se detuvo antes.
-  Future<bool> speakStream(Stream<String> sentences, {double speed = 1.0}) async {
+  Future<bool> speakStream(Stream<String> sentences,
+      {double speed = 1.0}) async {
     if (!isReady) return false;
     await stop();
     final session = ++_session;
@@ -324,8 +368,9 @@ class NeuralTtsService extends ChangeNotifier {
         pending = next();
         if (audio.samples.isEmpty) continue;
 
-        final file = File('${tmp.path}/kai_tts_${_wavCounter++ % 3}.wav');
-        await file.writeAsBytes(encodeWav(audio.samples, audio.sampleRate), flush: true);
+        final file = File('${tmp.path}/hub_tts_${_wavCounter++ % 3}.wav');
+        await file.writeAsBytes(encodeWav(audio.samples, audio.sampleRate),
+            flush: true);
         if (session != _session) return false;
 
         final done = Completer<void>();
@@ -390,7 +435,8 @@ class NeuralTtsService extends ChangeNotifier {
 }
 
 /// Función de nivel superior para que el isolate no arrastre el estado del servicio.
-Future<void> _extractVoiceArchive(List<String> paths) => extractFileToDisk(paths[0], paths[1]);
+Future<void> _extractVoiceArchive(List<String> paths) =>
+    extractFileToDisk(paths[0], paths[1]);
 
 class _Audio {
   final Float32List samples;
@@ -410,7 +456,8 @@ class _TtsWorker {
     _responses.listen((message) {
       if (message is List && message.length == 3) {
         final completer = _pending.remove(message[0] as int);
-        final data = (message[1] as TransferableTypedData).materialize().asFloat32List();
+        final data =
+            (message[1] as TransferableTypedData).materialize().asFloat32List();
         completer?.complete(_Audio(data, message[2] as int));
       }
     });
@@ -438,7 +485,7 @@ class _TtsWorker {
     final isolate = await Isolate.spawn(
       _entry,
       [setup.sendPort, responses.sendPort, model, tokens, dataDir, threads],
-      debugName: 'kai_tts',
+      debugName: 'hub_tts',
     );
     final commands = await ready.future;
     return _TtsWorker._(isolate, commands, responses);

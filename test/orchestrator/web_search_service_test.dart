@@ -19,18 +19,23 @@ class _FakeProvider implements SearchProvider {
   }
 }
 
-const _source = WebSource(title: 'Mongolia', url: 'https://es.wikipedia.org/wiki/Mongolia', snippet: 'Su capital es Ulán Bator.');
+const _source = WebSource(
+    title: 'Mongolia',
+    url: 'https://es.wikipedia.org/wiki/Mongolia',
+    snippet: 'Su capital es Ulán Bator.');
 
 void main() {
   group('DuckDuckGoProvider.parse (respuesta real)', () {
-    final html = File('test/orchestrator/fixtures/duckduckgo_results.html').readAsStringSync();
+    final html = File('test/orchestrator/fixtures/duckduckgo_results.html')
+        .readAsStringSync();
 
     test('extrae título, enlace directo y fragmento sin etiquetas', () {
       final results = DuckDuckGoProvider.parse(html);
       expect(results.length, 3);
       expect(results.first.title, 'Flutter - Build apps for any screen');
       expect(results.first.url, 'https://flutter.dev/');
-      expect(results.first.snippet, startsWith('Flutter is an open-source framework'));
+      expect(results.first.snippet,
+          startsWith('Flutter is an open-source framework'));
       expect(results.first.snippet, isNot(contains('<b>')));
       expect(results.first.domain, 'flutter.dev');
     });
@@ -39,7 +44,9 @@ void main() {
       expect(DuckDuckGoProvider.parse(html, limit: 2).length, 2);
     });
 
-    test('resuelve enlaces envueltos en duckduckgo.com/l/?uddg= y descarta anuncios', () {
+    test(
+        'resuelve enlaces envueltos en duckduckgo.com/l/?uddg= y descarta anuncios',
+        () {
       const wrapped = '''
 <div class="result results_links results_links_deep web-result ">
   <h2 class="result__title"><a rel="nofollow" class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fdart.dev%2Fguides&amp;rut=abc">Dart &amp; guías</a></h2>
@@ -57,13 +64,15 @@ void main() {
     });
 
     test('una página sin resultados da lista vacía', () {
-      expect(DuckDuckGoProvider.parse('<html><body>Nada</body></html>'), isEmpty);
+      expect(
+          DuckDuckGoProvider.parse('<html><body>Nada</body></html>'), isEmpty);
     });
   });
 
   group('WikipediaProvider.parse (respuesta real)', () {
     test('convierte la búsqueda en fuentes con enlace al artículo', () {
-      final body = File('test/orchestrator/fixtures/wikipedia_search.json').readAsStringSync();
+      final body = File('test/orchestrator/fixtures/wikipedia_search.json')
+          .readAsStringSync();
       final results = WikipediaProvider.parse(body);
       expect(results.length, 3);
       expect(results.last.title, 'Mongolia');
@@ -73,8 +82,10 @@ void main() {
     });
 
     test('codifica los espacios y tildes del título en el enlace', () {
-      const body = '{"query":{"search":[{"title":"Ciudad de México","snippet":"x"}]}}';
-      expect(WikipediaProvider.parse(body).single.url, 'https://es.wikipedia.org/wiki/Ciudad_de_M%C3%A9xico');
+      const body =
+          '{"query":{"search":[{"title":"Ciudad de México","snippet":"x"}]}}';
+      expect(WikipediaProvider.parse(body).single.url,
+          'https://es.wikipedia.org/wiki/Ciudad_de_M%C3%A9xico');
     });
   });
 
@@ -82,7 +93,8 @@ void main() {
     test('usa el primer proveedor que devuelva resultados', () async {
       final a = _FakeProvider('A', () async => [_source]);
       final b = _FakeProvider('B', () async => [_source]);
-      final outcome = await WebSearchService.custom([a, b]).search('capital de Mongolia');
+      final outcome =
+          await WebSearchService.custom([a, b]).search('capital de Mongolia');
       expect(outcome.provider, 'A');
       expect(b.calls, 0);
     });
@@ -90,7 +102,8 @@ void main() {
     test('pasa al respaldo si el primero falla', () async {
       final a = _FakeProvider('A', () async => throw Exception('HTTP 202'));
       final b = _FakeProvider('B', () async => [_source]);
-      final outcome = await WebSearchService.custom([a, b]).search('capital de Mongolia');
+      final outcome =
+          await WebSearchService.custom([a, b]).search('capital de Mongolia');
       expect(outcome.provider, 'B');
       expect(outcome.hasResults, isTrue);
     });
@@ -102,12 +115,14 @@ void main() {
         if (calls == 1) throw Exception('HTTP 400');
         return [_source];
       });
-      final outcome = await WebSearchService.custom([flaky]).search('capital de Mongolia');
+      final outcome =
+          await WebSearchService.custom([flaky]).search('capital de Mongolia');
       expect(outcome.provider, 'A');
       expect(flaky.calls, 2);
     });
 
-    test('no reintenta indefinidamente: máximo dos intentos por proveedor', () async {
+    test('no reintenta indefinidamente: máximo dos intentos por proveedor',
+        () async {
       final broken = _FakeProvider('A', () async => throw Exception('caído'));
       await WebSearchService.custom([broken]).search('x');
       expect(broken.calls, 2);
@@ -120,12 +135,16 @@ void main() {
     });
 
     test('un tiempo agotado no se reintenta', () async {
-      final slow = _FakeProvider('lento', () => Future.delayed(const Duration(seconds: 2), () => [_source]));
-      await WebSearchService.custom([slow], timeout: const Duration(milliseconds: 50)).search('x');
+      final slow = _FakeProvider('lento',
+          () => Future.delayed(const Duration(seconds: 2), () => [_source]));
+      await WebSearchService.custom([slow],
+              timeout: const Duration(milliseconds: 50))
+          .search('x');
       expect(slow.calls, 1);
     });
 
-    test('si todos fallan devuelve un error legible y no lanza excepción', () async {
+    test('si todos fallan devuelve un error legible y no lanza excepción',
+        () async {
       final a = _FakeProvider('A', () async => throw Exception('boom'));
       final b = _FakeProvider('B', () async => []);
       final outcome = await WebSearchService.custom([a, b]).search('algo');
@@ -134,9 +153,12 @@ void main() {
     });
 
     test('un proveedor que se cuelga se corta por tiempo', () async {
-      final slow = _FakeProvider('lento', () => Future.delayed(const Duration(seconds: 5), () => [_source]));
+      final slow = _FakeProvider('lento',
+          () => Future.delayed(const Duration(seconds: 5), () => [_source]));
       final fast = _FakeProvider('rápido', () async => [_source]);
-      final outcome = await WebSearchService.custom([slow, fast], timeout: const Duration(milliseconds: 100)).search('x');
+      final outcome = await WebSearchService.custom([slow, fast],
+              timeout: const Duration(milliseconds: 100))
+          .search('x');
       expect(outcome.provider, 'rápido');
     });
 
@@ -152,7 +174,10 @@ void main() {
     test('numera las fuentes y respeta el límite de caracteres', () {
       final many = List.generate(
         6,
-        (i) => WebSource(title: 'Título $i', url: 'https://www.sitio$i.com/a', snippet: 'x' * 300),
+        (i) => WebSource(
+            title: 'Título $i',
+            url: 'https://www.sitio$i.com/a',
+            snippet: 'x' * 300),
       );
       final ctx = WebSearchService.buildContext(many, maxChars: 700);
       expect(ctx, startsWith('[1] Título 0 (sitio0.com)'));

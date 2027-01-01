@@ -1,14 +1,14 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../models/app_theme.dart';
-import '../../models/kai_persona.dart';
-import '../../services/kai_sprite_service.dart';
+import '../../models/hub_persona.dart';
+import '../../services/hub_sprite_service.dart';
 
-/// Widget reactivo para mostrar el avatar / sprite dinámico de Kai con soporte
+/// Widget reactivo para mostrar el avatar / sprite dinámico de Vantablack Hub con soporte
 /// para carga desde almacenamiento local (`/sprites/kai_<emotion>.webp|png`),
 /// transiciones animadas con [AnimatedSwitcher] y fallback visual elegante.
-class KaiAvatarView extends StatefulWidget {
-  final KaiEmotion emotion;
+class HubAvatarView extends StatefulWidget {
+  final HubEmotion emotion;
   final bool isThinking;
   final double size;
   final VoidCallback? onTap;
@@ -16,7 +16,7 @@ class KaiAvatarView extends StatefulWidget {
   final bool showLabel;
   final AppThemeData? theme;
 
-  const KaiAvatarView({
+  const HubAvatarView({
     super.key,
     required this.emotion,
     this.isThinking = false,
@@ -28,15 +28,17 @@ class KaiAvatarView extends StatefulWidget {
   });
 
   @override
-  State<KaiAvatarView> createState() => _KaiAvatarViewState();
+  State<HubAvatarView> createState() => _HubAvatarViewState();
 }
 
-class _KaiAvatarViewState extends State<KaiAvatarView> with SingleTickerProviderStateMixin {
+class _HubAvatarViewState extends State<HubAvatarView>
+    with SingleTickerProviderStateMixin {
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
   File? _localSpriteFile;
 
-  bool get _shouldPulse => widget.isThinking || widget.emotion == KaiEmotion.thinking;
+  bool get _shouldPulse =>
+      widget.isThinking || widget.emotion == HubEmotion.thinking;
 
   @override
   void initState() {
@@ -54,7 +56,7 @@ class _KaiAvatarViewState extends State<KaiAvatarView> with SingleTickerProvider
       _pulseController.repeat(reverse: true);
     }
 
-    KaiSpriteService.instance.addListener(_onSpriteServiceUpdated);
+    HubSpriteService.instance.addListener(_onSpriteServiceUpdated);
     _checkLocalSpriteDisk();
   }
 
@@ -65,7 +67,7 @@ class _KaiAvatarViewState extends State<KaiAvatarView> with SingleTickerProvider
   }
 
   @override
-  void didUpdateWidget(covariant KaiAvatarView oldWidget) {
+  void didUpdateWidget(covariant HubAvatarView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.emotion != widget.emotion) {
       _checkLocalSpriteDisk();
@@ -85,15 +87,16 @@ class _KaiAvatarViewState extends State<KaiAvatarView> with SingleTickerProvider
 
   @override
   void dispose() {
-    KaiSpriteService.instance.removeListener(_onSpriteServiceUpdated);
+    HubSpriteService.instance.removeListener(_onSpriteServiceUpdated);
     _pulseController.dispose();
     super.dispose();
   }
 
-  /// Busca el sprite en el almacenamiento local a través de KaiSpriteService.
+  /// Busca el sprite en el almacenamiento local a través de HubSpriteService.
   Future<void> _checkLocalSpriteDisk() async {
     try {
-      final spritePath = await KaiSpriteService.instance.getSpritePath(widget.emotion);
+      final spritePath =
+          await HubSpriteService.instance.getSpritePath(widget.emotion);
       File? foundFile;
       if (spritePath != null) {
         final f = File(spritePath);
@@ -134,7 +137,8 @@ class _KaiAvatarViewState extends State<KaiAvatarView> with SingleTickerProvider
         );
       },
       child: KeyedSubtree(
-        key: ValueKey('${widget.emotion.name}_${_localSpriteFile?.path ?? "fallback"}'),
+        key: ValueKey(
+            '${widget.emotion.name}_${_localSpriteFile?.path ?? "fallback"}'),
         child: _buildAvatarBody(moodColor),
       ),
     );
@@ -152,7 +156,8 @@ class _KaiAvatarViewState extends State<KaiAvatarView> with SingleTickerProvider
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: moodColor.withValues(alpha: (0.45 * val).clamp(0.0, 1.0)),
+                    color: moodColor.withValues(
+                        alpha: (0.45 * val).clamp(0.0, 1.0)),
                     blurRadius: 12 * val,
                     spreadRadius: 2 * val,
                   ),
@@ -190,7 +195,7 @@ class _KaiAvatarViewState extends State<KaiAvatarView> with SingleTickerProvider
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                "Kai",
+                "Vantablack Hub",
                 style: TextStyle(
                   color: widget.theme?.textColor ?? Colors.white,
                   fontWeight: FontWeight.bold,
@@ -229,7 +234,8 @@ class _KaiAvatarViewState extends State<KaiAvatarView> with SingleTickerProvider
         height: widget.size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: moodColor.withValues(alpha: 0.8), width: 1.8),
+          border:
+              Border.all(color: moodColor.withValues(alpha: 0.8), width: 1.8),
           boxShadow: [
             BoxShadow(
               color: moodColor.withValues(alpha: 0.3),

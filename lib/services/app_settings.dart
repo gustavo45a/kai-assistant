@@ -11,7 +11,7 @@ class AppSettings {
   static const String keyCustomAccentColor = 'custom_accent_color';
   static const String keyCustomBgImagePath = 'custom_bg_image_path';
 
-  /// Indica si el usuario ya completó el Setup Inicial de Kai.
+  /// Indica si el usuario ya completó el Setup Inicial de Vantablack Hub.
   static Future<bool> hasCompletedOnboarding() async {
     final prefs = await SharedPreferences.getInstance();
     if (prefs.containsKey(keyHasCompletedOnboarding)) {
@@ -25,7 +25,7 @@ class AppSettings {
     return false;
   }
 
-  /// Guarda el setup inicial completo del usuario y de Kai.
+  /// Guarda el setup inicial completo del usuario y de Vantablack Hub.
   static Future<void> completeSetup({
     required String username,
     required String dialect,
@@ -42,7 +42,8 @@ class AppSettings {
   }
 
   /// Compatibilidad para flujos rápidos
-  static Future<void> completeOnboarding(String username, AppThemeStyle theme) async {
+  static Future<void> completeOnboarding(
+      String username, AppThemeStyle theme) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(keyHasCompletedOnboarding, true);
     await prefs.setBool(keyFirstLaunch, false);

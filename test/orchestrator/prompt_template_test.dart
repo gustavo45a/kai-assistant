@@ -9,28 +9,54 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('PromptTemplate.format', () {
-    const history = [ChatTurn('user', 'Hola'), ChatTurn('assistant', 'Hola, ¿qué tal?')];
+    const history = [
+      ChatTurn('user', 'Hola'),
+      ChatTurn('assistant', 'Hola, ¿qué tal?')
+    ];
 
     test('ChatML', () {
-      final p = PromptTemplate.chatml.format(system: 'SYS', history: history, userPrompt: 'Pregunta');
+      final p = PromptTemplate.chatml
+          .format(system: 'SYS', history: history, userPrompt: 'Pregunta');
       expect(p, startsWith('<|im_start|>system\nSYS\n<|im_end|>'));
       expect(p, contains('<|im_start|>assistant\nHola, ¿qué tal?\n<|im_end|>'));
-      expect(p, endsWith('<|im_start|>user\nPregunta\n<|im_end|>\n<|im_start|>assistant\n'));
+      expect(
+          p,
+          endsWith(
+              '<|im_start|>user\nPregunta\n<|im_end|>\n<|im_start|>assistant\n'));
     });
 
-    test('Llama 3: usa cabeceras y <|eot_id|>, sin repetir el token de inicio', () {
-      final p = PromptTemplate.llama3.format(system: 'SYS', history: history, userPrompt: 'Pregunta');
-      expect(p, startsWith('<|start_header_id|>system<|end_header_id|>\n\nSYS<|eot_id|>'));
-      expect(p, contains('<|start_header_id|>user<|end_header_id|>\n\nHola<|eot_id|>'));
-      expect(p, endsWith('<|start_header_id|>user<|end_header_id|>\n\nPregunta<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n'));
+    test('Llama 3: usa cabeceras y <|eot_id|>, sin repetir el token de inicio',
+        () {
+      final p = PromptTemplate.llama3
+          .format(system: 'SYS', history: history, userPrompt: 'Pregunta');
+      expect(
+          p,
+          startsWith(
+              '<|start_header_id|>system<|end_header_id|>\n\nSYS<|eot_id|>'));
+      expect(
+          p,
+          contains(
+              '<|start_header_id|>user<|end_header_id|>\n\nHola<|eot_id|>'));
+      expect(
+          p,
+          endsWith(
+              '<|start_header_id|>user<|end_header_id|>\n\nPregunta<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n'));
       expect(p, isNot(contains('<|begin_of_text|>')));
     });
 
-    test('DeepSeek R1: sistema al inicio, User/Assistant de ancho completo y <think> abierto', () {
-      final p = PromptTemplate.deepseek.format(system: 'SYS', history: history, userPrompt: 'Pregunta');
-      expect(p, startsWith('SYS<｜User｜>Hola<｜Assistant｜>Hola, ¿qué tal?<｜end▁of▁sentence｜>'));
-      expect(p, endsWith('<｜User｜>Pregunta$deepseekUserHint<｜Assistant｜><think>\n'));
-      expect(p, contains('español'), reason: 'el modelo debe razonar en español');
+    test(
+        'DeepSeek R1: sistema al inicio, User/Assistant de ancho completo y <think> abierto',
+        () {
+      final p = PromptTemplate.deepseek
+          .format(system: 'SYS', history: history, userPrompt: 'Pregunta');
+      expect(
+          p,
+          startsWith(
+              'SYS<｜User｜>Hola<｜Assistant｜>Hola, ¿qué tal?<｜end▁of▁sentence｜>'));
+      expect(p,
+          endsWith('<｜User｜>Pregunta$deepseekUserHint<｜Assistant｜><think>\n'));
+      expect(p, contains('español'),
+          reason: 'el modelo debe razonar en español');
     });
   });
 
@@ -52,32 +78,66 @@ void main() {
     });
 
     test('sin fuentes no agrega ninguna instrucción de fuentes', () {
-      final p = llm.buildPrompt(prompt: 'Hola', variables: _vars, template: PromptTemplate.chatml, overrideContextSize: 2048);
+      final p = llm.buildPrompt(
+          prompt: 'Hola',
+          variables: _vars,
+          template: PromptTemplate.chatml,
+          overrideContextSize: 2048);
       expect(p, isNot(contains('FUENTES')));
     });
 
     test('la especialidad añade sus instrucciones al sistema', () {
-      final code = llm.buildPrompt(prompt: 'x', variables: _vars, template: PromptTemplate.chatml, role: AgentRole.code, overrideContextSize: 2048);
+      final code = llm.buildPrompt(
+          prompt: 'x',
+          variables: _vars,
+          template: PromptTemplate.chatml,
+          role: AgentRole.code,
+          overrideContextSize: 2048);
       expect(code, contains('ESPECIALIDAD ACTIVA: PROGRAMACIÓN'));
-      final general = llm.buildPrompt(prompt: 'x', variables: _vars, template: PromptTemplate.chatml, overrideContextSize: 2048);
+      final general = llm.buildPrompt(
+          prompt: 'x',
+          variables: _vars,
+          template: PromptTemplate.chatml,
+          overrideContextSize: 2048);
       expect(general, isNot(contains('ESPECIALIDAD ACTIVA')));
     });
 
-    test('con contexto de 1024 tokens el prompt de sistema es compacto y ya no pide etiquetas de emoción', () {
-      final small = llm.buildPrompt(prompt: 'x', variables: _vars, template: PromptTemplate.chatml, overrideContextSize: 1024);
-      final big = llm.buildPrompt(prompt: 'x', variables: _vars, template: PromptTemplate.chatml, overrideContextSize: 2048);
+    test(
+        'con contexto de 1024 tokens el prompt de sistema es compacto y ya no pide etiquetas de emoción',
+        () {
+      final small = llm.buildPrompt(
+          prompt: 'x',
+          variables: _vars,
+          template: PromptTemplate.chatml,
+          overrideContextSize: 1024);
+      final big = llm.buildPrompt(
+          prompt: 'x',
+          variables: _vars,
+          template: PromptTemplate.chatml,
+          overrideContextSize: 2048);
       expect(small.length, lessThan(big.length ~/ 2));
       expect(small, isNot(contains('[emo:')));
       expect(small, contains('Alex'));
     });
 
-    test('el prompt nunca excede el presupuesto, ni con fuentes e historial largos', () {
-      final history = List.generate(10, (i) => {'sender': i.isEven ? 'user' : 'assistant', 'text': 'Mensaje largo número $i ${'palabra ' * 80}'});
+    test(
+        'el prompt nunca excede el presupuesto, ni con fuentes e historial largos',
+        () {
+      final history = List.generate(
+          10,
+          (i) => {
+                'sender': i.isEven ? 'user' : 'assistant',
+                'text': 'Mensaje largo número $i ${'palabra ' * 80}'
+              });
       for (final ctx in [1024, 2048]) {
         for (final role in AgentRole.values) {
           final p = llm.buildPrompt(
             prompt: 'Pregunta ${'detalle ' * 40}',
-            variables: {..._vars, 'memoriaAprendida': List.generate(20, (i) => 'Recuerdo número $i del usuario con detalle')},
+            variables: {
+              ..._vars,
+              'memoriaAprendida': List.generate(
+                  20, (i) => 'Recuerdo número $i del usuario con detalle')
+            },
             history: history,
             template: PromptTemplate.llama3,
             role: role,
@@ -88,12 +148,15 @@ void main() {
           final reserved = role.maxTokens.clamp(128, ctx - 320);
           // ~3.2 caracteres por token; debe caber con el espacio reservado para responder.
           final promptTokens = p.length / 3.2;
-          expect(promptTokens + reserved, lessThanOrEqualTo(ctx * 1.12), reason: 'ctx=$ctx role=$role len=${p.length}');
+          expect(promptTokens + reserved, lessThanOrEqualTo(ctx * 1.12),
+              reason: 'ctx=$ctx role=$role len=${p.length}');
         }
       }
     });
 
-    test('la conversación del historial siempre empieza con un mensaje del usuario', () {
+    test(
+        'la conversación del historial siempre empieza con un mensaje del usuario',
+        () {
       final p = llm.buildPrompt(
         prompt: 'Nueva',
         variables: _vars,

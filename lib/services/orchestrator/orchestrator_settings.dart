@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Cuándo Kai puede consultar internet.
+/// Cuándo Vantablack Hub puede consultar internet.
 enum WebSearchMode {
   /// Nunca: todo se queda en el dispositivo.
   off,
@@ -28,7 +28,7 @@ extension WebSearchModeInfo on WebSearchMode {
   String get description {
     switch (this) {
       case WebSearchMode.off:
-        return 'Kai responde solo con lo que sabe. Nada sale de tu dispositivo.';
+        return 'Vantablack Hub responde solo con lo que sabe. Nada sale de tu dispositivo.';
       case WebSearchMode.auto:
         return 'Busca cuando lo pides o cuando el tema necesita datos actuales.';
       case WebSearchMode.always:
@@ -57,6 +57,7 @@ class OrchestratorSettings extends ChangeNotifier {
   static const String keyVerify = 'orchestrator_verify';
   static const String keyDebate = 'orchestrator_debate';
   static const String keyWiki = 'orchestrator_wiki';
+  static const String keyGpu = 'orchestrator_gpu';
 
   bool _enabled = true;
   WebSearchMode _webSearch = WebSearchMode.auto;
@@ -64,6 +65,7 @@ class OrchestratorSettings extends ChangeNotifier {
   bool _verify = false;
   bool _debate = false;
   bool _wiki = true;
+  bool _gpu = true;
   bool _loaded = false;
 
   /// Elegir automáticamente el modelo especialista según el mensaje.
@@ -80,6 +82,9 @@ class OrchestratorSettings extends ChangeNotifier {
   /// Usar la Wikipedia sin conexión (si hay paquete instalado) para responder preguntas de datos.
   bool get wiki => _wiki;
 
+  /// PC: usar la tarjeta gráfica (VRAM) para el modelo. Si no está disponible, se usa la CPU.
+  bool get gpu => _gpu;
+
   Future<void> init() async {
     if (_loaded) return;
     try {
@@ -88,6 +93,7 @@ class OrchestratorSettings extends ChangeNotifier {
       _verify = prefs.getBool(keyVerify) ?? false;
       _debate = prefs.getBool(keyDebate) ?? false;
       _wiki = prefs.getBool(keyWiki) ?? true;
+      _gpu = prefs.getBool(keyGpu) ?? true;
       final engineName = prefs.getString(keyEngine);
       _engine = EngineMode.values.firstWhere((m) => m.name == engineName,
           orElse: () => EngineMode.auto);
@@ -127,6 +133,13 @@ class OrchestratorSettings extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(keyWiki, value);
+  }
+
+  Future<void> setGpu(bool value) async {
+    _gpu = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(keyGpu, value);
   }
 
   Future<void> setEngine(EngineMode mode) async {

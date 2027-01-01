@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:vantablack_hub/ui/kai_icons.dart';
+import 'package:vantablack_hub/ui/hub_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vantablack_hub/models/app_theme.dart';
@@ -14,7 +14,8 @@ void main() {
       SharedPreferences.setMockInitialValues({});
     });
 
-    testWidgets('Renders Kai Live screen elements and controls', (WidgetTester tester) async {
+    testWidgets('Renders Vantablack Hub Live screen elements and controls',
+        (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: LiveModeScreen(
@@ -28,7 +29,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       // Verificar elementos de cabecera y título
-      expect(find.text("KAI LIVE"), findsOneWidget);
+      expect(find.text("VANTABLACK LIVE"), findsOneWidget);
       expect(find.textContaining("Huella de voz"), findsOneWidget);
 
       // Verificar que el widget de avatar o fallback está renderizado
@@ -38,7 +39,8 @@ void main() {
       expect(find.byType(GestureDetector), findsWidgets);
     });
 
-    testWidgets('Tapping mode switch toggles student and normal mode', (WidgetTester tester) async {
+    testWidgets('Tapping mode switch toggles student and normal mode',
+        (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: LiveModeScreen(
@@ -52,13 +54,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       // Buscar botón de modo y pulsar
-      final modeBtn = find.byIcon(KaiIcons.bolt_rounded);
+      final modeBtn = find.byIcon(HubIcons.bolt_rounded);
       expect(modeBtn, findsOneWidget);
 
       await tester.tap(modeBtn);
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.byIcon(KaiIcons.school_rounded), findsOneWidget);
+      expect(find.byIcon(HubIcons.school_rounded), findsOneWidget);
     });
   });
 }
