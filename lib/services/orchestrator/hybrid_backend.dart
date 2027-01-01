@@ -5,6 +5,8 @@ import '../../models/prompt_template.dart';
 import '../device_profile.dart';
 import '../local_llm_service.dart';
 import '../z_engine_service.dart';
+import '../desktop/llama_server_manager.dart';
+import 'desktop_backend.dart';
 import 'orchestrator_service.dart';
 import 'orchestrator_settings.dart';
 
@@ -59,6 +61,23 @@ class HybridBackend implements OrchestratorBackend {
   /// Configuración real de la app.
   factory HybridBackend.standard() {
     final llm = LocalLLMService.instance;
+    // PC (Windows / Linux): llama-server con GPU Vulkan. Android: llama.cpp y el motor Z nativos.
+    if (LlamaServerManager.supported) {
+      final desktop = DesktopLlamaBackend(
+        server: LlamaServerManager.instance,
+        buildPrompt: llm.buildPrompt,
+        contextSize: () => DeviceProfile.instance.llmContextSize,
+        useGpu: () => OrchestratorSettings.instance.gpu,
+      );
+      return HybridBackend(
+        llama: desktop,
+        z: ZEngineService.instance,
+        unloadLlama: desktop.unload,
+        buildPrompt: llm.buildPrompt,
+        mode: () => EngineMode.llama,
+        contextSize: () => DeviceProfile.instance.llmContextSize,
+      );
+    }
     return HybridBackend(
       llama: LocalLlmBackend(llm),
       z: ZEngineService.instance,

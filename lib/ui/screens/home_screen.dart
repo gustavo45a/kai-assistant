@@ -22,6 +22,7 @@ import 'image_studio_screen.dart';
 import '../../services/storage_service.dart';
 import '../../services/widget_service.dart';
 import '../../services/wiki/wikipack_service.dart';
+import '../../services/desktop/llama_server_manager.dart';
 import '../../models/app_theme.dart';
 import '../../models/local_model.dart';
 import '../../models/chat_thread.dart';
@@ -69,8 +70,8 @@ class VantablackHome extends StatefulWidget {
 }
 
 class _VantablackHomeState extends State<VantablackHome> {
-  final String _versionHub = "3.9.1";
-  final int _currentBuildNumber = 54;
+  final String _versionHub = "3.10.0";
+  final int _currentBuildNumber = 55;
   // APK publicado por CI en la última release de GitHub; version.json puede indicar otra URL en "url".
   String _urlApkRemoto = "https://github.com/gustavo45a/kai-assistant/releases/latest/download/vantablack_hub.apk";
   final GlobalKey _repaintBoundaryKey = GlobalKey();
@@ -150,7 +151,8 @@ class _VantablackHomeState extends State<VantablackHome> {
         await _cargarDatosDesdeDisco();
 
         // Inicialización en background si el modelo local ya existe
-        if (_activeThread.rutaModeloLocal != null && File(_activeThread.rutaModeloLocal!).existsSync()) {
+        // En PC el orquestador carga el modelo cuando hace falta (llama-server); aquí solo aplica a Android.
+        if (!LlamaServerManager.supported && _activeThread.rutaModeloLocal != null && File(_activeThread.rutaModeloLocal!).existsSync()) {
           try {
             final chatModel = ModelCatalog.byId(_modelosDisponibles, _activeThread.iaModel);
             await LocalLLMService.instance.initializeRealModel(
@@ -477,12 +479,14 @@ class _VantablackHomeState extends State<VantablackHome> {
       if (isGeneral) {
         thread.iaModel = targetModel.id;
         thread.rutaModeloLocal = filePath;
-        await LocalLLMService.instance.initializeRealModel(
-          filePath,
-          threads: DeviceProfile.instance.llmThreads,
-          template: targetModel.template,
-          modelId: targetModel.id,
-        );
+        if (!LlamaServerManager.supported) {
+          await LocalLLMService.instance.initializeRealModel(
+            filePath,
+            threads: DeviceProfile.instance.llmThreads,
+            template: targetModel.template,
+            modelId: targetModel.id,
+          );
+        }
         thread.modeloInicializado = true;
       }
 

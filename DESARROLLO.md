@@ -17,6 +17,7 @@ Documento vivo con lo que se construyó, cómo funciona y cómo probarlo. Últim
 | 3.8.1 | Botón para fijar el widget del zorrito desde la app (Android `requestPinAppWidget`) y diagnóstico de widgets |
 | 3.9.0 | Wikipedia sin conexión (paquete compacto de 2,8 GB, búsqueda por título e índice de texto, descarga reanudable) |
 | 3.9.1 | Rendimiento del motor Z: caché de prefijo (primer token de 23 s a 1,6 s en preguntas siguientes), núcleos más rápidos, SDOT en arm64 y reparto dinámico de hilos (ver 5f) |
+| 3.10.0 | PC: motor con la tarjeta gráfica (llama-server + Vulkan) y firma de código del zip de Windows (CI) |
 
 La próxima versión (rama `claude/revisar-app-loqmst`) incluye **Z Imagen** y el **Modo Live rápido** (secciones 4 y 5).
 
@@ -129,6 +130,31 @@ Qué se cambió (`zia_kernel/zia_engine.c`, repo privado):
 Verificación: salida idéntica a la del motor anterior en 4 prompts (incluidos los de caché reutilizada); el código arm64 se probó con un emulador (qemu): con SDOT (`arm64-sdot`) y sin SDOT (`base`) responde igual que x86. **No hay medidas de velocidad en la tablet**: el emulador no mide rendimiento. La ganancia de SDOT es teórica (menos instrucciones por producto punto) hasta medirla en el dispositivo.
 
 Pendiente (ideas, aún sin hacer): fusionar el desempaquetado con el producto punto en generación, instrucción I8MM (`smmla`) para procesar el prompt, reordenar los pesos por bloques (como el reempaquetado de llama.cpp), ajustar hilos/afinidad a los núcleos grandes tras medir en la tablet.
+
+## 5g. Motor de PC con la tarjeta gráfica (Windows / Linux)
+
+**Problema**: la versión de PC no usaba la VRAM porque no tenía ningún motor de inferencia. Los modelos los corre el plugin `llama_flutter_android` (solo Android/iOS) y el motor Z solo se compila para Android arm64; el zip de Windows no podía ejecutar modelos.
+
+**Solución**: `llama-server` (servidor oficial de llama.cpp) con la build **Vulkan**, que carga el modelo en la VRAM de NVIDIA, AMD o Intel sin depender de CUDA.
+
+* `LlamaServerManager` (`lib/services/desktop/`): localiza `llama-server` (junto a la app, dentro del zip, o en la carpeta de datos), lo descarga de la última release de llama.cpp si falta, lo arranca en `127.0.0.1` con un puerto libre (`-ngl auto`: tantas capas a la VRAM como quepan; `-np 1` para no repartir el contexto) y espera a `/health`. Si con GPU falla, **reintenta en CPU** y lo dice. Lee de la salida del servidor qué GPU usa y cuántas capas están en la VRAM (`status`).
+* `DesktopLlamaBackend`: mismo contrato que el motor de Android. Construye el prompt con la misma plantilla del modelo, lo convierte en tokens con `/tokenize` (sin BOS automático: Llama 3 ya lo trae) y llama a `/completion` en streaming. Cancelar cierra la conexión. Descargar el modelo libera la VRAM.
+* Panel del orquestador → *Motor de PC*: interruptor "Usar la tarjeta gráfica (VRAM)", estado (`GPU: 17/17 capas en la VRAM — NVIDIA…`) y botón para descargar/actualizar el motor.
+* El workflow de Windows incluye `llama-server` (Vulkan) en el zip (`llama-server/`); si esa descarga falla, la app lo descarga al primer uso.
+* Probado con un `llama-server` real compilado en CPU en Linux (`LLAMA_SERVER_BIN` + `LLAMA_TEST_MODEL` en `test/desktop`): arranque, streaming, cancelación y descarga. **La parte de GPU/Vulkan no se pudo probar aquí (no hay GPU)**: depende de `-ngl auto` y del controlador Vulkan del PC.
+
+## 5h. Firma de código del zip de Windows
+
+La advertencia de "descarga peligrosa / editor desconocido" (SmartScreen) sale porque el programa **no está firmado** y porque Windows aún no lo conoce (reputación). El CI (`build_windows.yml`, paso *Sign Windows binaries*) firma el `.exe` y las `.dll` propias con `signtool` cuando existen los secretos `WINDOWS_PFX_BASE64` y `WINDOWS_PFX_PASSWORD`; sin ellos avisa y sigue.
+
+Opciones para obtener el certificado:
+
+1. **Autofirmado (gratis, solo para tu PC)**: `scripts/windows/crear_certificado_local.ps1` crea el certificado y lo instala como de confianza en *ese* PC. Quita el aviso de "editor desconocido" ahí, pero **no en otros equipos**.
+2. **Azure Trusted Signing (~10 USD/mes)**: firma real con reputación inmediata; requiere verificar la identidad (persona u organización). Se integra con una acción de GitHub.
+3. **Microsoft Store (19 USD una vez)**: empaquetar en MSIX; Microsoft lo firma y no hay aviso de SmartScreen. Pasa por la revisión de la tienda.
+4. Certificado OV/EV de una autoridad (≈ 200–500 USD/año): con OV el aviso persiste hasta que la descarga gana reputación; con EV desaparece de inmediato.
+
+Mientras tanto, para abrir el zip sin firmar: clic derecho en el `.zip` → Propiedades → **Desbloquear** antes de extraerlo (o "Conservar" en el navegador y "Más información → Ejecutar de todas formas" en SmartScreen).
 
 ## 6. Actualización automática (OTA)
 

@@ -7,6 +7,8 @@ import '../../services/orchestrator/model_catalog.dart';
 import '../../services/orchestrator/orchestrator_settings.dart';
 import 'chat/chat_style.dart';
 import 'storage_picker.dart';
+import 'desktop_engine_picker.dart';
+import '../../services/desktop/llama_server_manager.dart';
 import 'wiki_pack_picker.dart';
 import 'package:vantablack_hub/ui/kai_icons.dart';
 
@@ -255,6 +257,10 @@ class OrchestratorSheet extends StatelessWidget {
                   },
                 ),
                 const SizedBox(height: 8),
+                if (LlamaServerManager.supported) ...[
+                  DesktopEnginePicker(colors: colors, settings: settings),
+                  const SizedBox(height: 12),
+                ],
                 StoragePicker(colors: colors),
                 const SizedBox(height: 12),
                 WikiPackPicker(colors: colors, settings: settings),
