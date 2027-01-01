@@ -37,7 +37,7 @@ LocalModel _model(PromptTemplate t) =>
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('kai/zengine');
+  const channel = MethodChannel('hub/zengine');
   late List<String> calls;
   late bool zAvailable;
   late bool zLoadOk;

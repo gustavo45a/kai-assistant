@@ -1,6 +1,6 @@
 /*
  * Puente JNI entre la app (Kotlin) y el motor Z. Este archivo no contiene código del motor:
- * solo llama a su API pública (z_for_ia_*). Sin el motor (KAI_HAS_Z sin definir) todas las
+ * solo llama a su API pública (z_for_ia_*). Sin el motor (ZYNOOX_HAS_Z sin definir) todas las
  * funciones responden "no disponible".
  */
 #include <jni.h>
@@ -11,18 +11,18 @@
 
 #define JNI_FN(name) Java_com_tuproyecto_kai_kai_1app_ZEngine_##name
 
-#ifdef KAI_HAS_Z
-#ifndef KAI_Z_KIND
-#define KAI_Z_KIND 1
+#ifdef ZYNOOX_HAS_Z
+#ifndef ZYNOOX_Z_KIND
+#define ZYNOOX_Z_KIND 1
 #endif
 #include <omp.h>
 #include <stdatomic.h>
 #include "z_for_ia.h"
-#if KAI_Z_KIND == 2
+#if ZYNOOX_Z_KIND == 2
 extern void z_for_ia_set_context(int n);
 extern void z_for_ia_set_threads(int n);
 #endif
-#ifdef KAI_HAS_ZIMAGE
+#ifdef ZYNOOX_HAS_ZIMAGE
 #include "zia_image.h"
 #endif
 
@@ -58,7 +58,7 @@ static int on_token(int token_id, const char *piece, void *user) {
 
 JNIEXPORT jboolean JNICALL JNI_FN(nativeAvailable)(JNIEnv *env, jclass cls) {
   (void)env; (void)cls;
-#ifdef KAI_HAS_Z
+#ifdef ZYNOOX_HAS_Z
   return JNI_TRUE;
 #else
   return JNI_FALSE;
@@ -68,8 +68,8 @@ JNIEXPORT jboolean JNICALL JNI_FN(nativeAvailable)(JNIEnv *env, jclass cls) {
 /* 0: sin motor; 1: motor anterior (solo ChatML); 2: motor portable (Llama, Qwen, DeepSeek). */
 JNIEXPORT jint JNICALL JNI_FN(nativeKind)(JNIEnv *env, jclass cls) {
   (void)env; (void)cls;
-#ifdef KAI_HAS_Z
-  return KAI_Z_KIND;
+#ifdef ZYNOOX_HAS_Z
+  return ZYNOOX_Z_KIND;
 #else
   return 0;
 #endif
@@ -77,11 +77,11 @@ JNIEXPORT jint JNICALL JNI_FN(nativeKind)(JNIEnv *env, jclass cls) {
 
 JNIEXPORT jboolean JNICALL JNI_FN(nativeLoad)(JNIEnv *env, jclass cls, jstring path, jint threads, jint contextSize) {
   (void)cls;
-#ifdef KAI_HAS_Z
+#ifdef ZYNOOX_HAS_Z
   if (!path) return JNI_FALSE;
   if (g_ctx) { z_for_ia_free(g_ctx); g_ctx = NULL; }
   if (threads > 0) omp_set_num_threads(threads);
-#if KAI_Z_KIND == 2
+#if ZYNOOX_Z_KIND == 2
   if (contextSize > 0) z_for_ia_set_context(contextSize);
 #endif
   const char *p = (*env)->GetStringUTFChars(env, path, NULL);
@@ -99,7 +99,7 @@ JNIEXPORT jboolean JNICALL JNI_FN(nativeLoad)(JNIEnv *env, jclass cls, jstring p
 JNIEXPORT jint JNICALL JNI_FN(nativeGenerate)(JNIEnv *env, jclass cls, jstring prompt, jfloat temperature, jint topK,
                                               jfloat topP, jfloat repeatPenalty, jint maxTokens, jobject listener) {
   (void)cls;
-#ifdef KAI_HAS_Z
+#ifdef ZYNOOX_HAS_Z
   if (!g_ctx || !prompt || !listener) return -1;
   jclass lc = (*env)->GetObjectClass(env, listener);
   jmethodID mid = (*env)->GetMethodID(env, lc, "onToken", "([B)Z");
@@ -131,33 +131,33 @@ JNIEXPORT jint JNICALL JNI_FN(nativeGenerate)(JNIEnv *env, jclass cls, jstring p
 
 JNIEXPORT void JNICALL JNI_FN(nativeStop)(JNIEnv *env, jclass cls) {
   (void)env; (void)cls;
-#ifdef KAI_HAS_Z
+#ifdef ZYNOOX_HAS_Z
   atomic_store(&g_stop, 1);
 #endif
 }
 
 JNIEXPORT void JNICALL JNI_FN(nativeFree)(JNIEnv *env, jclass cls) {
   (void)env; (void)cls;
-#ifdef KAI_HAS_Z
+#ifdef ZYNOOX_HAS_Z
   if (g_ctx) { z_for_ia_free(g_ctx); g_ctx = NULL; }
 #endif
 }
 
 /* ---------------------------------------------------------------------------------------------
- * Generación de imágenes (Z Imagen). Sin KAI_HAS_ZIMAGE todo responde "no disponible".
+ * Generación de imágenes (Z Imagen). Sin ZYNOOX_HAS_ZIMAGE todo responde "no disponible".
  * ------------------------------------------------------------------------------------------- */
 #define JNI_IMG(name) Java_com_tuproyecto_kai_kai_1app_ZEngine_##name
 
 JNIEXPORT jboolean JNICALL JNI_IMG(nativeImageAvailable)(JNIEnv *env, jclass cls) {
   (void)env; (void)cls;
-#ifdef KAI_HAS_ZIMAGE
+#ifdef ZYNOOX_HAS_ZIMAGE
   return JNI_TRUE;
 #else
   return JNI_FALSE;
 #endif
 }
 
-#ifdef KAI_HAS_ZIMAGE
+#ifdef ZYNOOX_HAS_ZIMAGE
 static atomic_int g_img_cancel = 0;
 typedef struct { JNIEnv *env; jobject listener; jmethodID on_progress; } ImgState;
 
@@ -174,7 +174,7 @@ static int img_progress(void *user, int step, int total, const char *msg) {
 
 JNIEXPORT jboolean JNICALL JNI_IMG(nativeImageLoad)(JNIEnv *env, jclass cls, jstring dir, jint threads) {
   (void)cls;
-#ifdef KAI_HAS_ZIMAGE
+#ifdef ZYNOOX_HAS_ZIMAGE
   if (!dir) return JNI_FALSE;
   z_image_free();
   if (threads > 0) z_image_set_threads(threads);
@@ -193,7 +193,7 @@ JNIEXPORT jboolean JNICALL JNI_IMG(nativeImageLoad)(JNIEnv *env, jclass cls, jst
 JNIEXPORT jbyteArray JNICALL JNI_IMG(nativeImageGenerate)(JNIEnv *env, jclass cls, jstring prompt, jint size, jint steps,
                                                           jlong seed, jobject listener) {
   (void)cls;
-#ifdef KAI_HAS_ZIMAGE
+#ifdef ZYNOOX_HAS_ZIMAGE
   if (!prompt || !listener || size < 128 || size > 1024) return NULL;
   jclass lc = (*env)->GetObjectClass(env, listener);
   jmethodID mid = (*env)->GetMethodID(env, lc, "onProgress", "(IILjava/lang/String;)Z");
@@ -222,14 +222,14 @@ JNIEXPORT jbyteArray JNICALL JNI_IMG(nativeImageGenerate)(JNIEnv *env, jclass cl
 
 JNIEXPORT void JNICALL JNI_IMG(nativeImageCancel)(JNIEnv *env, jclass cls) {
   (void)env; (void)cls;
-#ifdef KAI_HAS_ZIMAGE
+#ifdef ZYNOOX_HAS_ZIMAGE
   atomic_store(&g_img_cancel, 1);
 #endif
 }
 
 JNIEXPORT void JNICALL JNI_IMG(nativeImageFree)(JNIEnv *env, jclass cls) {
   (void)env; (void)cls;
-#ifdef KAI_HAS_ZIMAGE
+#ifdef ZYNOOX_HAS_ZIMAGE
   z_image_free();
 #endif
 }

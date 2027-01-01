@@ -33,7 +33,8 @@ class ChatThread {
         title: json['title'],
         iaModel: json['iaModel'],
         messages: List<Map<String, String>>.from(
-          (json['messages'] as List).map((item) => Map<String, String>.from(item)),
+          (json['messages'] as List)
+              .map((item) => Map<String, String>.from(item)),
         ),
         modeloInicializado: json['modeloInicializado'] ?? false,
         rutaModeloLocal: json['rutaModeloLocal'],

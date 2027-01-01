@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:vantablack_hub/ui/kai_icons.dart';
+import 'package:vantablack_hub/ui/hub_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,15 +20,20 @@ void main() {
           modeloInicializado: true,
           messages: [
             {'sender': 'system', 'text': 'Sistema iniciado.'},
-            {'sender': 'user', 'text': 'Hola KAI'},
-            {'sender': 'bot', 'text': 'Hola Gustavo, ¿en qué puedo ayudarte hoy?'},
+            {'sender': 'user', 'text': 'Hola Vantablack Hub'},
+            {
+              'sender': 'bot',
+              'text': 'Hola Gustavo, ¿en qué puedo ayudarte hoy?'
+            },
           ],
         ).toJson(),
       ]),
     });
   });
 
-  Widget buildTestWidget({Size size = const Size(800, 400), EdgeInsets viewInsets = EdgeInsets.zero}) {
+  Widget buildTestWidget(
+      {Size size = const Size(800, 400),
+      EdgeInsets viewInsets = EdgeInsets.zero}) {
     return MaterialApp(
       home: MediaQuery(
         data: MediaQueryData(
@@ -44,7 +49,8 @@ void main() {
     );
   }
 
-  testWidgets('Scaffold has resizeToAvoidBottomInset set to true', (WidgetTester tester) async {
+  testWidgets('Scaffold has resizeToAvoidBottomInset set to true',
+      (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1600, 800);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(() => tester.view.resetPhysicalSize());
@@ -59,7 +65,9 @@ void main() {
     expect(scaffold.resizeToAvoidBottomInset, isTrue);
   });
 
-  testWidgets('Landscape mode renders 2-column layout with scrollable sidebar and chat area', (WidgetTester tester) async {
+  testWidgets(
+      'Landscape mode renders 2-column layout with scrollable sidebar and chat area',
+      (WidgetTester tester) async {
     // Set landscape screen dimensions (width: 900, height: 420)
     tester.view.physicalSize = const Size(1800, 840);
     tester.view.devicePixelRatio = 2.0;
@@ -81,10 +89,12 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
 
     // Verify model badge is displayed
-    expect(find.byIcon(KaiIcons.memory_rounded), findsOneWidget);
+    expect(find.byIcon(HubIcons.memory_rounded), findsOneWidget);
   });
 
-  testWidgets('Landscape mode with on-screen keyboard (bottom insets) does not overflow', (WidgetTester tester) async {
+  testWidgets(
+      'Landscape mode with on-screen keyboard (bottom insets) does not overflow',
+      (WidgetTester tester) async {
     // Landscape with small height and keyboard up (380 height with 180 keyboard inset)
     tester.view.physicalSize = const Size(1600, 760);
     tester.view.devicePixelRatio = 2.0;
@@ -103,7 +113,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Portrait mode provides drawer on mobile screen widths', (WidgetTester tester) async {
+  testWidgets('Portrait mode provides drawer on mobile screen widths',
+      (WidgetTester tester) async {
     // Portrait mobile screen (width: 390, height: 844)
     tester.view.physicalSize = const Size(780, 1688);
     tester.view.devicePixelRatio = 2.0;
@@ -116,6 +127,6 @@ void main() {
     expect(scaffold.drawer, isNotNull);
 
     // Verify menu button is visible in top bar in mobile portrait
-    expect(find.byIcon(KaiIcons.menu_rounded), findsOneWidget);
+    expect(find.byIcon(HubIcons.menu_rounded), findsOneWidget);
   });
 }

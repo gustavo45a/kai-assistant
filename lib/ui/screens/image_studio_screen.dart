@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../../models/app_theme.dart';
 import '../../services/z_image_service.dart';
 import '../widgets/chat/chat_style.dart';
-import 'package:vantablack_hub/ui/kai_icons.dart';
+import 'package:vantablack_hub/ui/hub_icons.dart';
 
 /// Convierte la descripción del usuario (en español) en un prompt de imagen en inglés.
 /// Devuelve null si no se pudo (entonces se usa el texto tal cual).
@@ -179,7 +179,7 @@ class _ImageStudioScreenState extends State<ImageStudioScreen> {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Icon(KaiIcons.image_rounded, color: colors.accent),
+                Icon(HubIcons.image_rounded, color: colors.accent),
                 const SizedBox(width: 10),
                 Text('Modelo de imágenes',
                     style: TextStyle(
@@ -207,7 +207,7 @@ class _ImageStudioScreenState extends State<ImageStudioScreen> {
               ] else
                 FilledButton.icon(
                   onPressed: _download,
-                  icon: const Icon(KaiIcons.download_rounded, size: 18),
+                  icon: const Icon(HubIcons.download_rounded, size: 18),
                   label: const Text('Descargar modelo'),
                 ),
               if (_error != null) ...[
@@ -267,7 +267,7 @@ class _ImageStudioScreenState extends State<ImageStudioScreen> {
                   title: Text('Mejorar con IA',
                       style: TextStyle(color: colors.text, fontSize: 14)),
                   subtitle: Text(
-                      'Kai traduce y enriquece tu descripción (el modelo de imágenes entiende mejor el inglés).',
+                      'Vantablack Hub traduce y enriquece tu descripción (el modelo de imágenes entiende mejor el inglés).',
                       style: TextStyle(color: colors.muted, fontSize: 12)),
                 ),
               const SizedBox(height: 8),
@@ -283,7 +283,7 @@ class _ImageStudioScreenState extends State<ImageStudioScreen> {
               ] else
                 FilledButton.icon(
                   onPressed: _generate,
-                  icon: const Icon(KaiIcons.auto_awesome_rounded, size: 18),
+                  icon: const Icon(HubIcons.auto_awesome_rounded, size: 18),
                   label: const Text('Generar imagen'),
                 ),
               if (_error != null) ...[

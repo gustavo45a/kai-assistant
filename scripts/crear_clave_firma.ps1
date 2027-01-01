@@ -85,7 +85,7 @@ $clave = -join ($bytes | ForEach-Object { $_.ToString('x2') })
 $salida = & $keytool -genkeypair -storetype PKCS12 -keystore $almacen -alias $alias `
     -keyalg RSA -keysize 4096 -validity 10000 `
     -storepass $clave -keypass $clave `
-    -dname 'CN=Vantablack Hub, O=Kai Assistant' 2>&1
+    -dname 'CN=Vantablack Hub, O=Zynoox' 2>&1
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $almacen)) {
     Fallar ("keytool no pudo crear la clave:`n" + ($salida | Out-String))
 }

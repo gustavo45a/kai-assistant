@@ -4,7 +4,7 @@ import 'package:vantablack_hub/services/z_image_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('kai/zimage');
+  const channel = MethodChannel('hub/zimage');
 
   test('sin el motor de imágenes en la compilación, no está disponible',
       () async {

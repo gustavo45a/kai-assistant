@@ -1,33 +1,33 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../models/app_theme.dart';
-import '../../models/kai_persona.dart';
+import '../../models/hub_persona.dart';
 import '../../services/app_settings.dart';
 import '../../services/device_profile.dart';
 import '../../services/memory_service.dart';
-import '../../services/kai_tts_service.dart';
+import '../../services/hub_tts_service.dart';
 import '../../services/neural_tts_service.dart';
 import '../widgets/chat/chat_style.dart';
-import 'package:vantablack_hub/ui/kai_icons.dart';
+import 'package:vantablack_hub/ui/hub_icons.dart';
 
 /// Configuración inicial al estilo del Asistente de Configuración de Apple:
 /// un "Hola" multilingüe, títulos grandes, listas con palomita y un botón
 /// tipo píldora siempre en la parte inferior.
-class KaiSetupScreen extends StatefulWidget {
+class HubSetupScreen extends StatefulWidget {
   final AppThemeStyle initialTheme;
   final Function(String username, AppThemeStyle theme) onComplete;
 
-  const KaiSetupScreen({
+  const HubSetupScreen({
     super.key,
     required this.initialTheme,
     required this.onComplete,
   });
 
   @override
-  State<KaiSetupScreen> createState() => _KaiSetupScreenState();
+  State<HubSetupScreen> createState() => _HubSetupScreenState();
 }
 
-class _KaiSetupScreenState extends State<KaiSetupScreen> {
+class _HubSetupScreenState extends State<HubSetupScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
   static const int _totalPages = 6;
@@ -54,11 +54,19 @@ class _KaiSetupScreenState extends State<KaiSetupScreen> {
   Timer? _greetingTimer;
 
   static const List<Map<String, String>> _dialects = [
-    {"flag": "🌐", "name": "Español Neutro Internacional", "desc": "Claro y estándar para todos"},
+    {
+      "flag": "🌐",
+      "name": "Español Neutro Internacional",
+      "desc": "Claro y estándar para todos"
+    },
     {"flag": "🇲🇽", "name": "Español México", "desc": "Cercano y amigable"},
     {"flag": "🇪🇸", "name": "Español España", "desc": "Peninsular"},
     {"flag": "🇦🇷", "name": "Español Argentina", "desc": "Rioplatense"},
-    {"flag": "🇨🇴", "name": "Español Colombia", "desc": "Pausado y articulado"},
+    {
+      "flag": "🇨🇴",
+      "name": "Español Colombia",
+      "desc": "Pausado y articulado"
+    },
   ];
 
   static const List<Map<String, String>> _genderOptions = [
@@ -73,7 +81,8 @@ class _KaiSetupScreenState extends State<KaiSetupScreen> {
     _selectedTheme = widget.initialTheme;
     _greetingTimer = Timer.periodic(const Duration(milliseconds: 1800), (_) {
       if (mounted) {
-        setState(() => _greetingIndex = (_greetingIndex + 1) % _helloGreetings.length);
+        setState(() =>
+            _greetingIndex = (_greetingIndex + 1) % _helloGreetings.length);
       }
     });
   }
@@ -91,14 +100,18 @@ class _KaiSetupScreenState extends State<KaiSetupScreen> {
     _greetingTimer?.cancel();
     FocusScope.of(context).unfocus();
     if (_currentPage < _totalPages - 1) {
-      _pageController.nextPage(duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic);
+      _pageController.nextPage(
+          duration: const Duration(milliseconds: 420),
+          curve: Curves.easeOutCubic);
     }
   }
 
   void _previousPage() {
     FocusScope.of(context).unfocus();
     if (_currentPage > 0) {
-      _pageController.previousPage(duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
+      _pageController.previousPage(
+          duration: const Duration(milliseconds: 380),
+          curve: Curves.easeOutCubic);
     }
   }
 
@@ -107,14 +120,15 @@ class _KaiSetupScreenState extends State<KaiSetupScreen> {
 
   String get _username {
     final name = _nameController.text.trim();
-    return name.isEmpty ? "Usuario Kai" : name;
+    return name.isEmpty ? "Usuario" : name;
   }
 
   Future<void> _finishSetup() async {
     final username = _username;
-    final gender = _isCustomGender && _customGenderController.text.trim().isNotEmpty
-        ? _customGenderController.text.trim()
-        : _selectedGender;
+    final gender =
+        _isCustomGender && _customGenderController.text.trim().isNotEmpty
+            ? _customGenderController.text.trim()
+            : _selectedGender;
 
     await AppSettings.completeSetup(
       username: username,
@@ -124,23 +138,28 @@ class _KaiSetupScreenState extends State<KaiSetupScreen> {
     );
 
     await MemoryService.instance.init();
-    await MemoryService.instance.addMemory("El nombre del usuario es $username.");
-    await MemoryService.instance.addMemory("Dialecto preferido: $_selectedDialectName.");
-    await MemoryService.instance.addMemory("Preferencia de trato e identidad: $gender.");
-    await MemoryService.instance.addMemory("Asistente oficial: Kai (Motor Cognitivo Vantablack).");
+    await MemoryService.instance
+        .addMemory("El nombre del usuario es $username.");
+    await MemoryService.instance
+        .addMemory("Dialecto preferido: $_selectedDialectName.");
+    await MemoryService.instance
+        .addMemory("Preferencia de trato e identidad: $gender.");
+    await MemoryService.instance
+        .addMemory("Asistente oficial: Vantablack Hub (de Zynoox).");
 
-    await KaiTtsService.instance.setUseNeural(_useNeuralVoice);
+    await HubTtsService.instance.setUseNeural(_useNeuralVoice);
     if (_useNeuralVoice) {
       // La voz se descarga en segundo plano: el usuario puede empezar a chatear ya.
       final voice = NeuralTtsService.instance.recommendedVoice;
-      unawaited(NeuralTtsService.instance.download(voice).catchError((Object e) {
+      unawaited(
+          NeuralTtsService.instance.download(voice).catchError((Object e) {
         debugPrint("Descarga de voz en segundo plano falló: $e");
       }));
     }
 
-    KaiTtsService.instance.speakWithEmotion(
+    HubTtsService.instance.speakWithEmotion(
       "¡Hola $username! Todo está listo. Me da mucho gusto conocerte.",
-      KaiEmotion.happy,
+      HubEmotion.happy,
     );
 
     widget.onComplete(username, _selectedTheme);
@@ -163,7 +182,8 @@ class _KaiSetupScreenState extends State<KaiSetupScreen> {
                 children: [
                   if (_currentPage > 0)
                     IconButton(
-                      icon: Icon(KaiIcons.arrow_back_ios_new_rounded, size: 20, color: colors.accent),
+                      icon: Icon(HubIcons.arrow_back_ios_new_rounded,
+                          size: 20, color: colors.accent),
                       tooltip: "Paso anterior",
                       onPressed: _previousPage,
                     )
@@ -177,10 +197,12 @@ class _KaiSetupScreenState extends State<KaiSetupScreen> {
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(2),
                               child: TweenAnimationBuilder<double>(
-                                tween: Tween(end: _currentPage / (_totalPages - 1)),
+                                tween: Tween(
+                                    end: _currentPage / (_totalPages - 1)),
                                 duration: const Duration(milliseconds: 400),
                                 curve: Curves.easeOutCubic,
-                                builder: (context, value, _) => LinearProgressIndicator(
+                                builder: (context, value, _) =>
+                                    LinearProgressIndicator(
                                   value: value,
                                   minHeight: 3,
                                   color: colors.accent,
@@ -230,12 +252,15 @@ class _KaiSetupScreenState extends State<KaiSetupScreen> {
           children: [
             Expanded(
               child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(horizontal: 28, vertical: compact ? 8 : 24),
+                padding: EdgeInsets.symmetric(
+                    horizontal: 28, vertical: compact ? 8 : 24),
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 520),
                     child: Column(
-                      crossAxisAlignment: centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+                      crossAxisAlignment: centered
+                          ? CrossAxisAlignment.center
+                          : CrossAxisAlignment.start,
                       children: children,
                     ),
                   ),
@@ -256,9 +281,12 @@ class _KaiSetupScreenState extends State<KaiSetupScreen> {
                       foregroundColor: colors.background,
                       disabledBackgroundColor: colors.surfaceHigh,
                       disabledForegroundColor: colors.muted,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(27)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(27)),
                     ),
-                    child: Text(buttonLabel, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                    child: Text(buttonLabel,
+                        style: const TextStyle(
+                            fontSize: 17, fontWeight: FontWeight.w600)),
                   ),
                 ),
               ),
@@ -269,18 +297,27 @@ class _KaiSetupScreenState extends State<KaiSetupScreen> {
     );
   }
 
-  Widget _title(ChatColors colors, String text, {TextAlign align = TextAlign.start}) {
+  Widget _title(ChatColors colors, String text,
+      {TextAlign align = TextAlign.start}) {
     return Text(
       text,
       textAlign: align,
-      style: TextStyle(color: colors.text, fontSize: 32, fontWeight: FontWeight.w700, height: 1.15, letterSpacing: -0.6),
+      style: TextStyle(
+          color: colors.text,
+          fontSize: 32,
+          fontWeight: FontWeight.w700,
+          height: 1.15,
+          letterSpacing: -0.6),
     );
   }
 
-  Widget _subtitle(ChatColors colors, String text, {TextAlign align = TextAlign.start}) {
+  Widget _subtitle(ChatColors colors, String text,
+      {TextAlign align = TextAlign.start}) {
     return Padding(
       padding: const EdgeInsets.only(top: 10),
-      child: Text(text, textAlign: align, style: TextStyle(color: colors.muted, fontSize: 16, height: 1.4)),
+      child: Text(text,
+          textAlign: align,
+          style: TextStyle(color: colors.muted, fontSize: 16, height: 1.4)),
     );
   }
 
@@ -301,24 +338,32 @@ class _KaiSetupScreenState extends State<KaiSetupScreen> {
             switchOutCurve: Curves.easeInCubic,
             transitionBuilder: (child, animation) => FadeTransition(
               opacity: animation,
-              child: ScaleTransition(scale: Tween(begin: 0.92, end: 1.0).animate(animation), child: child),
+              child: ScaleTransition(
+                  scale: Tween(begin: 0.92, end: 1.0).animate(animation),
+                  child: child),
             ),
             child: ShaderMask(
               key: ValueKey(_greetingIndex),
-              shaderCallback: (bounds) => colors.brandGradient.createShader(bounds),
+              shaderCallback: (bounds) =>
+                  colors.brandGradient.createShader(bounds),
               blendMode: BlendMode.srcIn,
               child: Text(
                 _helloGreetings[_greetingIndex],
-                style: const TextStyle(fontSize: 64, fontWeight: FontWeight.w600, letterSpacing: -1.5, color: Colors.white),
+                style: const TextStyle(
+                    fontSize: 64,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -1.5,
+                    color: Colors.white),
               ),
             ),
           ),
         ),
         const SizedBox(height: 28),
         Text(
-          "Bienvenido a Kai",
+          "Bienvenido a Vantablack Hub",
           textAlign: TextAlign.center,
-          style: TextStyle(color: colors.text, fontSize: 24, fontWeight: FontWeight.w600),
+          style: TextStyle(
+              color: colors.text, fontSize: 24, fontWeight: FontWeight.w600),
         ),
         _subtitle(
           colors,
@@ -340,18 +385,25 @@ class _KaiSetupScreenState extends State<KaiSetupScreen> {
           onPressed: value.text.trim().isEmpty ? null : _nextPage,
           children: [
             _title(colors, "¿Cómo te llamas?"),
-            _subtitle(colors, "Kai usará tu nombre para hablarte de forma personal."),
+            _subtitle(colors,
+                "Vantablack Hub usará tu nombre para hablarte de forma personal."),
             const SizedBox(height: 32),
             TextField(
               controller: _nameController,
               textCapitalization: TextCapitalization.words,
-              style: TextStyle(color: colors.text, fontSize: 24, fontWeight: FontWeight.w500),
+              style: TextStyle(
+                  color: colors.text,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w500),
               cursorColor: colors.accent,
               decoration: InputDecoration(
                 hintText: "Tu nombre",
-                hintStyle: TextStyle(color: colors.muted.withValues(alpha: 0.6)),
-                enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: colors.divider, width: 1.5)),
-                focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: colors.accent, width: 2)),
+                hintStyle:
+                    TextStyle(color: colors.muted.withValues(alpha: 0.6)),
+                enabledBorder: UnderlineInputBorder(
+                    borderSide: BorderSide(color: colors.divider, width: 1.5)),
+                focusedBorder: UnderlineInputBorder(
+                    borderSide: BorderSide(color: colors.accent, width: 2)),
               ),
               onSubmitted: (_) {
                 if (_nameController.text.trim().isNotEmpty) _nextPage();
@@ -366,7 +418,8 @@ class _KaiSetupScreenState extends State<KaiSetupScreen> {
   /// Lista agrupada estilo Ajustes de iOS con una palomita en la opción elegida.
   Widget _groupedList(ChatColors colors, List<Widget> rows) {
     return Container(
-      decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(
+          color: colors.surface, borderRadius: BorderRadius.circular(16)),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
@@ -401,11 +454,13 @@ class _KaiSetupScreenState extends State<KaiSetupScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: TextStyle(color: colors.text, fontSize: 16)),
+                  Text(title,
+                      style: TextStyle(color: colors.text, fontSize: 16)),
                   if (subtitle != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
-                      child: Text(subtitle, style: TextStyle(color: colors.muted, fontSize: 13)),
+                      child: Text(subtitle,
+                          style: TextStyle(color: colors.muted, fontSize: 13)),
                     ),
                 ],
               ),
@@ -413,7 +468,8 @@ class _KaiSetupScreenState extends State<KaiSetupScreen> {
             AnimatedOpacity(
               opacity: selected ? 1 : 0,
               duration: const Duration(milliseconds: 180),
-              child: Icon(KaiIcons.check_rounded, color: colors.accent, size: 22),
+              child:
+                  Icon(HubIcons.check_rounded, color: colors.accent, size: 22),
             ),
           ],
         ),
@@ -429,7 +485,8 @@ class _KaiSetupScreenState extends State<KaiSetupScreen> {
       onPressed: _nextPage,
       children: [
         _title(colors, "¿Cómo hablas?"),
-        _subtitle(colors, "Kai adaptará sus expresiones y su voz a tu forma de hablar."),
+        _subtitle(colors,
+            "Vantablack Hub adaptará sus expresiones y su voz a tu forma de hablar."),
         const SizedBox(height: 24),
         _groupedList(colors, [
           for (final d in _dialects)
@@ -454,7 +511,8 @@ class _KaiSetupScreenState extends State<KaiSetupScreen> {
       onPressed: _nextPage,
       children: [
         _title(colors, "¿Cómo prefieres que te trate?"),
-        _subtitle(colors, "Kai usará el género gramatical que elijas al hablarte."),
+        _subtitle(colors,
+            "Vantablack Hub usará el género gramatical que elijas al hablarte."),
         const SizedBox(height: 24),
         _groupedList(colors, [
           for (final g in _genderOptions)
@@ -487,7 +545,9 @@ class _KaiSetupScreenState extends State<KaiSetupScreen> {
               hintStyle: TextStyle(color: colors.muted),
               filled: true,
               fillColor: colors.surface,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+              border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide.none),
             ),
           ),
         ],
@@ -503,15 +563,17 @@ class _KaiSetupScreenState extends State<KaiSetupScreen> {
       buttonLabel: "Continuar",
       onPressed: _nextPage,
       children: [
-        _title(colors, "Elige la voz de Kai"),
-        _subtitle(colors, "Puedes cambiarla cuando quieras en Ajustes › Voz de Kai."),
+        _title(colors, "Elige la voz de Vantablack Hub"),
+        _subtitle(colors,
+            "Puedes cambiarla cuando quieras en Ajustes › Voz de Vantablack Hub."),
         const SizedBox(height: 24),
         _groupedList(colors, [
           _optionRow(
             colors,
             leading: "🎙️",
             title: "Voz neuronal hiperrealista",
-            subtitle: "Suena casi humana y funciona sin internet. Se descarga una vez (${voice.sizeMb} MB) "
+            subtitle:
+                "Suena casi humana y funciona sin internet. Se descarga una vez (${voice.sizeMb} MB) "
                 "mientras usas la app.",
             selected: _useNeuralVoice,
             onTap: () => setState(() => _voiceChoice = true),
@@ -542,7 +604,7 @@ class _KaiSetupScreenState extends State<KaiSetupScreen> {
     return _page(
       colors: colors,
       centered: true,
-      buttonLabel: "Empezar a usar Kai",
+      buttonLabel: "Empezar a usar Vantablack Hub",
       onPressed: _finishSetup,
       children: [
         const SizedBox(height: 32),
@@ -551,19 +613,22 @@ class _KaiSetupScreenState extends State<KaiSetupScreen> {
           tween: Tween(begin: 0.6, end: 1.0),
           duration: const Duration(milliseconds: 650),
           curve: Curves.elasticOut,
-          builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
+          builder: (context, scale, child) =>
+              Transform.scale(scale: scale, child: child),
           child: Container(
             width: 88,
             height: 88,
-            decoration: BoxDecoration(shape: BoxShape.circle, gradient: colors.brandGradient),
-            child: Icon(KaiIcons.check_rounded, color: colors.background, size: 52),
+            decoration: BoxDecoration(
+                shape: BoxShape.circle, gradient: colors.brandGradient),
+            child: Icon(HubIcons.check_rounded,
+                color: colors.background, size: 52),
           ),
         ),
         const SizedBox(height: 28),
         _title(colors, "Todo listo, $_username", align: TextAlign.center),
         _subtitle(
           colors,
-          "Kai ya está configurado. Descarga un modelo desde el menú para empezar a conversar sin internet.",
+          "Vantablack Hub ya está configurado. Descarga un modelo desde el menú para empezar a conversar sin internet.",
           align: TextAlign.center,
         ),
       ],

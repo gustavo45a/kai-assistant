@@ -1,4 +1,4 @@
-# Notas de desarrollo — Vantablack Hub / Kai
+# Notas de desarrollo — Vantablack Hub / Vantablack Hub
 
 Documento vivo con lo que se construyó, cómo funciona y cómo probarlo. Última actualización: 15-dic-2026.
 
@@ -9,7 +9,7 @@ Documento vivo con lo que se construyó, cómo funciona y cómo probarlo. Últim
 | 3.4.1 | Iconos Lucide, paneles con relieve, voz Sharvard, filtro de eco de fuentes, motor Z (ChatML), arreglo de etiquetas de emoción |
 | 3.5.0 | Motor Z portable (zia): Llama 3 y DeepSeek corren en Z; autoverificación; temperaturas más bajas |
 | 3.5.1 | Debate entre voces (código/razonamiento); actualización automática operativa; web de la app; cachés de CI |
-| 3.6.0 | Z Imagen (imágenes locales), Estudio de imágenes, sprites de Kai con IA, Modo Live rápido |
+| 3.6.0 | Z Imagen (imágenes locales), Estudio de imágenes, sprites de Vantablack Hub con IA, Modo Live rápido |
 | 3.6.1 | Arreglo urgente: autoverificación y debate pasan a ser opcionales (desactivados por defecto): duplicaban o triplicaban el tiempo y ocultaban la respuesta mientras se generaba |
 | 3.6.2 | **Arreglo del texto incoherente**: bug en el muestreo del motor Z (el mayor logit se sobrescribía y la distribución salía inf); con temperatura > 0 el modelo elegía tokens casi al azar. Verificado: respuestas coherentes con los parámetros reales de la app |
 | 3.7.0 | Compatibilidad con tarjetas de memoria externas (SD / USB) para modelos de texto e imágenes |
@@ -27,7 +27,7 @@ El código del motor vive en el repo privado `gustavo45a/Z-proyect` y **nunca** 
 
 * `zia_kernel/zia_engine.c` — motor de texto portable (libc + OpenMP, NEON/SSE2): llama/qwen2/qwen3, GGUF Q2_K–Q8_0/F16/BF16/F32, BPE completo, `rope_freqs` de Llama 3.x. API `z_for_ia_*`. Verificado con Qwen 0.5B, Llama 3.2 1B y DeepSeek-R1 1.5B.
 * `zia_kernel/zia_image.c` — generación de imágenes (sección 4).
-* Puente: `android/app/src/main/cpp/zbridge.c` (JNI, sin código del motor) → `ZEngine.kt` → canales `kai/zengine`, `kai/zimage` → `ZEngineService` / `ZImageService`.
+* Puente: `android/app/src/main/cpp/zbridge.c` (JNI, sin código del motor) → `ZEngine.kt` → canales `hub/zengine`, `hub/zimage` → `ZEngineService` / `ZImageService`.
 * `CMakeLists.txt` compila la librería real solo si existe `z-engine/zia_kernel/zia_engine.c` y la ABI es arm64; si no, una librería vacía que se declara "no disponible" y la app usa llama.cpp.
 * `HybridBackend`: con el motor tipo 2 envía a Z los modelos ChatML, Llama 3 y DeepSeek con su plantilla; si Z falla o no soporta el modelo, cae a llama.cpp.
 
@@ -76,9 +76,9 @@ Problemas encontrados en `live_mode_screen.dart`:
 
 Sin orquestador (pruebas o uso aislado) el Live conserva el camino anterior.
 
-## 5b. Sprites de Kai
+## 5b. Sprites de Vantablack Hub
 
-`KaiSpriteService.generateAllSprites` ahora dibuja los 5 sprites con **Z Imagen** (usa `visualPrompts`, misma semilla en todos para que Kai se parezca entre emociones) cuando el motor y el modelo de imágenes están instalados; si no, o si falla una emoción, usa el dibujo procedural de siempre (instantáneo). Al terminar libera el modelo de imágenes. Botón: ☰ → ajustes de Kai → *Sprites locales*.
+`HubSpriteService.generateAllSprites` ahora dibuja los 5 sprites con **Z Imagen** (usa `visualPrompts`, misma semilla en todos para que Vantablack Hub se parezca entre emociones) cuando el motor y el modelo de imágenes están instalados; si no, o si falla una emoción, usa el dibujo procedural de siempre (instantáneo). Al terminar libera el modelo de imágenes. Botón: ☰ → ajustes de Vantablack Hub → *Sprites locales*.
 
 ## 5c. Tarjetas de memoria externas (SD / USB)
 
@@ -88,12 +88,12 @@ Sin orquestador (pruebas o uso aislado) el Live conserva el camino anterior.
 
 **Limitación**: los widgets de Android (`RemoteViews`) no pueden reproducir GIF. Solución: los 28 cuadros van como imágenes dentro de un `ViewFlipper` (`res/layout/fox_widget.xml`, `autoStart`, `flipInterval` 2000 ms; `fox_widget_fast.xml` a 450 ms) que anima el propio lanzador: arranca al agregar el widget, se pausa con la pantalla apagada y se reanuda al volver, y no hay servicio, alarma ni `updatePeriodMillis` (batería ≈ 0). `FoxWidgetProvider.kt` solo asigna el toque que abre la app.
 
-* Dos widgets en el selector: **Zorrito Kai** (1 cuadro cada 2 s) y **Zorrito Kai (rápido)** (0,45 s).
+* Dos widgets en el selector: **Zorrito** (1 cuadro cada 2 s) y **Zorrito (rápido)** (0,45 s).
 * Cuadros de 320×320 en `res/drawable-nodpi/fox_frame_01..28.png` (~22 KB cada uno, ≈ 11,5 MB decodificados en el lanzador). Fondo `#5B2A86` y esquinas del sistema (`system_app_widget_background_radius` en Android 12+, 16 dp antes); la imagen se ajusta (`fitCenter`) sin deformarse ni cortarse; 2×2 y redimensionable.
 * Los GIF (480×480, 28 cuadros, bucle infinito, paleta global): `docs/mascota/zorrito_2s.gif` y `docs/mascota/zorrito_rapido_0.45s.gif`.
 * Los cuadros y los GIF se generan con `scripts/zorrito/generar_zorrito.py` (Pillow, dibujo vectorial a 4× y reducción): `python3 scripts/zorrito/generar_zorrito.py salida/`.
 
-**Fijar el widget desde la app** (3.8.1): menú ☰ → *Widget Zorrito*. Usa `AppWidgetManager.requestPinAppWidget` (canal `kai/widget`, `WidgetChannel.kt`) para que el lanzador muestre el cuadro "Agregar widget" sin pasar por la lista de widgets (en One UI la lista a veces no lo muestra). Antes consulta al sistema (`getInstalledProvidersForPackage`): si Android no registra el widget, o el lanzador no admite fijar, la app lo explica en vez de fallar en silencio.
+**Fijar el widget desde la app** (3.8.1): menú ☰ → *Widget Zorrito*. Usa `AppWidgetManager.requestPinAppWidget` (canal `hub/widget`, `WidgetChannel.kt`) para que el lanzador muestre el cuadro "Agregar widget" sin pasar por la lista de widgets (en One UI la lista a veces no lo muestra). Antes consulta al sistema (`getInstalledProvidersForPackage`): si Android no registra el widget, o el lanzador no admite fijar, la app lo explica en vez de fallar en silencio.
 
 ## 5e. Wikipedia sin conexión
 
@@ -156,6 +156,20 @@ Opciones para obtener el certificado:
 
 Mientras tanto, para abrir el zip sin firmar: clic derecho en el `.zip` → Propiedades → **Desbloquear** antes de extraerlo (o "Conservar" en el navegador y "Más información → Ejecutar de todas formas" en SmartScreen).
 
+## 5i. Nombre e identidad: Vantablack Hub, de Zynoox
+
+El asistente y la app se llaman **Vantablack Hub** y el autor/firmante es **Zynoox**.
+
+**Renombrado** (3.10.0): clases y archivos `Kai*`/`kai_*` → `Hub*`/`hub_*` (`HubPersona`, `HubEmotion`, `HubIcons`, `HubTtsService`, `HubSpriteService`, `HubAvatarView`, `HubSetupScreen`, `HubMarkdown`), textos de la interfaz y el prompt del asistente ("Eres Vantablack Hub…"), canales Flutter↔Android `kai/*` → `hub/*`, biblioteca nativa `libkai_z.so` → `libzynoox_z.so`, propiedad de Gradle `kai.abis` → `hub.abis`, widget "Zorrito", web y README. En Windows el ejecutable pasa de `kai_app.exe` a `vantablack_hub.exe` y la ficha del archivo dice *Empresa: Zynoox*, *Producto: Vantablack Hub*.
+
+**No se renombró, a propósito**:
+* `applicationId` / paquete `com.tuproyecto.kai.kai_app` (y los nombres JNI que derivan de él): Android lo trata como la identidad de la app. Cambiarlo la convierte en *otra* app: no se actualizaría encima de la instalada y se perderían los datos.
+* La **clave de firma de Android** (y el alias/secretos): la firma debe ser idéntica para que las actualizaciones se instalen. El DN del certificado actual (`O=Kai Assistant`) no se puede cambiar sin una clave nueva; los scripts de generación ya usan `O=Zynoox` para claves futuras.
+* Claves guardadas en el dispositivo (p. ej. `kai_voice_profile`): renombrarlas borraría las preferencias. Los sprites antiguos (`kai_*.png`) se siguen leyendo; los nuevos se guardan como `hub_*`.
+* El repositorio `kai-assistant` y las URLs de la actualización automática. Renombrar el repositorio lo hace el dueño en GitHub (Settings → Rename; GitHub redirige las URLs viejas) y después se actualizan las URLs.
+
+**Firma de Windows**: el certificado debe tener como sujeto `CN=Zynoox` (`scripts/windows/crear_certificado_local.ps1` ya lo usa) para que Windows muestre "Zynoox" como editor. Ver la sección 5h.
+
 ## 6. Actualización automática (OTA)
 
 * La app lee `https://gustavo45a.github.io/kai-assistant/version.json`. **GitHub Pages publica la carpeta `docs/`**, no la raíz: hay que editar `docs/version.json` (y mantener `version.json` de la raíz igual).
@@ -175,5 +189,5 @@ Mientras tanto, para abrir el zip sin firmar: clic derecho en el `.zip` → Prop
 
 1. Instalar la versión nueva sobre la anterior (misma firma).
 2. **Z Imagen**: menú ☰ → *Imágenes* → descargar el modelo (Wi-Fi) → probar 256 px primero y anotar el tiempo.
-3. **Live**: abrir *Modo Live*, hacer 3 preguntas seguidas (¿recuerda el contexto?), medir desde que dejas de hablar hasta que Kai empieza a responder.
+3. **Live**: abrir *Modo Live*, hacer 3 preguntas seguidas (¿recuerda el contexto?), medir desde que dejas de hablar hasta que Vantablack Hub empieza a responder.
 4. Reportar: tiempos, si hay cierres por memoria en 512 px, y si Llama 3 responde bien por Z.

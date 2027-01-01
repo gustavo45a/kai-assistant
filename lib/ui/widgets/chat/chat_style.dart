@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../models/app_theme.dart';
 import '../../../services/device_profile.dart';
-import 'package:vantablack_hub/ui/kai_icons.dart';
+import 'package:vantablack_hub/ui/hub_icons.dart';
 
 /// Colores neutros del chat derivados del tema activo, al estilo de Claude/Gemini:
 /// superficies planas y apenas elevadas, sin vidrio ni sombras.
@@ -31,7 +31,8 @@ class ChatColors {
   });
 
   factory ChatColors.of(AppThemeData theme) {
-    Color mix(double t) => Color.lerp(theme.backgroundColor, theme.textColor, t)!;
+    Color mix(double t) =>
+        Color.lerp(theme.backgroundColor, theme.textColor, t)!;
     return ChatColors(
       background: theme.backgroundColor,
       surface: mix(0.06),
@@ -51,7 +52,8 @@ class ChatColors {
   /// Panel con relieve: degradado suave (luz arriba, sombra abajo), borde con brillo
   /// y dos sombras (contacto + proyectada). En gama baja se usa una sola sombra.
   /// [level] 1 = tarjeta, 2 = panel flotante (barra de escritura, hojas).
-  BoxDecoration raised({double radius = 16, Color? base, int level = 1, bool selected = false}) {
+  BoxDecoration raised(
+      {double radius = 16, Color? base, int level = 1, bool selected = false}) {
     final b = base ?? surface;
     final dark = _isDark;
     final top = Color.lerp(b, Colors.white, dark ? 0.07 : 0.55)!;
@@ -60,14 +62,28 @@ class ChatColors {
     final lift = level >= 2 ? 1.6 : 1.0;
     final low = DeviceProfile.instance.isLowEnd;
     return BoxDecoration(
-      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [top, bottom]),
+      gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [top, bottom]),
       borderRadius: BorderRadius.circular(radius),
       border: Border.all(
-        color: selected ? accent.withValues(alpha: 0.7) : (dark ? Colors.white.withValues(alpha: 0.09) : Colors.white.withValues(alpha: 0.9)),
+        color: selected
+            ? accent.withValues(alpha: 0.7)
+            : (dark
+                ? Colors.white.withValues(alpha: 0.09)
+                : Colors.white.withValues(alpha: 0.9)),
       ),
       boxShadow: [
-        BoxShadow(color: Colors.black.withValues(alpha: a), blurRadius: 14 * lift, offset: Offset(0, 6 * lift)),
-        if (!low) BoxShadow(color: Colors.black.withValues(alpha: a * 0.7), blurRadius: 2.5, offset: const Offset(0, 1)),
+        BoxShadow(
+            color: Colors.black.withValues(alpha: a),
+            blurRadius: 14 * lift,
+            offset: Offset(0, 6 * lift)),
+        if (!low)
+          BoxShadow(
+              color: Colors.black.withValues(alpha: a * 0.7),
+              blurRadius: 2.5,
+              offset: const Offset(0, 1)),
       ],
     );
   }
@@ -83,11 +99,14 @@ class ChatColors {
         colors: [Color.lerp(b, Colors.black, dark ? 0.25 : 0.06)!, b],
       ),
       borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: dark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.06)),
+      border: Border.all(
+          color: dark
+              ? Colors.white.withValues(alpha: 0.05)
+              : Colors.black.withValues(alpha: 0.06)),
     );
   }
 
-  /// Degradado de la marca de Kai (saludo y logotipo).
+  /// Degradado de la marca de Vantablack Hub (saludo y logotipo).
   LinearGradient get brandGradient => LinearGradient(
         colors: [accent, accentSecondary],
         begin: Alignment.topLeft,
@@ -95,20 +114,20 @@ class ChatColors {
       );
 }
 
-/// Logotipo estático de Kai: una chispa con el degradado del tema.
+/// Logotipo estático de Vantablack Hub: una chispa con el degradado del tema.
 /// Sustituye al avatar animado en cada mensaje, que era costoso de redibujar.
-class KaiMark extends StatelessWidget {
+class HubMark extends StatelessWidget {
   final double size;
   final ChatColors colors;
 
-  const KaiMark({super.key, required this.colors, this.size = 22});
+  const HubMark({super.key, required this.colors, this.size = 22});
 
   @override
   Widget build(BuildContext context) {
     return ShaderMask(
       shaderCallback: (bounds) => colors.brandGradient.createShader(bounds),
       blendMode: BlendMode.srcIn,
-      child: Icon(KaiIcons.auto_awesome, size: size, color: Colors.white),
+      child: Icon(HubIcons.auto_awesome, size: size, color: Colors.white),
     );
   }
 }
@@ -120,22 +139,34 @@ class SheetSurface extends StatelessWidget {
   final Widget child;
   final double maxHeightFactor;
 
-  const SheetSurface({super.key, required this.colors, required this.child, this.maxHeightFactor = 0.9});
+  const SheetSurface(
+      {super.key,
+      required this.colors,
+      required this.child,
+      this.maxHeightFactor = 0.9});
 
   @override
   Widget build(BuildContext context) {
     return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * maxHeightFactor),
+      constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * maxHeightFactor),
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color.lerp(colors.background, colors.text, 0.08)!, Color.lerp(colors.background, colors.text, 0.03)!],
+            colors: [
+              Color.lerp(colors.background, colors.text, 0.08)!,
+              Color.lerp(colors.background, colors.text, 0.03)!
+            ],
           ),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border(top: BorderSide(color: colors.text.withValues(alpha: 0.12))),
-          boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 30, offset: Offset(0, -8))],
+          border: Border(
+              top: BorderSide(color: colors.text.withValues(alpha: 0.12))),
+          boxShadow: const [
+            BoxShadow(
+                color: Color(0x99000000), blurRadius: 30, offset: Offset(0, -8))
+          ],
         ),
         child: Material(
           type: MaterialType.transparency,

@@ -100,7 +100,7 @@ jobs:
         # Solo lo propio: el .exe de la app y las .dll de la carpeta principal (no llama-server, que es de terceros).
         $files = Get-ChildItem $root -File | Where-Object { $_.Extension -in '.exe', '.dll' }
         foreach ($f in $files) {
-          & $signtool.FullName sign /f firma.pfx /p $env:WINDOWS_PFX_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $f.FullName
+          & $signtool.FullName sign /d "Vantablack Hub" /f firma.pfx /p $env:WINDOWS_PFX_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $f.FullName
           if ($LASTEXITCODE -ne 0) { throw "Falló la firma de $($f.Name)" }
         }
         Remove-Item firma.pfx

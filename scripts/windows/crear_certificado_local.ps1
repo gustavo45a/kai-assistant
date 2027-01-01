@@ -1,4 +1,4 @@
-# Crea un certificado de firma de código AUTOFIRMADO para Vantablack Hub y lo instala como de confianza en
+# Crea un certificado de firma de código AUTOFIRMADO para Zynoox (Vantablack Hub) y lo instala como de confianza en
 # ESTE PC. Sirve para que el programa firmado no aparezca como "editor desconocido" en tu equipo.
 # No sirve para otras personas: solo un certificado de una entidad reconocida (o Microsoft Store) quita la
 # advertencia para todo el mundo. Ejecuta en PowerShell como administrador.
@@ -7,10 +7,10 @@
 # Salida: vantablack_firma.pfx (privado: NO lo subas) y vantablack_firma.cer (público)
 #         y el texto en Base64 para el secreto de GitHub WINDOWS_PFX_BASE64.
 param(
-  [string]$Nombre = "Vantablack Hub",
+  [string]$Nombre = "Zynoox",
   [string]$Clave = $(Read-Host "Elige una contraseña para el archivo .pfx" -AsSecureString | ForEach-Object { [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($_)) })
 )
-$cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=$Nombre" -CertStoreLocation Cert:\CurrentUser\My `
+$cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=$Nombre, O=Zynoox" -CertStoreLocation Cert:\CurrentUser\My `
   -KeyAlgorithm RSA -KeyLength 3072 -HashAlgorithm SHA256 -NotAfter (Get-Date).AddYears(5)
 $sec = ConvertTo-SecureString -String $Clave -Force -AsPlainText
 Export-PfxCertificate -Cert $cert -FilePath vantablack_firma.pfx -Password $sec | Out-Null

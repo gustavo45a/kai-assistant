@@ -15,7 +15,7 @@ class HardwareScanner {
           double? memTotal;
           double? memAvailable;
           double? memFree;
-          
+
           for (var line in lines) {
             if (line.startsWith('MemTotal:')) {
               final parts = line.split(RegExp(r'\s+'));
@@ -46,7 +46,8 @@ class HardwareScanner {
       totalRamGb = cores > 4 ? 8.0 : 4.0;
     }
 
-    final recommendedModelId = totalRamGb >= 7.5 ? "llama_3_2_1b" : "qwen_0.5b_chat_q4";
+    final recommendedModelId =
+        totalRamGb >= 7.5 ? "llama_3_2_1b" : "qwen_0.5b_chat_q4";
 
     return {
       'cores': cores,

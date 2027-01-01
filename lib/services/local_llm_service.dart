@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:llama_flutter_android/llama_flutter_android.dart';
 import '../models/agent_role.dart';
 import '../models/chat_thread.dart';
-import '../models/kai_persona.dart';
+import '../models/hub_persona.dart';
 import '../models/prompt_template.dart';
 import 'zram_memory_manager.dart';
 import 'hardware_scanner.dart';
@@ -161,7 +161,7 @@ class LocalLLMService {
     final List<String>? learnedMemories =
         variables['memoriaAprendida'] as List<String>?;
 
-    String buildSystem(bool compact) => KaiPersona.buildSystemPrompt(
+    String buildSystem(bool compact) => HubPersona.buildSystemPrompt(
           mode: mode,
           username: username,
           learnedMemories: learnedMemories,

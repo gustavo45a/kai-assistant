@@ -5,12 +5,12 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../models/kai_persona.dart';
+import '../models/hub_persona.dart';
 import 'app_settings.dart';
 import 'neural_tts_service.dart';
 
 /// Perfil acústico con pitch y velocidad prosódica.
-class KaiAcousticProfile {
+class HubAcousticProfile {
   final double pitch;
   final double speechRate;
   final double volume;
@@ -18,7 +18,7 @@ class KaiAcousticProfile {
   /// Velocidad relativa para la voz neuronal (1.0 = natural).
   final double neuralSpeed;
 
-  const KaiAcousticProfile({
+  const HubAcousticProfile({
     required this.pitch,
     required this.speechRate,
     this.volume = 1.0,
@@ -26,14 +26,14 @@ class KaiAcousticProfile {
   });
 }
 
-/// Servicio singleton para la síntesis de voz (TTS) de Kai con modulación
+/// Servicio singleton para la síntesis de voz (TTS) de Vantablack Hub con modulación
 /// prosódica reactiva a emociones y sanitización inteligente de código.
 ///
 /// Usa la voz neuronal offline ([NeuralTtsService]) cuando hay una instalada y
 /// activada; si no, la mejor voz del sistema disponible.
-class KaiTtsService extends ChangeNotifier {
-  static final KaiTtsService instance = KaiTtsService._internal();
-  KaiTtsService._internal();
+class HubTtsService extends ChangeNotifier {
+  static final HubTtsService instance = HubTtsService._internal();
+  HubTtsService._internal();
 
   static const String keyVoiceProfile = 'kai_voice_profile';
   static const String keyUseNeural = 'tts_use_neural';
@@ -45,7 +45,7 @@ class KaiTtsService extends ChangeNotifier {
   bool _isInitialized = false;
   bool _useNeural = true;
   String? _selectedVoiceName;
-  KaiEmotion _lastEmotion = KaiEmotion.neutral;
+  HubEmotion _lastEmotion = HubEmotion.neutral;
   double _uniqueVoicePitch = 1.0;
   Map<String, String>? _uniqueVoice;
   VoidCallback? _onCompletionCallback;
@@ -55,7 +55,7 @@ class KaiTtsService extends ChangeNotifier {
   bool get isSpeaking => _isSpeaking;
   bool get isInitialized => _isInitialized;
   String? get selectedVoiceName => _selectedVoiceName;
-  KaiEmotion get lastEmotion => _lastEmotion;
+  HubEmotion get lastEmotion => _lastEmotion;
   double get uniqueVoicePitch => _uniqueVoicePitch;
   Map<String, String>? get uniqueVoice => _uniqueVoice;
 
@@ -71,18 +71,24 @@ class KaiTtsService extends ChangeNotifier {
   /// Nombre legible de la voz activa.
   String get activeVoiceLabel {
     final neural = NeuralTtsService.instance.selectedVoice;
-    if (isUsingNeural && neural != null) return '${neural.name} (${neural.accent}) · Neuronal';
+    if (isUsingNeural && neural != null)
+      return '${neural.name} (${neural.accent}) · Neuronal';
     return '${_selectedVoiceName ?? "Voz del sistema"} · Sistema';
   }
 
-  /// Modulación acústica para cada emoción de Kai. Variaciones sutiles: los
+  /// Modulación acústica para cada emoción de Vantablack Hub. Variaciones sutiles: los
   /// saltos grandes de tono son los que hacían sonar la voz robótica.
-  static const Map<KaiEmotion, KaiAcousticProfile> emotionAcoustics = {
-    KaiEmotion.neutral: KaiAcousticProfile(pitch: 1.00, speechRate: 0.48, neuralSpeed: 1.00),
-    KaiEmotion.happy: KaiAcousticProfile(pitch: 1.06, speechRate: 0.52, neuralSpeed: 1.06),
-    KaiEmotion.thinking: KaiAcousticProfile(pitch: 0.97, speechRate: 0.44, neuralSpeed: 0.92),
-    KaiEmotion.focused: KaiAcousticProfile(pitch: 1.00, speechRate: 0.47, neuralSpeed: 0.97),
-    KaiEmotion.smug: KaiAcousticProfile(pitch: 1.03, speechRate: 0.47, neuralSpeed: 0.98),
+  static const Map<HubEmotion, HubAcousticProfile> emotionAcoustics = {
+    HubEmotion.neutral:
+        HubAcousticProfile(pitch: 1.00, speechRate: 0.48, neuralSpeed: 1.00),
+    HubEmotion.happy:
+        HubAcousticProfile(pitch: 1.06, speechRate: 0.52, neuralSpeed: 1.06),
+    HubEmotion.thinking:
+        HubAcousticProfile(pitch: 0.97, speechRate: 0.44, neuralSpeed: 0.92),
+    HubEmotion.focused:
+        HubAcousticProfile(pitch: 1.00, speechRate: 0.47, neuralSpeed: 0.97),
+    HubEmotion.smug:
+        HubAcousticProfile(pitch: 1.03, speechRate: 0.47, neuralSpeed: 0.98),
   };
 
   /// Asigna un listener que se dispara al terminar la locución del audio actual
@@ -91,8 +97,8 @@ class KaiTtsService extends ChangeNotifier {
   }
 
   /// Obtiene el perfil acústico para una emoción determinada.
-  KaiAcousticProfile getProfileForEmotion(KaiEmotion emotion) {
-    return emotionAcoustics[emotion] ?? emotionAcoustics[KaiEmotion.neutral]!;
+  HubAcousticProfile getProfileForEmotion(HubEmotion emotion) {
+    return emotionAcoustics[emotion] ?? emotionAcoustics[HubEmotion.neutral]!;
   }
 
   /// Inicializa el motor TTS, carga la huella de voz del dispositivo y configura callbacks.
@@ -132,13 +138,13 @@ class KaiTtsService extends ChangeNotifier {
 
       await _initializeUniqueVoice();
 
-      final base = emotionAcoustics[KaiEmotion.neutral]!;
+      final base = emotionAcoustics[HubEmotion.neutral]!;
       await _flutterTts.setSpeechRate(base.speechRate);
       await _flutterTts.setVolume(base.volume);
 
       _isInitialized = true;
     } catch (e) {
-      debugPrint("Error al inicializar KaiTtsService: $e");
+      debugPrint("Error al inicializar HubTtsService: $e");
     }
 
     if (!kIsWeb) {
@@ -170,13 +176,16 @@ class KaiTtsService extends ChangeNotifier {
     var score = 0;
     if (locale == preferredLocale.toLowerCase()) {
       score += 40;
-    } else if (locale.startsWith(preferredLocale.toLowerCase().split('-').first)) {
+    } else if (locale
+        .startsWith(preferredLocale.toLowerCase().split('-').first)) {
       score += 10;
     }
     final quality = int.tryParse(voice['quality'] ?? '') ?? 0;
     if (quality >= 400) score += 20;
     if (quality >= 500) score += 10;
-    if (voice['network_required'] == '1' || voice['network_required'] == 'true' || name.contains('network')) {
+    if (voice['network_required'] == '1' ||
+        voice['network_required'] == 'true' ||
+        name.contains('network')) {
       score -= 30;
     }
     if (name.contains('local')) score += 5;
@@ -223,7 +232,8 @@ class KaiTtsService extends ChangeNotifier {
         if (rawVoices is List) {
           for (final item in rawVoices) {
             if (item is Map) {
-              final voice = item.map((k, v) => MapEntry(k.toString(), v.toString()));
+              final voice =
+                  item.map((k, v) => MapEntry(k.toString(), v.toString()));
               final locale = (voice['locale'] ?? '').toLowerCase();
               if (locale.startsWith('es')) spanishVoices.add(voice);
             }
@@ -233,15 +243,20 @@ class KaiTtsService extends ChangeNotifier {
 
       Map<String, String> selectedVoice;
       if (spanishVoices.isNotEmpty) {
-        spanishVoices.sort((a, b) => scoreVoice(b, preferredLocale).compareTo(scoreVoice(a, preferredLocale)));
+        spanishVoices.sort((a, b) => scoreVoice(b, preferredLocale)
+            .compareTo(scoreVoice(a, preferredLocale)));
         final best = spanishVoices.first;
-        selectedVoice = {'name': best['name'] ?? '', 'locale': best['locale'] ?? preferredLocale};
+        selectedVoice = {
+          'name': best['name'] ?? '',
+          'locale': best['locale'] ?? preferredLocale
+        };
       } else {
         selectedVoice = {'name': 'es-es-x-sfb-local', 'locale': 'es-ES'};
       }
 
       // Pequeña variación por dispositivo (0.96–1.04) para darle carácter sin distorsionar.
-      _uniqueVoicePitch = double.parse((0.96 + (Random().nextDouble() * 0.08)).toStringAsFixed(2));
+      _uniqueVoicePitch = double.parse(
+          (0.96 + (Random().nextDouble() * 0.08)).toStringAsFixed(2));
       _uniqueVoice = selectedVoice;
       _selectedVoiceName = selectedVoice['name'];
 
@@ -250,12 +265,14 @@ class KaiTtsService extends ChangeNotifier {
         await _flutterTts.setPitch(_uniqueVoicePitch);
       } catch (_) {}
 
-      await prefs.setString(keyVoiceProfile, jsonEncode({
-        'v': _voiceProfileVersion,
-        'name': selectedVoice['name'],
-        'locale': selectedVoice['locale'],
-        'pitch': _uniqueVoicePitch,
-      }));
+      await prefs.setString(
+          keyVoiceProfile,
+          jsonEncode({
+            'v': _voiceProfileVersion,
+            'name': selectedVoice['name'],
+            'locale': selectedVoice['locale'],
+            'pitch': _uniqueVoicePitch,
+          }));
     } catch (e) {
       debugPrint("Error al configurar la voz del sistema: $e");
     }
@@ -291,7 +308,8 @@ class KaiTtsService extends ChangeNotifier {
         .replaceAll("<|endoftext|>", "");
 
     // 2. Remover tags de emoción [emo:xxx]
-    text = text.replaceAll(RegExp(r'\[emo:[a-zA-Z0-9_-]+\]', caseSensitive: false), ' ');
+    text = text.replaceAll(
+        RegExp(r'\[emo:[a-zA-Z0-9_-]+\]', caseSensitive: false), ' ');
 
     // 3. Reemplazar bloques de código Markdown ```dart ... ``` por frase natural
     text = text.replaceAll(
@@ -325,7 +343,7 @@ class KaiTtsService extends ChangeNotifier {
 
   /// Modula los parámetros prosódicos según la emoción y reproduce el texto sanitizado.
   /// No espera a que termine de hablar: el fin se notifica con [setOnCompletion].
-  Future<void> speakWithEmotion(String rawText, KaiEmotion emotion) async {
+  Future<void> speakWithEmotion(String rawText, HubEmotion emotion) async {
     if (!_isEnabled || rawText.trim().isEmpty) return;
 
     final cleanText = sanitizeForTts(rawText);
@@ -348,7 +366,8 @@ class KaiTtsService extends ChangeNotifier {
         return;
       }
 
-      final effectivePitch = (_uniqueVoicePitch * profile.pitch).clamp(0.5, 2.0);
+      final effectivePitch =
+          (_uniqueVoicePitch * profile.pitch).clamp(0.5, 2.0);
       await _flutterTts.setPitch(effectivePitch);
       await _flutterTts.setSpeechRate(profile.speechRate);
       await _flutterTts.setVolume(profile.volume);
@@ -368,7 +387,7 @@ class KaiTtsService extends ChangeNotifier {
   /// sintetizar la siguiente frase mientras suena la actual). Devuelve false si no se pudo; entonces
   /// quien llama debe usar [speakWithEmotion] frase a frase. Al terminar de hablar todo llama a
   /// [setOnCompletion], igual que [speakWithEmotion].
-  Future<bool> speakStream(Stream<String> sentences, KaiEmotion emotion) async {
+  Future<bool> speakStream(Stream<String> sentences, HubEmotion emotion) async {
     if (!_isEnabled || !isUsingNeural) return false;
     try {
       await stop();
@@ -399,10 +418,11 @@ class KaiTtsService extends ChangeNotifier {
     }
   }
 
-  Future<void> _speakNeural(String text, KaiAcousticProfile profile) async {
+  Future<void> _speakNeural(String text, HubAcousticProfile profile) async {
     var finished = false;
     try {
-      finished = await NeuralTtsService.instance.speak(text, speed: profile.neuralSpeed);
+      finished = await NeuralTtsService.instance
+          .speak(text, speed: profile.neuralSpeed);
     } catch (e) {
       // Si la voz neuronal falla (memoria insuficiente, archivo dañado), usar la del sistema.
       debugPrint("Voz neuronal no disponible, usando la del sistema: $e");

@@ -5,9 +5,9 @@ import 'package:flutter/material.dart';
 import 'models/app_theme.dart';
 import 'services/app_settings.dart';
 import 'services/device_profile.dart';
-import 'ui/screens/kai_setup_screen.dart';
+import 'ui/screens/hub_setup_screen.dart';
 import 'ui/screens/home_screen.dart';
-import 'package:vantablack_hub/ui/kai_icons.dart';
+import 'package:vantablack_hub/ui/hub_icons.dart';
 
 // --- ARRANQUE COMPLETO CON BLINDAJE NATIVO ---
 void main() {
@@ -27,7 +27,8 @@ void main() {
               children: [
                 const Row(
                   children: [
-                    Icon(KaiIcons.bug_report_rounded, color: Colors.redAccent, size: 32),
+                    Icon(HubIcons.bug_report_rounded,
+                        color: Colors.redAccent, size: 32),
                     SizedBox(width: 8),
                     Text(
                       "VANTABLACK FATAL ERROR",
@@ -157,7 +158,7 @@ class _VantablackAppState extends State<VantablackApp> {
     }
 
     return MaterialApp(
-      title: 'Kai',
+      title: 'Vantablack Hub',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: themeData.backgroundColor,
@@ -172,7 +173,7 @@ class _VantablackAppState extends State<VantablackApp> {
               currentTheme: _currentTheme,
               onThemeChanged: _onThemeChanged,
             )
-          : KaiSetupScreen(
+          : HubSetupScreen(
               initialTheme: _currentTheme,
               onComplete: _onSetupComplete,
             ),

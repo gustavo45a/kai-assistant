@@ -26,17 +26,17 @@ import '../../services/desktop/llama_server_manager.dart';
 import '../../models/app_theme.dart';
 import '../../models/local_model.dart';
 import '../../models/chat_thread.dart';
-import '../../models/kai_persona.dart';
+import '../../models/hub_persona.dart';
 import '../../services/hardware_scanner.dart';
 import '../../services/local_llm_service.dart';
 import '../../services/memory_service.dart';
 import '../../services/app_settings.dart';
-import '../../services/kai_sprite_service.dart';
-import '../../services/kai_tts_service.dart';
+import '../../services/hub_sprite_service.dart';
+import '../../services/hub_tts_service.dart';
 import '../widgets/windows_xp_error_dialog.dart';
 import '../widgets/theme_selector_modal.dart';
 import '../widgets/dynamic_multicolor_background.dart';
-import '../widgets/kai_avatar_view.dart';
+import '../widgets/hub_avatar_view.dart';
 import '../widgets/apple_glass_icon_button.dart';
 import '../widgets/chat/chat_composer.dart';
 import '../widgets/chat/chat_messages.dart';
@@ -51,7 +51,7 @@ import '../../services/orchestrator/orchestrator_service.dart';
 import '../../services/orchestrator/orchestrator_settings.dart';
 import '../../services/orchestrator/web_search_service.dart';
 import '../widgets/orchestrator_sheet.dart';
-import 'package:vantablack_hub/ui/kai_icons.dart';
+import 'package:vantablack_hub/ui/hub_icons.dart';
 
 class VantablackHome extends StatefulWidget {
   final String username;
@@ -73,16 +73,17 @@ class _VantablackHomeState extends State<VantablackHome> {
   final String _versionHub = "3.10.0";
   final int _currentBuildNumber = 55;
   // APK publicado por CI en la última release de GitHub; version.json puede indicar otra URL en "url".
-  String _urlApkRemoto = "https://github.com/gustavo45a/kai-assistant/releases/latest/download/vantablack_hub.apk";
+  String _urlApkRemoto =
+      "https://github.com/gustavo45a/kai-assistant/releases/latest/download/vantablack_hub.apk";
   final GlobalKey _repaintBoundaryKey = GlobalKey();
 
   late AppThemeStyle _currentThemeStyle;
   CoreMode _currentMode = CoreMode.normal;
-  KaiEmotion _currentKaiEmotion = KaiEmotion.neutral;
+  HubEmotion _currentHubEmotion = HubEmotion.neutral;
   List<ChatThread> _threads = [
     ChatThread(
       id: "instancia_local_default",
-      title: "Chat con Kai",
+      title: "Chat con Vantablack Hub",
       iaModel: "llama_3_2_1b",
       modeloInicializado: true,
       messages: [
@@ -96,9 +97,11 @@ class _VantablackHomeState extends State<VantablackHome> {
   String? _customBgImagePath;
 
   bool _isGenerating = false;
-  final Orchestrator _orchestrator = Orchestrator(wikiLookup: WikiPackService.instance.lookup);
-  AgentRole? _forcedRole; // null = Kai elige el especialista
-  final ValueNotifier<_RunStatus> _runStatus = ValueNotifier(const _RunStatus());
+  final Orchestrator _orchestrator =
+      Orchestrator(wikiLookup: WikiPackService.instance.lookup);
+  AgentRole? _forcedRole; // null = Vantablack Hub elige el especialista
+  final ValueNotifier<_RunStatus> _runStatus =
+      ValueNotifier(const _RunStatus());
   String? _modelsDir;
   final Map<String, String> _modelPaths = {};
   String _descargandoNombre = '';
@@ -124,7 +127,8 @@ class _VantablackHomeState extends State<VantablackHome> {
 
   final TextEditingController _chatController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-  final ValueNotifier<String> _currentStreamingMessage = ValueNotifier<String>('');
+  final ValueNotifier<String> _currentStreamingMessage =
+      ValueNotifier<String>('');
 
   // Catálogo de modelos locales: cada especialidad del orquestador usa uno distinto.
   final List<LocalModel> _modelosDisponibles = ModelCatalog.build();
@@ -140,7 +144,7 @@ class _VantablackHomeState extends State<VantablackHome> {
       try {
         await DeviceProfile.instance.load();
         await OrchestratorSettings.instance.init();
-        await KaiTtsService.instance.init();
+        await HubTtsService.instance.init();
         await MemoryService.instance.init();
         final colorVal = await AppSettings.getCustomAccentColor();
         final bgPath = await AppSettings.getCustomBgImagePath();
@@ -152,9 +156,12 @@ class _VantablackHomeState extends State<VantablackHome> {
 
         // Inicialización en background si el modelo local ya existe
         // En PC el orquestador carga el modelo cuando hace falta (llama-server); aquí solo aplica a Android.
-        if (!LlamaServerManager.supported && _activeThread.rutaModeloLocal != null && File(_activeThread.rutaModeloLocal!).existsSync()) {
+        if (!LlamaServerManager.supported &&
+            _activeThread.rutaModeloLocal != null &&
+            File(_activeThread.rutaModeloLocal!).existsSync()) {
           try {
-            final chatModel = ModelCatalog.byId(_modelosDisponibles, _activeThread.iaModel);
+            final chatModel =
+                ModelCatalog.byId(_modelosDisponibles, _activeThread.iaModel);
             await LocalLLMService.instance.initializeRealModel(
               _activeThread.rutaModeloLocal!,
               threads: DeviceProfile.instance.llmThreads,
@@ -195,7 +202,7 @@ class _VantablackHomeState extends State<VantablackHome> {
   }
 
   Future<void> _speakText(String text) async {
-    await KaiTtsService.instance.speakWithEmotion(text, _currentKaiEmotion);
+    await HubTtsService.instance.speakWithEmotion(text, _currentHubEmotion);
   }
 
   Future<void> _toggleListening() async {
@@ -203,7 +210,9 @@ class _VantablackHomeState extends State<VantablackHome> {
       final status = await Permission.microphone.request();
       if (!status.isGranted) {
         if (mounted) {
-          _mostrarModalErrorWindowsXP("Se requiere permiso de micrófono para reconocimiento de voz.", titulo: "Permiso denegado - Vantablack Hub");
+          _mostrarModalErrorWindowsXP(
+              "Se requiere permiso de micrófono para reconocimiento de voz.",
+              titulo: "Permiso denegado - Vantablack Hub");
         }
         return;
       }
@@ -229,7 +238,8 @@ class _VantablackHomeState extends State<VantablackHome> {
           // El ChatComposer escucha al controller: no hace falta redibujar toda la pantalla.
           _chatController.value = TextEditingValue(
             text: result.recognizedWords,
-            selection: TextSelection.collapsed(offset: result.recognizedWords.length),
+            selection:
+                TextSelection.collapsed(offset: result.recognizedWords.length),
           );
         },
         listenOptions: stt.SpeechListenOptions(
@@ -257,8 +267,14 @@ class _VantablackHomeState extends State<VantablackHome> {
         buf.write(c);
         if (buf.length > 600) break;
       }
-      var t = buf.toString().replaceAll(RegExp(r'<think>[\s\S]*?</think>'), '').trim();
-      t = t.split('\n').firstWhere((l) => l.trim().isNotEmpty, orElse: () => '').trim();
+      var t = buf
+          .toString()
+          .replaceAll(RegExp(r'<think>[\s\S]*?</think>'), '')
+          .trim();
+      t = t
+          .split('\n')
+          .firstWhere((l) => l.trim().isNotEmpty, orElse: () => '')
+          .trim();
       t = t.replaceAll(RegExp(r'^["\x27`]+|["\x27`]+$'), '').trim();
       if (t.length < 8) return null;
       return t.length > 300 ? t.substring(0, 300) : t;
@@ -272,15 +288,18 @@ class _VantablackHomeState extends State<VantablackHome> {
     final info = await WidgetService.instance.info();
     if (!mounted) return;
     if (info == null) {
-      _mostrarModalErrorWindowsXP("Los widgets de pantalla de inicio solo existen en Android.");
+      _mostrarModalErrorWindowsXP(
+          "Los widgets de pantalla de inicio solo existen en Android.");
       return;
     }
     if (info.providers == 0) {
-      _mostrarModalErrorWindowsXP("Android no tiene registrado el widget de esta app. Reinicia el dispositivo y vuelve a intentarlo; si sigue igual, vuelve a instalar la app.");
+      _mostrarModalErrorWindowsXP(
+          "Android no tiene registrado el widget de esta app. Reinicia el dispositivo y vuelve a intentarlo; si sigue igual, vuelve a instalar la app.");
       return;
     }
     if (!info.pinSupported) {
-      _mostrarModalErrorWindowsXP("Tu pantalla de inicio (${info.manufacturer}) no permite fijar widgets desde la app. Agrégalo a mano: mantén pulsado un espacio vacío → Widgets → Vantablack Hub.");
+      _mostrarModalErrorWindowsXP(
+          "Tu pantalla de inicio (${info.manufacturer}) no permite fijar widgets desde la app. Agrégalo a mano: mantén pulsado un espacio vacío → Widgets → Vantablack Hub.");
       return;
     }
     final fast = await showDialog<bool>(
@@ -288,8 +307,12 @@ class _VantablackHomeState extends State<VantablackHome> {
       builder: (ctx) => SimpleDialog(
         title: const Text("Widget del zorrito"),
         children: [
-          SimpleDialogOption(onPressed: () => Navigator.pop(ctx, false), child: const Text("Normal (un cuadro cada 2 s)")),
-          SimpleDialogOption(onPressed: () => Navigator.pop(ctx, true), child: const Text("Rápido (0,45 s por cuadro)")),
+          SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text("Normal (un cuadro cada 2 s)")),
+          SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text("Rápido (0,45 s por cuadro)")),
         ],
       ),
     );
@@ -320,16 +343,23 @@ class _VantablackHomeState extends State<VantablackHome> {
     if (_descargandoOta) return;
     void aviso(String texto) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(texto)));
     }
 
     try {
-      final dio = Dio(BaseOptions(connectTimeout: const Duration(seconds: 10), receiveTimeout: const Duration(seconds: 10)));
+      final dio = Dio(BaseOptions(
+          connectTimeout: const Duration(seconds: 10),
+          receiveTimeout: const Duration(seconds: 10)));
       // El parámetro evita que una caché intermedia devuelva un version.json viejo.
-      final response = await dio.get("https://gustavo45a.github.io/kai-assistant/version.json?t=${DateTime.now().millisecondsSinceEpoch}");
-      if (response.statusCode != 200) throw Exception("HTTP ${response.statusCode}");
-      final data = response.data is String ? jsonDecode(response.data) : response.data;
-      final remoteBuild = (data['buildNumber'] as num?)?.toInt() ?? _currentBuildNumber;
+      final response = await dio.get(
+          "https://gustavo45a.github.io/kai-assistant/version.json?t=${DateTime.now().millisecondsSinceEpoch}");
+      if (response.statusCode != 200)
+        throw Exception("HTTP ${response.statusCode}");
+      final data =
+          response.data is String ? jsonDecode(response.data) : response.data;
+      final remoteBuild =
+          (data['buildNumber'] as num?)?.toInt() ?? _currentBuildNumber;
       final remoteVersion = data['version']?.toString() ?? "";
       final remoteUrl = data['url'];
       if (remoteUrl is String && remoteUrl.isNotEmpty) {
@@ -344,17 +374,24 @@ class _VantablackHomeState extends State<VantablackHome> {
         context: context,
         builder: (ctx) => AlertDialog(
           title: const Text("Actualización disponible"),
-          content: Text("Hay una versión nueva${remoteVersion.isEmpty ? '' : ' (v$remoteVersion)'}. "
+          content: Text(
+              "Hay una versión nueva${remoteVersion.isEmpty ? '' : ' (v$remoteVersion)'}. "
               "Pesa unos 100 MB; se recomienda usar Wi-Fi. ¿Descargarla e instalarla ahora?"),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text("Más tarde")),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text("Actualizar")),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text("Más tarde")),
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text("Actualizar")),
           ],
         ),
       );
       if (aceptar == true) await _ejecutarActualizacionOTA();
     } catch (e) {
-      if (manual) aviso("No se pudo comprobar si hay actualizaciones. Revisa tu conexión.");
+      if (manual)
+        aviso(
+            "No se pudo comprobar si hay actualizaciones. Revisa tu conexión.");
     }
   }
 
@@ -388,10 +425,12 @@ class _VantablackHomeState extends State<VantablackHome> {
       }
 
       final tam = await File(savePath).length();
-      if (tam < 10 * 1024 * 1024) throw Exception("el archivo descargado está incompleto ($tam bytes)");
+      if (tam < 10 * 1024 * 1024)
+        throw Exception("el archivo descargado está incompleto ($tam bytes)");
       final res = await OpenFile.open(savePath);
       if (res.type != ResultType.done && mounted) {
-        _mostrarModalErrorWindowsXP("No se pudo abrir el instalador (${res.message}). Si Android lo pide, permite a Vantablack Hub instalar aplicaciones y vuelve a pulsar Actualizar.");
+        _mostrarModalErrorWindowsXP(
+            "No se pudo abrir el instalador (${res.message}). Si Android lo pide, permite a Vantablack Hub instalar aplicaciones y vuelve a pulsar Actualizar.");
       }
     } catch (e) {
       if (mounted) {
@@ -400,7 +439,8 @@ class _VantablackHomeState extends State<VantablackHome> {
         });
       }
       if (mounted) {
-        _mostrarModalErrorWindowsXP("Fallo al descargar la actualización OTA: $e");
+        _mostrarModalErrorWindowsXP(
+            "Fallo al descargar la actualización OTA: $e");
       }
     }
   }
@@ -409,11 +449,18 @@ class _VantablackHomeState extends State<VantablackHome> {
   Map<String, String> _installedModelPaths() {
     // Rutas reales (interno o tarjeta SD) encontradas al verificar los modelos.
     if (_modelPaths.isNotEmpty) {
-      return {for (final m in _modelosDisponibles) if (m.isDownloaded && _modelPaths[m.id] != null) m.id: _modelPaths[m.id]!};
+      return {
+        for (final m in _modelosDisponibles)
+          if (m.isDownloaded && _modelPaths[m.id] != null)
+            m.id: _modelPaths[m.id]!
+      };
     }
     final dir = _modelsDir;
     if (dir == null) return {};
-    return {for (final m in _modelosDisponibles) if (m.isDownloaded) m.id: '$dir/${m.id}.gguf'};
+    return {
+      for (final m in _modelosDisponibles)
+        if (m.isDownloaded) m.id: '$dir/${m.id}.gguf'
+    };
   }
 
   Future<void> _verificarModelosDescargados() async {
@@ -434,11 +481,13 @@ class _VantablackHomeState extends State<VantablackHome> {
     } catch (_) {}
   }
 
-  Future<void> _descargarModeloLlmNativamente(ChatThread thread, {LocalModel? model}) async {
-    final targetModel = model ?? _modelosDisponibles.firstWhere(
-      (m) => m.id == thread.iaModel,
-      orElse: () => _modelosDisponibles.first,
-    );
+  Future<void> _descargarModeloLlmNativamente(ChatThread thread,
+      {LocalModel? model}) async {
+    final targetModel = model ??
+        _modelosDisponibles.firstWhere(
+          (m) => m.id == thread.iaModel,
+          orElse: () => _modelosDisponibles.first,
+        );
 
     setState(() {
       _descargandoModelo = true;
@@ -450,7 +499,8 @@ class _VantablackHomeState extends State<VantablackHome> {
     try {
       final dir = await getApplicationDocumentsDirectory();
       // Los modelos nuevos se guardan en la ubicación elegida (interna o tarjeta SD).
-      final filePath = await StorageService.instance.pathForNew("${targetModel.id}.gguf");
+      final filePath =
+          await StorageService.instance.pathForNew("${targetModel.id}.gguf");
       partialPath = "$filePath.part";
       final dio = Dio();
 
@@ -505,7 +555,7 @@ class _VantablackHomeState extends State<VantablackHome> {
             content: Text(
               isGeneral
                   ? "¡Modelo ${targetModel.name} listo para usar!"
-                  : "¡${targetModel.name} listo! Kai lo usará para ${targetModel.roles.map((r) => r.label.toLowerCase()).join(' y ')}.",
+                  : "¡${targetModel.name} listo! Vantablack Hub lo usará para ${targetModel.roles.map((r) => r.label.toLowerCase()).join(' y ')}.",
               style: const TextStyle(color: Color(0xFF00E5FF)),
             ),
           ),
@@ -533,7 +583,8 @@ class _VantablackHomeState extends State<VantablackHome> {
       final jsonStr = prefs.getString('vantablack_threads');
       if (jsonStr != null) {
         final List dynamicList = jsonDecode(jsonStr);
-        _threads = dynamicList.map((item) => ChatThread.fromJson(item)).toList();
+        _threads =
+            dynamicList.map((item) => ChatThread.fromJson(item)).toList();
       }
 
       if (_threads.isEmpty) {
@@ -565,7 +616,10 @@ class _VantablackHomeState extends State<VantablackHome> {
       iaModel: modelId,
       modeloInicializado: true,
       messages: [
-        {"sender": "system", "text": "INSTANCIA KAI INICIALIZADA."},
+        {
+          "sender": "system",
+          "text": "INSTANCIA DE VANTABLACK HUB INICIALIZADA."
+        },
       ],
     );
     setState(() {
@@ -597,7 +651,12 @@ class _VantablackHomeState extends State<VantablackHome> {
       (t) => t.id == _activeThreadId,
       orElse: () => _threads.isNotEmpty
           ? _threads.first
-          : ChatThread(id: '0', title: 'Default', iaModel: 'llama_3_2_1b', modeloInicializado: true, messages: []),
+          : ChatThread(
+              id: '0',
+              title: 'Default',
+              iaModel: 'llama_3_2_1b',
+              modeloInicializado: true,
+              messages: []),
     );
   }
 
@@ -611,11 +670,13 @@ class _VantablackHomeState extends State<VantablackHome> {
     if (customPrompt == null) {
       _chatController.clear();
     }
-    await KaiTtsService.instance.stop();
+    await HubTtsService.instance.stop();
 
     // Actualizar título del chat si es el primer mensaje del usuario
     if (threadActual.messages.where((m) => m["sender"] == "user").isEmpty) {
-      final shortTitle = promptToSend.length > 26 ? "${promptToSend.substring(0, 24)}..." : promptToSend;
+      final shortTitle = promptToSend.length > 26
+          ? "${promptToSend.substring(0, 24)}..."
+          : promptToSend;
       threadActual.title = shortTitle;
     }
 
@@ -625,7 +686,7 @@ class _VantablackHomeState extends State<VantablackHome> {
     _detenidoPorUsuario = false;
     setState(() {
       _isGenerating = true;
-      _currentKaiEmotion = KaiEmotion.thinking;
+      _currentHubEmotion = HubEmotion.thinking;
       threadActual.messages.add({"sender": "user", "text": promptToSend});
       threadActual.messages.add({"sender": "assistant", "text": "..."});
       threadActual.pensando = true;
@@ -650,7 +711,9 @@ class _VantablackHomeState extends State<VantablackHome> {
           'modoEstudiante': _currentMode == CoreMode.estudiante,
           'mode': _currentMode,
           'username': widget.username,
-          'memoriaAprendida': MemoryService.instance.isLearningEnabled ? MemoryService.instance.memories : <String>[],
+          'memoriaAprendida': MemoryService.instance.isLearningEnabled
+              ? MemoryService.instance.memories
+              : <String>[],
         },
         catalog: _modelosDisponibles,
         installedPaths: _installedModelPaths(),
@@ -670,21 +733,24 @@ class _VantablackHomeState extends State<VantablackHome> {
         if (!_isGenerating) break; // el usuario pulsó "detener"
 
         if (event is PlanEvent) {
-          _runStatus.value = _runStatus.value.copyWith(role: event.plan.role, modelName: event.model.name);
+          _runStatus.value = _runStatus.value
+              .copyWith(role: event.plan.role, modelName: event.model.name);
         } else if (event is StatusEvent) {
           _runStatus.value = _runStatus.value.copyWith(step: event.text);
         } else if (event is SourcesEvent) {
           _runStatus.value = _runStatus.value.copyWith(sources: event.sources);
         } else if (event is TextEvent) {
           lastRaw = event.text;
-          final parsed = KaiPersona.extractEmotionFromStream(event.text);
+          final parsed = HubPersona.extractEmotionFromStream(event.text);
           // Si por ahora solo llegó una etiqueta, no se muestra nada (nunca el texto crudo "[thinking]").
           final clean = parsed.cleanText;
-          if (parsed.detectedEmotion != null && parsed.detectedEmotion != _currentKaiEmotion) {
-            _currentKaiEmotion = parsed.detectedEmotion!;
+          if (parsed.detectedEmotion != null &&
+              parsed.detectedEmotion != _currentHubEmotion) {
+            _currentHubEmotion = parsed.detectedEmotion!;
           }
           if (event.isThinking != _runStatus.value.thinking) {
-            _runStatus.value = _runStatus.value.copyWith(thinking: event.isThinking);
+            _runStatus.value =
+                _runStatus.value.copyWith(thinking: event.isThinking);
           }
           // Solo la burbuja en streaming escucha este notifier, y como mucho ~20 veces por segundo.
           if (throttle.elapsedMilliseconds >= 50) {
@@ -698,9 +764,10 @@ class _VantablackHomeState extends State<VantablackHome> {
       }
 
       final rawText = done?.text ?? lastRaw;
-      final finalResult = KaiPersona.extractEmotionFromStream(rawText);
+      final finalResult = HubPersona.extractEmotionFromStream(rawText);
       final cleanText = finalResult.cleanText;
-      _currentKaiEmotion = finalResult.detectedEmotion ?? KaiEmotion.infer(text: cleanText, role: done?.role.name);
+      _currentHubEmotion = finalResult.detectedEmotion ??
+          HubEmotion.infer(text: cleanText, role: done?.role.name);
 
       final finished = done;
       threadActual.messages.last = {
@@ -708,13 +775,17 @@ class _VantablackHomeState extends State<VantablackHome> {
         // Un modelo pequeño puede terminar sin escribir nada: se muestra como error con "Reintentar".
         if (cleanText.trim().isEmpty && !_detenidoPorUsuario) "error": "1",
         "text": cleanText.trim().isEmpty
-            ? (_detenidoPorUsuario ? "Respuesta detenida." : "Kai no llegó a escribir una respuesta. Prueba de nuevo o cambia de modelo.")
+            ? (_detenidoPorUsuario
+                ? "Respuesta detenida."
+                : "Vantablack Hub no llegó a escribir una respuesta. Prueba de nuevo o cambia de modelo.")
             : cleanText,
         if (finished != null) "role": finished.role.name,
         if (finished != null) "model": finished.model.name,
-        if (finished != null && finished.sources.isNotEmpty) "sources": WebSource.encodeList(finished.sources),
+        if (finished != null && finished.sources.isNotEmpty)
+          "sources": WebSource.encodeList(finished.sources),
         if (finished?.searchError != null) "webError": finished!.searchError!,
-        if (finished?.missingSpecialist != null) "suggest": finished!.missingSpecialist!.id,
+        if (finished?.missingSpecialist != null)
+          "suggest": finished!.missingSpecialist!.id,
       };
       if (!_detenidoPorUsuario && cleanText.trim().isNotEmpty) {
         unawaited(_speakText(cleanText));
@@ -723,7 +794,7 @@ class _VantablackHomeState extends State<VantablackHome> {
       final fallbackMsg =
           "Todavía no tienes ningún modelo descargado. Abre el menú → Modelos y descarga uno para empezar a conversar sin internet.";
       threadActual.messages.last = {"sender": "assistant", "text": fallbackMsg};
-      _currentKaiEmotion = KaiEmotion.neutral;
+      _currentHubEmotion = HubEmotion.neutral;
     } catch (e) {
       // El error se guarda marcado: se muestra como tarjeta con "Reintentar" y no entra al historial del modelo.
       debugPrint("Error de inferencia local: $e");
@@ -732,9 +803,9 @@ class _VantablackHomeState extends State<VantablackHome> {
         "error": "1",
         "text": _detenidoPorUsuario
             ? "Respuesta detenida."
-            : "Kai no pudo responder esta vez. Suele pasar cuando la conversación es muy larga para la memoria del modelo.",
+            : "Vantablack Hub no pudo responder esta vez. Suele pasar cuando la conversación es muy larga para la memoria del modelo.",
       };
-      _currentKaiEmotion = KaiEmotion.neutral;
+      _currentHubEmotion = HubEmotion.neutral;
     } finally {
       _currentStreamingMessage.value = "";
       _runStatus.value = const _RunStatus();
@@ -749,13 +820,13 @@ class _VantablackHomeState extends State<VantablackHome> {
     }
   }
 
-  /// Detiene la respuesta en curso y conserva lo que Kai ya había escrito.
+  /// Detiene la respuesta en curso y conserva lo que Vantablack Hub ya había escrito.
   void _detenerGeneracion() {
     if (!_isGenerating) return;
     _detenidoPorUsuario = true;
     setState(() => _isGenerating = false);
     _orchestrator.cancel();
-    KaiTtsService.instance.stop();
+    HubTtsService.instance.stop();
   }
 
   /// Mantiene visible el final de la respuesta mientras se escribe, salvo que el
@@ -816,7 +887,8 @@ class _VantablackHomeState extends State<VantablackHome> {
                       children: [
                         Row(
                           children: [
-                            Icon(KaiIcons.memory_rounded, color: theme.primaryColor, size: 22),
+                            Icon(HubIcons.memory_rounded,
+                                color: theme.primaryColor, size: 22),
                             const SizedBox(width: 8),
                             Text(
                               "MODELOS GGUF LOCALES",
@@ -830,7 +902,8 @@ class _VantablackHomeState extends State<VantablackHome> {
                           ],
                         ),
                         IconButton(
-                          icon: Icon(KaiIcons.close_rounded, color: theme.subtitleColor, size: 20),
+                          icon: Icon(HubIcons.close_rounded,
+                              color: theme.subtitleColor, size: 20),
                           onPressed: () => Navigator.pop(context),
                         )
                       ],
@@ -838,11 +911,13 @@ class _VantablackHomeState extends State<VantablackHome> {
                     const SizedBox(height: 4),
                     Text(
                       "Descarga modelos de Hugging Face y ejecútalos 100% offline con inferencia nativa.",
-                      style: TextStyle(color: theme.subtitleColor, fontSize: 11.5),
+                      style:
+                          TextStyle(color: theme.subtitleColor, fontSize: 11.5),
                     ),
                     const SizedBox(height: 16),
                     ..._modelosDisponibles.map((model) {
-                      final isActiveInThread = _activeThread.iaModel == model.id;
+                      final isActiveInThread =
+                          _activeThread.iaModel == model.id;
                       return Container(
                         margin: const EdgeInsets.only(bottom: 12),
                         padding: const EdgeInsets.all(14),
@@ -877,11 +952,16 @@ class _VantablackHomeState extends State<VantablackHome> {
                                       ),
                                       const SizedBox(width: 8),
                                       Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 6, vertical: 2),
                                         decoration: BoxDecoration(
-                                          color: model.badgeColor.withValues(alpha: 0.18),
-                                          borderRadius: BorderRadius.circular(6),
-                                          border: Border.all(color: model.badgeColor, width: 0.8),
+                                          color: model.badgeColor
+                                              .withValues(alpha: 0.18),
+                                          borderRadius:
+                                              BorderRadius.circular(6),
+                                          border: Border.all(
+                                              color: model.badgeColor,
+                                              width: 0.8),
                                         ),
                                         child: Text(
                                           model.badge,
@@ -908,7 +988,10 @@ class _VantablackHomeState extends State<VantablackHome> {
                             const SizedBox(height: 6),
                             Text(
                               model.description,
-                              style: TextStyle(color: theme.subtitleColor, fontSize: 11, height: 1.3),
+                              style: TextStyle(
+                                  color: theme.subtitleColor,
+                                  fontSize: 11,
+                                  height: 1.3),
                             ),
                             const SizedBox(height: 8),
                             Row(
@@ -916,26 +999,38 @@ class _VantablackHomeState extends State<VantablackHome> {
                               children: [
                                 Text(
                                   "RAM Req: ${model.requiredRamGb} GB",
-                                  style: TextStyle(color: theme.subtitleColor, fontSize: 10.5, fontFamily: 'monospace'),
+                                  style: TextStyle(
+                                      color: theme.subtitleColor,
+                                      fontSize: 10.5,
+                                      fontFamily: 'monospace'),
                                 ),
-                                if (model.isDownloaded && !model.roles.contains(AgentRole.general)) ...[
+                                if (model.isDownloaded &&
+                                    !model.roles
+                                        .contains(AgentRole.general)) ...[
                                   Flexible(
                                     child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10, vertical: 6),
                                       decoration: BoxDecoration(
-                                        color: theme.primaryColor.withValues(alpha: 0.14),
+                                        color: theme.primaryColor
+                                            .withValues(alpha: 0.14),
                                         borderRadius: BorderRadius.circular(10),
                                       ),
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(KaiIcons.hub_rounded, size: 14, color: theme.primaryColor),
+                                          Icon(HubIcons.hub_rounded,
+                                              size: 14,
+                                              color: theme.primaryColor),
                                           const SizedBox(width: 6),
                                           Flexible(
                                             child: Text(
-                                              "Kai lo usa para ${model.roles.map((r) => r.label.toLowerCase()).join(' y ')}",
+                                              "Vantablack Hub lo usa para ${model.roles.map((r) => r.label.toLowerCase()).join(' y ')}",
                                               overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(color: theme.primaryColor, fontSize: 11, fontWeight: FontWeight.bold),
+                                              style: TextStyle(
+                                                  color: theme.primaryColor,
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.bold),
                                             ),
                                           ),
                                         ],
@@ -948,9 +1043,14 @@ class _VantablackHomeState extends State<VantablackHome> {
                                       backgroundColor: isActiveInThread
                                           ? theme.primaryColor
                                           : const Color(0xFF2A2D3D),
-                                      foregroundColor: isActiveInThread ? Colors.black : Colors.white,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                      foregroundColor: isActiveInThread
+                                          ? Colors.black
+                                          : Colors.white,
+                                      shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(10)),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 12, vertical: 6),
                                     ),
                                     onPressed: () {
                                       setState(() {
@@ -960,24 +1060,39 @@ class _VantablackHomeState extends State<VantablackHome> {
                                       _guardarDatosEnDisco();
                                       Navigator.pop(context);
                                     },
-                                    icon: Icon(isActiveInThread ? KaiIcons.check_circle_rounded : KaiIcons.play_arrow_rounded, size: 14),
+                                    icon: Icon(
+                                        isActiveInThread
+                                            ? HubIcons.check_circle_rounded
+                                            : HubIcons.play_arrow_rounded,
+                                        size: 14),
                                     label: Text(
-                                      isActiveInThread ? "Activo" : "Usar en Chat",
-                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                                      isActiveInThread
+                                          ? "Activo"
+                                          : "Usar en Chat",
+                                      style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold),
                                     ),
                                   ),
-                                ] else if (_descargandoModelo && _descargandoNombre == model.name) ...[
+                                ] else if (_descargandoModelo &&
+                                    _descargandoNombre == model.name) ...[
                                   Expanded(
                                     child: Padding(
                                       padding: const EdgeInsets.only(left: 16),
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.end,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.end,
                                         children: [
-                                          LinearProgressIndicator(value: _progresoModelo, color: theme.primaryColor),
+                                          LinearProgressIndicator(
+                                              value: _progresoModelo,
+                                              color: theme.primaryColor),
                                           const SizedBox(height: 2),
                                           Text(
                                             "${(_progresoModelo * 100).toStringAsFixed(0)}%",
-                                            style: TextStyle(fontSize: 10, color: theme.primaryColor, fontWeight: FontWeight.bold),
+                                            style: TextStyle(
+                                                fontSize: 10,
+                                                color: theme.primaryColor,
+                                                fontWeight: FontWeight.bold),
                                           ),
                                         ],
                                       ),
@@ -988,15 +1103,25 @@ class _VantablackHomeState extends State<VantablackHome> {
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: theme.primaryColor,
                                       foregroundColor: Colors.black,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                      shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(10)),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 12, vertical: 6),
                                     ),
                                     onPressed: () async {
                                       Navigator.pop(context);
-                                      await _descargarModeloLlmNativamente(_activeThread, model: model);
+                                      await _descargarModeloLlmNativamente(
+                                          _activeThread,
+                                          model: model);
                                     },
-                                    icon: const Icon(KaiIcons.cloud_download_rounded, size: 14),
-                                    label: Text("Descargar (${model.size})", style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                    icon: const Icon(
+                                        HubIcons.cloud_download_rounded,
+                                        size: 14),
+                                    label: Text("Descargar (${model.size})",
+                                        style: const TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold)),
                                   ),
                                 ],
                               ],
@@ -1015,8 +1140,8 @@ class _VantablackHomeState extends State<VantablackHome> {
     );
   }
 
-  // --- MODAL DE ESTADO COGNITIVO Y SPRITES DE KAI ---
-  void _mostrarModalKaiStatus(BuildContext context) {
+  // --- MODAL DE ESTADO COGNITIVO Y SPRITES DE VANTABLACK HUB ---
+  void _mostrarModalHubStatus(BuildContext context) {
     final theme = AppThemeConfig.getTheme(_currentThemeStyle);
     showModalBottomSheet(
       context: context,
@@ -1043,10 +1168,11 @@ class _VantablackHomeState extends State<VantablackHome> {
                       children: [
                         Row(
                           children: [
-                            Icon(KaiIcons.auto_awesome_rounded, color: theme.primaryColor, size: 18),
+                            Icon(HubIcons.auto_awesome_rounded,
+                                color: theme.primaryColor, size: 18),
                             const SizedBox(width: 8),
                             Text(
-                              "NÚCLEO KAI AI",
+                              "NÚCLEO VANTABLACK",
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
@@ -1057,23 +1183,31 @@ class _VantablackHomeState extends State<VantablackHome> {
                           ],
                         ),
                         IconButton(
-                          icon: Icon(KaiIcons.close_rounded, color: theme.subtitleColor, size: 20),
+                          icon: Icon(HubIcons.close_rounded,
+                              color: theme.subtitleColor, size: 20),
                           onPressed: () => Navigator.pop(context),
                         ),
                       ],
                     ),
                     const SizedBox(height: 10),
-                    KaiAvatarView(
-                      emotion: _currentKaiEmotion,
+                    HubAvatarView(
+                      emotion: _currentHubEmotion,
                       isThinking: _isGenerating,
                       size: 72,
                       theme: theme,
                     ),
                     const SizedBox(height: 8),
-                    Text(KaiPersona.name, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: theme.textColor)),
+                    Text(HubPersona.name,
+                        style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                            color: theme.textColor)),
                     Text(
-                      KaiPersona.roleTitle,
-                      style: TextStyle(fontSize: 11, color: _currentKaiEmotion.moodColor, fontWeight: FontWeight.w600),
+                      HubPersona.roleTitle,
+                      style: TextStyle(
+                          fontSize: 11,
+                          color: _currentHubEmotion.moodColor,
+                          fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 14),
 
@@ -1081,37 +1215,45 @@ class _VantablackHomeState extends State<VantablackHome> {
                     Wrap(
                       spacing: 6,
                       runSpacing: 6,
-                      children: KaiEmotion.values.map((emotion) {
-                        final isSelected = emotion == _currentKaiEmotion;
+                      children: HubEmotion.values.map((emotion) {
+                        final isSelected = emotion == _currentHubEmotion;
                         return InkWell(
                           borderRadius: BorderRadius.circular(16),
                           onTap: () {
-                            setState(() => _currentKaiEmotion = emotion);
+                            setState(() => _currentHubEmotion = emotion);
                             setModalState(() {});
                           },
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 6),
                             decoration: BoxDecoration(
                               color: isSelected
                                   ? emotion.moodColor.withValues(alpha: 0.22)
                                   : const Color(0xFF1B1D27),
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
-                                color: isSelected ? emotion.moodColor : const Color(0xFF282C3D),
+                                color: isSelected
+                                    ? emotion.moodColor
+                                    : const Color(0xFF282C3D),
                                 width: isSelected ? 1.2 : 0.8,
                               ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(emotion.fallbackIcon, size: 13, color: emotion.moodColor),
+                                Icon(emotion.fallbackIcon,
+                                    size: 13, color: emotion.moodColor),
                                 const SizedBox(width: 4),
                                 Text(
                                   emotion.label,
                                   style: TextStyle(
                                     fontSize: 10.5,
-                                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                                    color: isSelected ? theme.textColor : theme.subtitleColor,
+                                    fontWeight: isSelected
+                                        ? FontWeight.bold
+                                        : FontWeight.normal,
+                                    color: isSelected
+                                        ? theme.textColor
+                                        : theme.subtitleColor,
                                   ),
                                 ),
                               ],
@@ -1123,13 +1265,17 @@ class _VantablackHomeState extends State<VantablackHome> {
                     const SizedBox(height: 14),
 
                     // Sprites locales
-                    FutureBuilder<Map<KaiEmotion, bool>>(
-                      future: KaiSpriteService.instance.checkSpritesExist(),
+                    FutureBuilder<Map<HubEmotion, bool>>(
+                      future: HubSpriteService.instance.checkSpritesExist(),
                       builder: (context, snapshot) {
                         final spriteMap = snapshot.data ?? {};
-                        final allReady = KaiEmotion.values.every((e) => spriteMap[e] == true);
-                        final readyCount = KaiEmotion.values.where((e) => spriteMap[e] == true).length;
-                        final isGenerating = KaiSpriteService.instance.isGenerating;
+                        final allReady = HubEmotion.values
+                            .every((e) => spriteMap[e] == true);
+                        final readyCount = HubEmotion.values
+                            .where((e) => spriteMap[e] == true)
+                            .length;
+                        final isGenerating =
+                            HubSpriteService.instance.isGenerating;
 
                         return Container(
                           padding: const EdgeInsets.all(12),
@@ -1137,24 +1283,46 @@ class _VantablackHomeState extends State<VantablackHome> {
                             color: const Color(0xFF1B1D27),
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
-                              color: allReady ? theme.primaryColor.withValues(alpha: 0.4) : const Color(0xFFFF9500).withValues(alpha: 0.4),
+                              color: allReady
+                                  ? theme.primaryColor.withValues(alpha: 0.4)
+                                  : const Color(0xFFFF9500)
+                                      .withValues(alpha: 0.4),
                             ),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text("SPRITES LOCALES", style: TextStyle(fontSize: 10, color: theme.subtitleColor, fontWeight: FontWeight.bold)),
-                                  Text("$readyCount/5 Listos", style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: allReady ? const Color(0xFF2ECC71) : const Color(0xFFFF9500))),
+                                  Text("SPRITES LOCALES",
+                                      style: TextStyle(
+                                          fontSize: 10,
+                                          color: theme.subtitleColor,
+                                          fontWeight: FontWeight.bold)),
+                                  Text("$readyCount/5 Listos",
+                                      style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                          color: allReady
+                                              ? const Color(0xFF2ECC71)
+                                              : const Color(0xFFFF9500))),
                                 ],
                               ),
                               const SizedBox(height: 8),
                               if (isGenerating) ...[
-                                LinearProgressIndicator(value: KaiSpriteService.instance.generationProgress, color: theme.primaryColor),
+                                LinearProgressIndicator(
+                                    value: HubSpriteService
+                                        .instance.generationProgress,
+                                    color: theme.primaryColor),
                                 const SizedBox(height: 4),
-                                Text(KaiSpriteService.instance.generationStatusMessage, style: TextStyle(fontSize: 10, color: theme.primaryColor)),
+                                Text(
+                                    HubSpriteService
+                                        .instance.generationStatusMessage,
+                                    style: TextStyle(
+                                        fontSize: 10,
+                                        color: theme.primaryColor)),
                               ] else ...[
                                 SizedBox(
                                   width: double.infinity,
@@ -1162,19 +1330,31 @@ class _VantablackHomeState extends State<VantablackHome> {
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: theme.primaryColor,
                                       foregroundColor: Colors.black,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                      padding: const EdgeInsets.symmetric(vertical: 8),
+                                      shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(10)),
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 8),
                                     ),
                                     onPressed: () async {
-                                      await KaiSpriteService.instance.generateAllSprites(
+                                      await HubSpriteService.instance
+                                          .generateAllSprites(
                                         onProgress: (p, s, e) {
-                                          if (context.mounted) setModalState(() {});
+                                          if (context.mounted)
+                                            setModalState(() {});
                                         },
                                       );
                                       if (context.mounted) setModalState(() {});
                                     },
-                                    icon: const Icon(KaiIcons.palette_rounded, size: 14),
-                                    label: Text(allReady ? "Regenerar Sprites (Z dibuja si está instalado)" : "Generar Sprites (Z o PNG offline)", style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                    icon: const Icon(HubIcons.palette_rounded,
+                                        size: 14),
+                                    label: Text(
+                                        allReady
+                                            ? "Regenerar Sprites (Z dibuja si está instalado)"
+                                            : "Generar Sprites (Z o PNG offline)",
+                                        style: const TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold)),
                                   ),
                                 ),
                               ],
@@ -1222,7 +1402,8 @@ class _VantablackHomeState extends State<VantablackHome> {
                       children: [
                         Row(
                           children: [
-                            Icon(KaiIcons.tune_rounded, color: theme.primaryColor, size: 20),
+                            Icon(HubIcons.tune_rounded,
+                                color: theme.primaryColor, size: 20),
                             const SizedBox(width: 8),
                             Text(
                               "AJUSTES & TELEMETRÍA",
@@ -1236,7 +1417,8 @@ class _VantablackHomeState extends State<VantablackHome> {
                           ],
                         ),
                         IconButton(
-                          icon: Icon(KaiIcons.close_rounded, color: theme.subtitleColor, size: 20),
+                          icon: Icon(HubIcons.close_rounded,
+                              color: theme.subtitleColor, size: 20),
                           onPressed: () => Navigator.pop(context),
                         ),
                       ],
@@ -1256,25 +1438,46 @@ class _VantablackHomeState extends State<VantablackHome> {
                         children: [
                           Row(
                             children: [
-                              Icon(KaiIcons.developer_board_rounded, color: theme.primaryColor, size: 16),
+                              Icon(HubIcons.developer_board_rounded,
+                                  color: theme.primaryColor, size: 16),
                               const SizedBox(width: 6),
-                              Text("HARDWARE & MEMORIA", style: TextStyle(color: theme.textColor, fontWeight: FontWeight.bold, fontSize: 11)),
+                              Text("HARDWARE & MEMORIA",
+                                  style: TextStyle(
+                                      color: theme.textColor,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 11)),
                             ],
                           ),
                           const SizedBox(height: 8),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text("Cores CPU:", style: TextStyle(color: theme.subtitleColor, fontSize: 11)),
-                              Text("$_cpuCores Hilos", style: TextStyle(color: theme.textColor, fontWeight: FontWeight.bold, fontSize: 11)),
+                              Text("Cores CPU:",
+                                  style: TextStyle(
+                                      color: theme.subtitleColor,
+                                      fontSize: 11)),
+                              Text("$_cpuCores Hilos",
+                                  style: TextStyle(
+                                      color: theme.textColor,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 11)),
                             ],
                           ),
                           const SizedBox(height: 4),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text("RAM Disponible:", style: TextStyle(color: theme.subtitleColor, fontSize: 11)),
-                              Text("${_freeRamGb.toStringAsFixed(1)} GB / ${_totalRamGb.toStringAsFixed(1)} GB", style: TextStyle(color: theme.primaryColor, fontWeight: FontWeight.bold, fontSize: 11, fontFamily: 'monospace')),
+                              Text("RAM Disponible:",
+                                  style: TextStyle(
+                                      color: theme.subtitleColor,
+                                      fontSize: 11)),
+                              Text(
+                                  "${_freeRamGb.toStringAsFixed(1)} GB / ${_totalRamGb.toStringAsFixed(1)} GB",
+                                  style: TextStyle(
+                                      color: theme.primaryColor,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 11,
+                                      fontFamily: 'monospace')),
                             ],
                           ),
                         ],
@@ -1297,9 +1500,17 @@ class _VantablackHomeState extends State<VantablackHome> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text("Aprendizaje Continuo IA", style: TextStyle(color: theme.textColor, fontWeight: FontWeight.bold, fontSize: 12)),
+                                Text("Aprendizaje Continuo IA",
+                                    style: TextStyle(
+                                        color: theme.textColor,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12)),
                                 const SizedBox(height: 2),
-                                Text("Memorias aprendidas: ${MemoryService.instance.memories.length}", style: TextStyle(color: theme.subtitleColor, fontSize: 10.5)),
+                                Text(
+                                    "Memorias aprendidas: ${MemoryService.instance.memories.length}",
+                                    style: TextStyle(
+                                        color: theme.subtitleColor,
+                                        fontSize: 10.5)),
                               ],
                             ),
                           ),
@@ -1307,7 +1518,8 @@ class _VantablackHomeState extends State<VantablackHome> {
                             value: MemoryService.instance.isLearningEnabled,
                             activeTrackColor: theme.primaryColor,
                             onChanged: (val) async {
-                              await MemoryService.instance.setLearningEnabled(val);
+                              await MemoryService.instance
+                                  .setLearningEnabled(val);
                               setDialogState(() {});
                               setState(() {});
                             },
@@ -1323,19 +1535,28 @@ class _VantablackHomeState extends State<VantablackHome> {
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(color: Color(0xFF2E3245)),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
                           padding: const EdgeInsets.symmetric(vertical: 10),
                         ),
                         onPressed: () => _checkUpdates(manual: true),
-                        icon: const Icon(KaiIcons.system_update_rounded, size: 16, color: Color(0xFFFF9500)),
-                        label: Text("Buscar Actualización OTA (v$_versionHub #$_currentBuildNumber)", style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                        icon: const Icon(HubIcons.system_update_rounded,
+                            size: 16, color: Color(0xFFFF9500)),
+                        label: Text(
+                            "Buscar Actualización OTA (v$_versionHub #$_currentBuildNumber)",
+                            style: const TextStyle(
+                                color: Colors.white70, fontSize: 11)),
                       ),
                     ),
                     if (_descargandoOta) ...[
                       const SizedBox(height: 8),
-                      LinearProgressIndicator(value: _progresoOta, color: const Color(0xFFFF9500)),
+                      LinearProgressIndicator(
+                          value: _progresoOta, color: const Color(0xFFFF9500)),
                       const SizedBox(height: 4),
-                      Text("Descargando: ${(_progresoOta * 100).toStringAsFixed(0)}%", style: const TextStyle(color: Color(0xFFFF9500), fontSize: 10)),
+                      Text(
+                          "Descargando: ${(_progresoOta * 100).toStringAsFixed(0)}%",
+                          style: const TextStyle(
+                              color: Color(0xFFFF9500), fontSize: 10)),
                     ],
                   ],
                 ),
@@ -1374,13 +1595,20 @@ class _VantablackHomeState extends State<VantablackHome> {
                   children: [
                     Row(
                       children: [
-                        Icon(KaiIcons.handyman_rounded, color: theme.primaryColor, size: 18),
+                        Icon(HubIcons.handyman_rounded,
+                            color: theme.primaryColor, size: 18),
                         const SizedBox(width: 8),
-                        Text("HERRAMIENTAS LOCALES", style: TextStyle(color: theme.textColor, fontWeight: FontWeight.bold, fontSize: 12.5, letterSpacing: 1.0)),
+                        Text("HERRAMIENTAS LOCALES",
+                            style: TextStyle(
+                                color: theme.textColor,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12.5,
+                                letterSpacing: 1.0)),
                       ],
                     ),
                     IconButton(
-                      icon: Icon(KaiIcons.close_rounded, color: theme.subtitleColor, size: 18),
+                      icon: Icon(HubIcons.close_rounded,
+                          color: theme.subtitleColor, size: 18),
                       onPressed: () => Navigator.pop(context),
                     )
                   ],
@@ -1398,7 +1626,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                       theme: theme,
                       title: "Cámara OCR",
                       subtitle: "Capturar -> IA",
-                      icon: KaiIcons.photo_camera_rounded,
+                      icon: HubIcons.photo_camera_rounded,
                       color: const Color(0xFFFF0055),
                       onTap: () {
                         Navigator.pop(context);
@@ -1409,7 +1637,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                       theme: theme,
                       title: "Galería OCR",
                       subtitle: "Imagen -> IA",
-                      icon: KaiIcons.image_rounded,
+                      icon: HubIcons.image_rounded,
                       color: const Color(0xFF00B4D8),
                       onTap: () {
                         Navigator.pop(context);
@@ -1420,7 +1648,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                       theme: theme,
                       title: "Resumidor RAG",
                       subtitle: "Inyectar .txt / .pdf",
-                      icon: KaiIcons.description_rounded,
+                      icon: HubIcons.description_rounded,
                       color: const Color(0xFF9D4EDD),
                       onTap: () {
                         Navigator.pop(context);
@@ -1431,7 +1659,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                       theme: theme,
                       title: "Cajón Dev",
                       subtitle: "JSON & Código",
-                      icon: KaiIcons.code_rounded,
+                      icon: HubIcons.code_rounded,
                       color: const Color(0xFF2ECC71),
                       onTap: () {
                         Navigator.pop(context);
@@ -1440,14 +1668,18 @@ class _VantablackHomeState extends State<VantablackHome> {
                     ),
                     _buildToolTile(
                       theme: theme,
-                      title: "Voz de Kai",
-                      subtitle: KaiTtsService.instance.isEnabled ? "Activada" : "Silenciada",
-                      icon: KaiTtsService.instance.isEnabled ? KaiIcons.volume_up_rounded : KaiIcons.volume_off_rounded,
+                      title: "Voz de Vantablack Hub",
+                      subtitle: HubTtsService.instance.isEnabled
+                          ? "Activada"
+                          : "Silenciada",
+                      icon: HubTtsService.instance.isEnabled
+                          ? HubIcons.volume_up_rounded
+                          : HubIcons.volume_off_rounded,
                       color: const Color(0xFF00E5FF),
                       onTap: () {
                         Navigator.pop(context);
                         setState(() {
-                          KaiTtsService.instance.toggleEnabled();
+                          HubTtsService.instance.toggleEnabled();
                         });
                       },
                     ),
@@ -1455,7 +1687,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                       theme: theme,
                       title: "Widget Zorrito",
                       subtitle: "Fijar en la pantalla de inicio",
-                      icon: KaiIcons.auto_awesome_rounded,
+                      icon: HubIcons.auto_awesome_rounded,
                       color: const Color(0xFFFF9F5A),
                       onTap: () {
                         Navigator.pop(context);
@@ -1466,7 +1698,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                       theme: theme,
                       title: "Imágenes",
                       subtitle: "Z dibuja en local",
-                      icon: KaiIcons.image_rounded,
+                      icon: HubIcons.image_rounded,
                       color: const Color(0xFFB388FF),
                       onTap: () {
                         Navigator.pop(context);
@@ -1485,7 +1717,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                       theme: theme,
                       title: "Modo Live",
                       subtitle: "Voz Continua IA",
-                      icon: KaiIcons.graphic_eq_rounded,
+                      icon: HubIcons.graphic_eq_rounded,
                       color: const Color(0xFF00E5FF),
                       onTap: () {
                         Navigator.pop(context);
@@ -1500,7 +1732,7 @@ class _VantablackHomeState extends State<VantablackHome> {
                       theme: theme,
                       title: "Modelos GGUF",
                       subtitle: "Gestionar",
-                      icon: KaiIcons.cloud_download_rounded,
+                      icon: HubIcons.cloud_download_rounded,
                       color: const Color(0xFFFF9500),
                       onTap: () {
                         Navigator.pop(context);
@@ -1538,7 +1770,8 @@ class _VantablackHomeState extends State<VantablackHome> {
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.16),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: color.withValues(alpha: 0.30), width: 0.8),
+              border:
+                  Border.all(color: color.withValues(alpha: 0.30), width: 0.8),
             ),
             child: Icon(icon, color: color, size: 16),
           ),
@@ -1548,8 +1781,14 @@ class _VantablackHomeState extends State<VantablackHome> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: TextStyle(color: theme.textColor, fontWeight: FontWeight.bold, fontSize: 11.5)),
-                Text(subtitle, style: TextStyle(color: theme.subtitleColor, fontSize: 9.5), overflow: TextOverflow.ellipsis),
+                Text(title,
+                    style: TextStyle(
+                        color: theme.textColor,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11.5)),
+                Text(subtitle,
+                    style: TextStyle(color: theme.subtitleColor, fontSize: 9.5),
+                    overflow: TextOverflow.ellipsis),
               ],
             ),
           ),
@@ -1566,19 +1805,23 @@ class _VantablackHomeState extends State<VantablackHome> {
       if (pickedFile == null) return;
 
       final inputImage = InputImage.fromFilePath(pickedFile.path);
-      final textRecognizer = TextRecognizer(script: TextRecognitionScript.latin);
-      final RecognizedText recognizedText = await textRecognizer.processImage(inputImage);
+      final textRecognizer =
+          TextRecognizer(script: TextRecognitionScript.latin);
+      final RecognizedText recognizedText =
+          await textRecognizer.processImage(inputImage);
       await textRecognizer.close();
 
       final textoDetectado = recognizedText.text.trim();
       if (textoDetectado.isEmpty) {
         if (mounted) {
-          _mostrarModalErrorWindowsXP("No se detectó texto legible en la imagen.");
+          _mostrarModalErrorWindowsXP(
+              "No se detectó texto legible en la imagen.");
         }
         return;
       }
 
-      _chatController.text = "Analiza el siguiente texto extraído mediante OCR:\n\n$textoDetectado";
+      _chatController.text =
+          "Analiza el siguiente texto extraído mediante OCR:\n\n$textoDetectado";
       _procesarMensajeLocal();
     } catch (e) {
       if (mounted) {
@@ -1594,7 +1837,9 @@ class _VantablackHomeState extends State<VantablackHome> {
         allowedExtensions: ['txt', 'pdf', 'md', 'json'],
       );
 
-      if (result == null || result.files.isEmpty || result.files.first.path == null) return;
+      if (result == null ||
+          result.files.isEmpty ||
+          result.files.first.path == null) return;
 
       final path = result.files.first.path!;
       final extension = path.split('.').last.toLowerCase();
@@ -1621,7 +1866,8 @@ class _VantablackHomeState extends State<VantablackHome> {
           ? "${contenidoExtraido.substring(0, 2000)}...\n[Truncado para límite de contexto]"
           : contenidoExtraido;
 
-      _chatController.text = "Documento inyectado vía RAG (${path.split('/').last}):\n\n$fragmento\n\nPor favor analiza y resume este contenido.";
+      _chatController.text =
+          "Documento inyectado vía RAG (${path.split('/').last}):\n\n$fragmento\n\nPor favor analiza y resume este contenido.";
       _procesarMensajeLocal();
     } catch (e) {
       if (mounted) {
@@ -1639,12 +1885,14 @@ class _VantablackHomeState extends State<VantablackHome> {
       builder: (context) {
         return AlertDialog(
           backgroundColor: const Color(0xFF141721),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Row(
             children: [
-              Icon(KaiIcons.code_rounded, color: theme.primaryColor),
+              Icon(HubIcons.code_rounded, color: theme.primaryColor),
               const SizedBox(width: 8),
-              Text("Cajón Dev: Formateador", style: TextStyle(color: theme.textColor, fontSize: 14)),
+              Text("Cajón Dev: Formateador",
+                  style: TextStyle(color: theme.textColor, fontSize: 14)),
             ],
           ),
           content: SizedBox(
@@ -1655,13 +1903,17 @@ class _VantablackHomeState extends State<VantablackHome> {
                 TextField(
                   controller: textEditController,
                   maxLines: 8,
-                  style: TextStyle(color: theme.textColor, fontSize: 11.5, fontFamily: 'monospace'),
+                  style: TextStyle(
+                      color: theme.textColor,
+                      fontSize: 11.5,
+                      fontFamily: 'monospace'),
                   decoration: InputDecoration(
                     hintText: "Pega JSON o código aquí...",
                     hintStyle: TextStyle(color: theme.subtitleColor),
                     filled: true,
                     fillColor: const Color(0xFF1B1D27),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12)),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -1669,7 +1921,8 @@ class _VantablackHomeState extends State<VantablackHome> {
                   children: [
                     Expanded(
                       child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(backgroundColor: theme.primaryColor),
+                        style: ElevatedButton.styleFrom(
+                            backgroundColor: theme.primaryColor),
                         onPressed: () {
                           try {
                             final obj = jsonDecode(textEditController.text);
@@ -1677,19 +1930,29 @@ class _VantablackHomeState extends State<VantablackHome> {
                             textEditController.text = encoder.convert(obj);
                           } catch (_) {}
                         },
-                        child: const Text("Formatear JSON", style: TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.bold)),
+                        child: const Text("Formatear JSON",
+                            style: TextStyle(
+                                color: Colors.black,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold)),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(backgroundColor: theme.secondaryColor),
+                        style: ElevatedButton.styleFrom(
+                            backgroundColor: theme.secondaryColor),
                         onPressed: () {
-                          _chatController.text = "Analiza el siguiente código y optimízalo:\n\n```\n${textEditController.text}\n```";
+                          _chatController.text =
+                              "Analiza el siguiente código y optimízalo:\n\n```\n${textEditController.text}\n```";
                           Navigator.pop(context);
                           _procesarMensajeLocal();
                         },
-                        child: const Text("Enviar a Kai", style: TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.bold)),
+                        child: const Text("Enviar a Vantablack Hub",
+                            style: TextStyle(
+                                color: Colors.black,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold)),
                       ),
                     ),
                   ],
@@ -1702,7 +1965,8 @@ class _VantablackHomeState extends State<VantablackHome> {
     );
   }
 
-  void _mostrarModalErrorWindowsXP(String mensaje, {String titulo = "Error crítico - Vantablack Hub"}) {
+  void _mostrarModalErrorWindowsXP(String mensaje,
+      {String titulo = "Error crítico - Vantablack Hub"}) {
     showDialog(
       context: context,
       builder: (context) => Dialog(
@@ -1749,7 +2013,8 @@ class _VantablackHomeState extends State<VantablackHome> {
                 final isLandscape = orientation == Orientation.landscape;
                 return LayoutBuilder(
                   builder: (context, constraints) {
-                    final useTwoColumns = isLandscape || constraints.maxWidth >= 640;
+                    final useTwoColumns =
+                        isLandscape || constraints.maxWidth >= 640;
 
                     if (useTwoColumns) {
                       return Row(
@@ -1757,19 +2022,25 @@ class _VantablackHomeState extends State<VantablackHome> {
                           Container(
                             width: 270,
                             decoration: BoxDecoration(
-                              color: Color.lerp(colors.background, colors.text, 0.03),
-                              border: Border(right: BorderSide(color: colors.divider, width: 0.6)),
+                              color: Color.lerp(
+                                  colors.background, colors.text, 0.03),
+                              border: Border(
+                                  right: BorderSide(
+                                      color: colors.divider, width: 0.6)),
                             ),
                             child: _buildSidebarContent(theme, colors),
                           ),
                           Expanded(
-                            child: _buildChatArea(theme, colors, showMenuButton: false, constraints: constraints),
+                            child: _buildChatArea(theme, colors,
+                                showMenuButton: false,
+                                constraints: constraints),
                           ),
                         ],
                       );
                     }
 
-                    return _buildChatArea(theme, colors, showMenuButton: true, constraints: constraints);
+                    return _buildChatArea(theme, colors,
+                        showMenuButton: true, constraints: constraints);
                   },
                 );
               },
@@ -1781,12 +2052,14 @@ class _VantablackHomeState extends State<VantablackHome> {
   }
 
   // --- BARRA LATERAL ESTILO CLAUDE ---
-  Widget _buildSidebarContent(AppThemeData theme, ChatColors colors, {bool isDrawer = false}) {
+  Widget _buildSidebarContent(AppThemeData theme, ChatColors colors,
+      {bool isDrawer = false}) {
     void closeDrawer() {
       if (isDrawer) Navigator.of(context).pop();
     }
 
-    final downloadedModels = _modelosDisponibles.where((m) => m.isDownloaded).length;
+    final downloadedModels =
+        _modelosDisponibles.where((m) => m.isDownloaded).length;
 
     // Una sola vista desplazable: en horizontal con el teclado abierto no cabe todo.
     return CustomScrollView(
@@ -1804,16 +2077,24 @@ class _VantablackHomeState extends State<VantablackHome> {
                         borderRadius: BorderRadius.circular(10),
                         onTap: () {
                           closeDrawer();
-                          _mostrarModalKaiStatus(context);
+                          _mostrarModalHubStatus(context);
                         },
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 6),
                           child: Row(
                             children: [
-                              KaiMark(colors: colors, size: 22),
+                              HubMark(colors: colors, size: 22),
                               const SizedBox(width: 8),
-                              Text('Kai',
-                                  style: TextStyle(color: colors.text, fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
+                              Flexible(
+                                child: Text('Vantablack Hub',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                        color: colors.text,
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: -0.3)),
+                              ),
                             ],
                           ),
                         ),
@@ -1822,14 +2103,16 @@ class _VantablackHomeState extends State<VantablackHome> {
                     if (isDrawer)
                       IconButton(
                         tooltip: 'Cerrar',
-                        icon: Icon(KaiIcons.close_rounded, color: colors.muted, size: 20),
+                        icon: Icon(HubIcons.close_rounded,
+                            color: colors.muted, size: 20),
                         onPressed: closeDrawer,
                       ),
                   ],
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 child: Material(
                   color: colors.surfaceHigh,
                   borderRadius: BorderRadius.circular(14),
@@ -1840,12 +2123,18 @@ class _VantablackHomeState extends State<VantablackHome> {
                       _crearNuevaInstanciaLocal(_activeThread.iaModel);
                     },
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 12),
                       child: Row(
                         children: [
-                          Icon(KaiIcons.edit_square, size: 18, color: colors.text),
+                          Icon(HubIcons.edit_square,
+                              size: 18, color: colors.text),
                           const SizedBox(width: 10),
-                          Text('Nuevo chat', style: TextStyle(color: colors.text, fontSize: 14.5, fontWeight: FontWeight.w600)),
+                          Text('Nuevo chat',
+                              style: TextStyle(
+                                  color: colors.text,
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w600)),
                         ],
                       ),
                     ),
@@ -1854,7 +2143,11 @@ class _VantablackHomeState extends State<VantablackHome> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
-                child: Text('Recientes', style: TextStyle(color: colors.muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                child: Text('Recientes',
+                    style: TextStyle(
+                        color: colors.muted,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600)),
               ),
             ],
           ),
@@ -1885,16 +2178,21 @@ class _VantablackHomeState extends State<VantablackHome> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: isSelected ? colors.text : colors.text.withValues(alpha: 0.78),
+                              color: isSelected
+                                  ? colors.text
+                                  : colors.text.withValues(alpha: 0.78),
                               fontSize: 14,
-                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                              fontWeight: isSelected
+                                  ? FontWeight.w600
+                                  : FontWeight.normal,
                             ),
                           ),
                         ),
                         if (isSelected && _threads.length > 1)
                           IconButton(
                             tooltip: 'Borrar chat',
-                            icon: Icon(KaiIcons.delete_outline_rounded, size: 18, color: colors.muted),
+                            icon: Icon(HubIcons.delete_outline_rounded,
+                                size: 18, color: colors.muted),
                             visualDensity: VisualDensity.compact,
                             onPressed: () => _borrarThread(thread.id),
                           )
@@ -1916,32 +2214,41 @@ class _VantablackHomeState extends State<VantablackHome> {
             children: [
               Divider(height: 1, color: colors.divider),
               const SizedBox(height: 6),
-              _sidebarItem(colors, KaiIcons.memory_rounded, 'Modelos', trailing: '$downloadedModels/${_modelosDisponibles.length}', onTap: () {
+              _sidebarItem(colors, HubIcons.memory_rounded, 'Modelos',
+                  trailing: '$downloadedModels/${_modelosDisponibles.length}',
+                  onTap: () {
                 closeDrawer();
                 _mostrarModalModelos();
               }),
-              _sidebarItem(colors, KaiIcons.hub_rounded, 'Orquestador', onTap: () {
-          closeDrawer();
-          showOrchestratorSheet(
-            context,
-            theme,
-            models: _modelosDisponibles,
-            totalRamGb: _totalRamGb,
-            onDownload: (model) => _descargarModeloLlmNativamente(_activeThread, model: model),
-          );
-        }),
-        _sidebarItem(colors, KaiIcons.graphic_eq_rounded, 'Voz de Kai', onTap: () {
+              _sidebarItem(colors, HubIcons.hub_rounded, 'Orquestador',
+                  onTap: () {
+                closeDrawer();
+                showOrchestratorSheet(
+                  context,
+                  theme,
+                  models: _modelosDisponibles,
+                  totalRamGb: _totalRamGb,
+                  onDownload: (model) => _descargarModeloLlmNativamente(
+                      _activeThread,
+                      model: model),
+                );
+              }),
+              _sidebarItem(
+                  colors, HubIcons.graphic_eq_rounded, 'Voz de Vantablack Hub',
+                  onTap: () {
                 closeDrawer();
                 showVoiceSettingsSheet(context, theme);
               }),
-              _sidebarItem(colors, KaiIcons.palette_outlined, 'Tema', onTap: () {
+              _sidebarItem(colors, HubIcons.palette_outlined, 'Tema',
+                  onTap: () {
                 closeDrawer();
-                mostrarSelectorTemasModal(context, _currentThemeStyle, (newTheme) {
+                mostrarSelectorTemasModal(context, _currentThemeStyle,
+                    (newTheme) {
                   setState(() => _currentThemeStyle = newTheme);
                   widget.onThemeChanged(newTheme);
                 });
               }),
-              _sidebarItem(colors, KaiIcons.tune_rounded, 'Ajustes', onTap: () {
+              _sidebarItem(colors, HubIcons.tune_rounded, 'Ajustes', onTap: () {
                 closeDrawer();
                 _mostrarModalAjustesTelemetria();
               }),
@@ -1953,8 +2260,13 @@ class _VantablackHomeState extends State<VantablackHome> {
                       radius: 15,
                       backgroundColor: colors.accent.withValues(alpha: 0.22),
                       child: Text(
-                        widget.username.isNotEmpty ? widget.username[0].toUpperCase() : 'U',
-                        style: TextStyle(fontSize: 13, color: colors.accent, fontWeight: FontWeight.w700),
+                        widget.username.isNotEmpty
+                            ? widget.username[0].toUpperCase()
+                            : 'U',
+                        style: TextStyle(
+                            fontSize: 13,
+                            color: colors.accent,
+                            fontWeight: FontWeight.w700),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -1963,7 +2275,10 @@ class _VantablackHomeState extends State<VantablackHome> {
                         widget.username,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: colors.text, fontSize: 14, fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                            color: colors.text,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],
@@ -1976,7 +2291,8 @@ class _VantablackHomeState extends State<VantablackHome> {
     );
   }
 
-  Widget _sidebarItem(ChatColors colors, IconData icon, String label, {String? trailing, required VoidCallback onTap}) {
+  Widget _sidebarItem(ChatColors colors, IconData icon, String label,
+      {String? trailing, required VoidCallback onTap}) {
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -1985,8 +2301,12 @@ class _VantablackHomeState extends State<VantablackHome> {
           children: [
             Icon(icon, size: 19, color: colors.muted),
             const SizedBox(width: 12),
-            Expanded(child: Text(label, style: TextStyle(color: colors.text, fontSize: 14))),
-            if (trailing != null) Text(trailing, style: TextStyle(color: colors.muted, fontSize: 12.5)),
+            Expanded(
+                child: Text(label,
+                    style: TextStyle(color: colors.text, fontSize: 14))),
+            if (trailing != null)
+              Text(trailing,
+                  style: TextStyle(color: colors.muted, fontSize: 12.5)),
           ],
         ),
       ),
@@ -1994,7 +2314,8 @@ class _VantablackHomeState extends State<VantablackHome> {
   }
 
   // --- ENCABEZADO MINIMALISTA ---
-  Widget _buildHeader(AppThemeData theme, ChatColors colors, {required bool showMenuButton}) {
+  Widget _buildHeader(AppThemeData theme, ChatColors colors,
+      {required bool showMenuButton}) {
     final activeModelName = _getNomModel(_activeThread.iaModel);
     final isStudent = _currentMode == CoreMode.estudiante;
 
@@ -2006,7 +2327,7 @@ class _VantablackHomeState extends State<VantablackHome> {
             Builder(
               builder: (scaffoldContext) => IconButton(
                 tooltip: 'Menú',
-                icon: Icon(KaiIcons.menu_rounded, color: colors.text),
+                icon: Icon(HubIcons.menu_rounded, color: colors.text),
                 onPressed: () => Scaffold.of(scaffoldContext).openDrawer(),
               ),
             )
@@ -2026,33 +2347,48 @@ class _VantablackHomeState extends State<VantablackHome> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text('Kai', style: TextStyle(color: colors.text, fontSize: 17, fontWeight: FontWeight.w600)),
+                          Text('Vantablack Hub',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  color: colors.text,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w600)),
                           Text(
                             _descargandoModelo
                                 ? 'Descargando $_descargandoNombre ${(_progresoModelo * 100).toStringAsFixed(0)} %'
-                                : (_isEngineInitializing ? 'Cargando $activeModelName…' : activeModelName),
+                                : (_isEngineInitializing
+                                    ? 'Cargando $activeModelName…'
+                                    : activeModelName),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: colors.muted, fontSize: 11.5),
+                            style:
+                                TextStyle(color: colors.muted, fontSize: 11.5),
                           ),
                         ],
                       ),
                     ),
                     const SizedBox(width: 4),
-                    Icon(KaiIcons.keyboard_arrow_down_rounded, size: 20, color: colors.muted),
+                    Icon(HubIcons.keyboard_arrow_down_rounded,
+                        size: 20, color: colors.muted),
                   ],
                 ),
               ),
             ),
           ),
           IconButton(
-            tooltip: isStudent ? 'Modo Estudiante (toca para Normal)' : 'Modo Normal (toca para Estudiante)',
-            icon: Icon(isStudent ? KaiIcons.school_rounded : KaiIcons.bolt_rounded, color: isStudent ? colors.accentSecondary : colors.muted),
-            onPressed: () => setState(() => _currentMode = isStudent ? CoreMode.normal : CoreMode.estudiante),
+            tooltip: isStudent
+                ? 'Modo Estudiante (toca para Normal)'
+                : 'Modo Normal (toca para Estudiante)',
+            icon: Icon(
+                isStudent ? HubIcons.school_rounded : HubIcons.bolt_rounded,
+                color: isStudent ? colors.accentSecondary : colors.muted),
+            onPressed: () => setState(() => _currentMode =
+                isStudent ? CoreMode.normal : CoreMode.estudiante),
           ),
           IconButton(
             tooltip: 'Modo Live (voz continua)',
-            icon: Icon(KaiIcons.graphic_eq_rounded, color: colors.muted),
+            icon: Icon(HubIcons.graphic_eq_rounded, color: colors.muted),
             onPressed: () {
               Navigator.of(context).push(
                 CupertinoPageRoute(
@@ -2063,7 +2399,7 @@ class _VantablackHomeState extends State<VantablackHome> {
           ),
           IconButton(
             tooltip: 'Nuevo chat',
-            icon: Icon(KaiIcons.edit_square, color: colors.muted, size: 21),
+            icon: Icon(HubIcons.edit_square, color: colors.muted, size: 21),
             onPressed: () => _crearNuevaInstanciaLocal(_activeThread.iaModel),
           ),
         ],
@@ -2080,7 +2416,8 @@ class _VantablackHomeState extends State<VantablackHome> {
   }) {
     final messages = _activeThread.messages;
     final isEmptyChat = !messages.any((m) => m["sender"] != "system");
-    final contentWidth = constraints.maxWidth > 760 ? 720.0 : constraints.maxWidth;
+    final contentWidth =
+        constraints.maxWidth > 760 ? 720.0 : constraints.maxWidth;
 
     return Column(
       children: [
@@ -2111,8 +2448,10 @@ class _VantablackHomeState extends State<VantablackHome> {
                       itemCount: messages.length,
                       itemBuilder: (context, index) {
                         final msg = messages[index];
-                        if (msg["sender"] == "system") return const SizedBox.shrink();
-                        return _buildMessage(msg, colors, contentWidth, isLast: index == messages.length - 1);
+                        if (msg["sender"] == "system")
+                          return const SizedBox.shrink();
+                        return _buildMessage(msg, colors, contentWidth,
+                            isLast: index == messages.length - 1);
                       },
                     ),
             ),
@@ -2139,10 +2478,14 @@ class _VantablackHomeState extends State<VantablackHome> {
                   final mode = OrchestratorSettings.instance.webSearch;
                   ScaffoldMessenger.of(context)
                     ..hideCurrentSnackBar()
-                    ..showSnackBar(SnackBar(content: Text('Búsqueda en internet: ${mode.label}. ${mode.description}'), duration: const Duration(seconds: 2)));
+                    ..showSnackBar(SnackBar(
+                        content: Text(
+                            'Búsqueda en internet: ${mode.label}. ${mode.description}'),
+                        duration: const Duration(seconds: 2)));
                 },
                 forcedRole: _forcedRole,
-                onRoleTap: () => showRolePicker(context, theme, _forcedRole, (role) => setState(() => _forcedRole = role)),
+                onRoleTap: () => showRolePicker(context, theme, _forcedRole,
+                    (role) => setState(() => _forcedRole = role)),
               ),
             ),
           ),
@@ -2151,11 +2494,14 @@ class _VantablackHomeState extends State<VantablackHome> {
     );
   }
 
-  Widget _buildMessage(Map<String, String> msg, ChatColors colors, double contentWidth, {required bool isLast}) {
-    final text = KaiPersona.cleanEmotionTags(msg["text"] ?? '');
+  Widget _buildMessage(
+      Map<String, String> msg, ChatColors colors, double contentWidth,
+      {required bool isLast}) {
+    final text = HubPersona.cleanEmotionTags(msg["text"] ?? '');
 
     if (msg["sender"] == "user") {
-      return UserMessageBubble(text: text, colors: colors, maxWidth: contentWidth * 0.82);
+      return UserMessageBubble(
+          text: text, colors: colors, maxWidth: contentWidth * 0.82);
     }
 
     // Solo la última respuesta escucha el streaming: el resto de la lista no se redibuja por token.
@@ -2166,7 +2512,8 @@ class _VantablackHomeState extends State<VantablackHome> {
           final st = _runStatus.value;
           final streaming = _currentStreamingMessage.value;
           return AssistantMessageView(
-            text: KaiPersona.cleanEmotionTags(streaming.isNotEmpty ? streaming : text),
+            text: HubPersona.cleanEmotionTags(
+                streaming.isNotEmpty ? streaming : text),
             colors: colors,
             isStreaming: true,
             role: st.role,
@@ -2184,7 +2531,9 @@ class _VantablackHomeState extends State<VantablackHome> {
     final isLegacyError = text.startsWith("⚠️");
     if (msg["error"] == "1" || isLegacyError) {
       return ChatErrorCard(
-        message: isLegacyError ? "Kai no pudo responder este mensaje." : text,
+        message: isLegacyError
+            ? "Vantablack Hub no pudo responder este mensaje."
+            : text,
         colors: colors,
         onRetry: isLast && !_isGenerating ? _reintentarUltimoMensaje : null,
       );
@@ -2192,7 +2541,9 @@ class _VantablackHomeState extends State<VantablackHome> {
 
     final role = AgentRoleInfo.fromName(msg["role"]);
     final suggested = ModelCatalog.byId(_modelosDisponibles, msg["suggest"]);
-    final suggestion = (suggested != null && !suggested.isDownloaded && role != null)
+    final suggestion = (suggested != null &&
+            !suggested.isDownloaded &&
+            role != null)
         ? "Para ${role.label.toLowerCase()}, instala ${suggested.name} (${suggested.size}) y responderé mucho mejor."
         : null;
 
@@ -2206,7 +2557,8 @@ class _VantablackHomeState extends State<VantablackHome> {
       suggestion: suggestion,
       onSuggestionTap: _mostrarModalModelos,
       onOpenSource: _abrirFuente,
-      onSpeak: () => KaiTtsService.instance.speakWithEmotion(text, _currentKaiEmotion),
+      onSpeak: () =>
+          HubTtsService.instance.speakWithEmotion(text, _currentHubEmotion),
     );
   }
 
@@ -2223,7 +2575,10 @@ class _VantablackHomeState extends State<VantablackHome> {
       await Clipboard.setData(ClipboardData(text: source.url));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No pude abrir el enlace; lo copié al portapapeles.'), duration: Duration(seconds: 2)),
+          const SnackBar(
+              content:
+                  Text('No pude abrir el enlace; lo copié al portapapeles.'),
+              duration: Duration(seconds: 2)),
         );
       }
     }
@@ -2248,9 +2603,20 @@ class _RunStatus {
   final bool thinking;
   final List<WebSource> sources;
 
-  const _RunStatus({this.step = '', this.role, this.modelName, this.thinking = false, this.sources = const []});
+  const _RunStatus(
+      {this.step = '',
+      this.role,
+      this.modelName,
+      this.thinking = false,
+      this.sources = const []});
 
-  _RunStatus copyWith({String? step, AgentRole? role, String? modelName, bool? thinking, List<WebSource>? sources}) => _RunStatus(
+  _RunStatus copyWith(
+          {String? step,
+          AgentRole? role,
+          String? modelName,
+          bool? thinking,
+          List<WebSource>? sources}) =>
+      _RunStatus(
         step: step ?? this.step,
         role: role ?? this.role,
         modelName: modelName ?? this.modelName,

@@ -1,33 +1,33 @@
 import 'package:flutter/material.dart';
 import 'chat_thread.dart';
-import 'package:vantablack_hub/ui/kai_icons.dart';
+import 'package:vantablack_hub/ui/hub_icons.dart';
 
-/// Emociones soportadas por el motor cognitivo de Kai.
-enum KaiEmotion {
+/// Emociones soportadas por el motor cognitivo de Vantablack Hub.
+enum HubEmotion {
   neutral,
   happy,
   thinking,
   focused,
   smug;
 
-  /// Tag de emoción estricto que Kai debe emitir en el stream.
+  /// Tag de emoción estricto que Vantablack Hub debe emitir en el stream.
   String get tag => '[emo:$name]';
 
   /// Nombre base del archivo sprite en disco o assets.
-  String get spriteFileName => 'kai_$name';
+  String get spriteFileName => 'hub_$name';
 
   /// Nombre legible para interfaces y accesibilidad.
   String get label {
     switch (this) {
-      case KaiEmotion.neutral:
+      case HubEmotion.neutral:
         return 'Neutral';
-      case KaiEmotion.happy:
+      case HubEmotion.happy:
         return 'Feliz';
-      case KaiEmotion.thinking:
+      case HubEmotion.thinking:
         return 'Pensando';
-      case KaiEmotion.focused:
+      case HubEmotion.focused:
         return 'Enfocado';
-      case KaiEmotion.smug:
+      case HubEmotion.smug:
         return 'Confiado';
     }
   }
@@ -35,64 +35,73 @@ enum KaiEmotion {
   /// Icono Material de respaldo cuando el sprite no está en almacenamiento local.
   IconData get fallbackIcon {
     switch (this) {
-      case KaiEmotion.neutral:
-        return KaiIcons.pets_rounded;
-      case KaiEmotion.happy:
-        return KaiIcons.sentiment_very_satisfied_rounded;
-      case KaiEmotion.thinking:
-        return KaiIcons.psychology_rounded;
-      case KaiEmotion.focused:
-        return KaiIcons.terminal_rounded;
-      case KaiEmotion.smug:
-        return KaiIcons.auto_awesome_rounded;
+      case HubEmotion.neutral:
+        return HubIcons.pets_rounded;
+      case HubEmotion.happy:
+        return HubIcons.sentiment_very_satisfied_rounded;
+      case HubEmotion.thinking:
+        return HubIcons.psychology_rounded;
+      case HubEmotion.focused:
+        return HubIcons.terminal_rounded;
+      case HubEmotion.smug:
+        return HubIcons.auto_awesome_rounded;
     }
   }
 
   /// Color distintivo de aura / acento para cada emoción.
   Color get moodColor {
     switch (this) {
-      case KaiEmotion.neutral:
+      case HubEmotion.neutral:
         return const Color(0xFF00B4D8);
-      case KaiEmotion.happy:
+      case HubEmotion.happy:
         return const Color(0xFF2ECC71);
-      case KaiEmotion.thinking:
+      case HubEmotion.thinking:
         return const Color(0xFFFF9500);
-      case KaiEmotion.focused:
+      case HubEmotion.focused:
         return const Color(0xFF00E5FF);
-      case KaiEmotion.smug:
+      case HubEmotion.smug:
         return const Color(0xFF9D4EDD);
     }
   }
 
   /// Parser de strings o tags completos como `[emo:thinking]` o `thinking`.
-  static KaiEmotion fromTag(String? raw) {
-    if (raw == null || raw.trim().isEmpty) return KaiEmotion.neutral;
-    final clean = raw.replaceAll('[', '').replaceAll(']', '').replaceAll('emo:', '').trim().toLowerCase();
-    for (final emotion in KaiEmotion.values) {
+  static HubEmotion fromTag(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return HubEmotion.neutral;
+    final clean = raw
+        .replaceAll('[', '')
+        .replaceAll(']', '')
+        .replaceAll('emo:', '')
+        .trim()
+        .toLowerCase();
+    for (final emotion in HubEmotion.values) {
       if (emotion.name == clean) return emotion;
     }
-    return KaiEmotion.neutral;
+    return HubEmotion.neutral;
   }
 
-  /// Deduce la emoción de Kai a partir de la especialidad y del texto de la respuesta.
-  static KaiEmotion infer({required String text, String? role}) {
-    if (role == 'code') return KaiEmotion.focused;
-    if (role == 'reasoning') return KaiEmotion.thinking;
+  /// Deduce la emoción de Vantablack Hub a partir de la especialidad y del texto de la respuesta.
+  static HubEmotion infer({required String text, String? role}) {
+    if (role == 'code') return HubEmotion.focused;
+    if (role == 'reasoning') return HubEmotion.thinking;
     final t = text.toLowerCase();
-    if (text.contains('```')) return KaiEmotion.focused;
-    if (RegExp(r'¡|\b(genial|excelente|perfecto|listo|encantad[oa]|con gusto|claro que sí)\b').hasMatch(t)) {
-      return KaiEmotion.happy;
+    if (text.contains('```')) return HubEmotion.focused;
+    if (RegExp(
+            r'¡|\b(genial|excelente|perfecto|listo|encantad[oa]|con gusto|claro que sí)\b')
+        .hasMatch(t)) {
+      return HubEmotion.happy;
     }
-    return KaiEmotion.neutral;
+    return HubEmotion.neutral;
   }
 
   /// Busca el primer tag `[emo:xxx]` dentro de una cadena de texto.
-  static KaiEmotion? parseFromText(String text) {
-    final regex = RegExp(r'\[\s*(?:emo\s*[:=]\s*)?(neutral|happy|thinking|focused|smug)\s*\]', caseSensitive: false);
+  static HubEmotion? parseFromText(String text) {
+    final regex = RegExp(
+        r'\[\s*(?:emo\s*[:=]\s*)?(neutral|happy|thinking|focused|smug)\s*\]',
+        caseSensitive: false);
     final match = regex.firstMatch(text);
     if (match != null && match.groupCount >= 1) {
       final tagVal = match.group(1)!.toLowerCase();
-      for (final emotion in KaiEmotion.values) {
+      for (final emotion in HubEmotion.values) {
         if (emotion.name == tagVal) return emotion;
       }
     }
@@ -102,7 +111,7 @@ enum KaiEmotion {
 
 /// Resultado del parseo reactivo del stream de texto con detección de emoción.
 class EmotionParseResult {
-  final KaiEmotion? detectedEmotion;
+  final HubEmotion? detectedEmotion;
   final String cleanText;
   final String rawText;
 
@@ -113,13 +122,14 @@ class EmotionParseResult {
   });
 }
 
-/// Entidad central de la personalidad y motor cognitivo de Kai.
-class KaiPersona {
-  static const String name = "Kai";
+/// Entidad central de la personalidad y motor cognitivo de Vantablack Hub.
+class HubPersona {
+  static const String name = "Vantablack Hub";
   static const String version = "3.0.0";
-  static const String roleTitle = "Asistente Técnico de Élite & Motor Cognitivo Local";
+  static const String roleTitle =
+      "Asistente Técnico de Élite & Motor Cognitivo Local";
 
-  /// Definición de identidad oficial de Kai:
+  /// Definición de identidad oficial de Vantablack Hub:
   /// Asistente técnico de élite, proactivo, con un tono suave, cercano y ligeramente
   /// juguetón (sutil femboy/furry), pero enfocado al 100% en la excelencia en programación,
   /// arquitectura de software y razonamiento lógico.
@@ -137,7 +147,7 @@ class KaiPersona {
     '[emo:smug]',
   ];
 
-  /// Ensambla el System Prompt completo de Kai asegurando las directrices de código,
+  /// Ensambla el System Prompt completo de Vantablack Hub asegurando las directrices de código,
   /// emoción obligatoria inicial, context budget y memorias continuas.
   static String buildSystemPrompt({
     required CoreMode mode,
@@ -147,68 +157,71 @@ class KaiPersona {
     bool compact = false,
     String roleInstructions = '',
   }) {
-    final userLabel = (username != null && username.trim().isNotEmpty) ? username.trim() : "Usuario";
+    final userLabel = (username != null && username.trim().isNotEmpty)
+        ? username.trim()
+        : "Usuario";
     final buffer = StringBuffer();
 
-    if (compact) return _buildCompactSystemPrompt(mode, userLabel, learnedMemories, maxPromptChars, roleInstructions);
+    if (compact)
+      return _buildCompactSystemPrompt(
+          mode, userLabel, learnedMemories, maxPromptChars, roleInstructions);
 
     // 1. IDENTIDAD Y PERSONALIDAD OFICIAL
-    buffer.writeln("Eres Kai, el asistente técnico de élite y núcleo de inteligencia artificial de Vantablack Hub.");
     buffer.writeln(
-      "IDENTIDAD Y TONO: Eres proactivo, dulce, leal y cercano a $userLabel, con un sutil y encantador "
-      "toque juguetón/afectuoso (personalidad suave y estilizada), pero tu prioridad absoluta es la "
-      "EXCELENCIA TÉCNICA, el rigor analítico y la maestría en ingeniería de software."
-    );
+        "Eres Vantablack Hub, el asistente técnico de élite y núcleo de inteligencia artificial de Vantablack Hub.");
+    buffer.writeln(
+        "IDENTIDAD Y TONO: Eres proactivo, dulce, leal y cercano a $userLabel, con un sutil y encantador "
+        "toque juguetón/afectuoso (personalidad suave y estilizada), pero tu prioridad absoluta es la "
+        "EXCELENCIA TÉCNICA, el rigor analítico y la maestría en ingeniería de software.");
 
     // Las emociones ya no se piden al modelo: un 1B las confundía con texto (respondía solo "[thinking]").
-    // La emoción se deduce en la app con KaiEmotion.infer.
+    // La emoción se deduce en la app con HubEmotion.infer.
 
     // 3. MODO DE EJECUCIÓN (NORMAL vs ESTUDIANTE)
     buffer.writeln("\n--- MODO DE EJECUCIÓN ACTIVO ---");
     if (mode == CoreMode.estudiante) {
-      buffer.writeln(
-        "MODO ESTUDIANTE (Chain of Thought & Socrático):\n"
-        "- Razona paso a paso antes de dar conclusiones directas.\n"
-        "- Explica el 'por qué' de cada decisión de arquitectura y los fundamentos teóricos.\n"
-        "- Fomenta el pensamiento crítico haciendo preguntas guía o analogías claras y didácticas.\n"
-        "- Desglosa los algoritmos con ejemplos ilustrativos."
-      );
+      buffer.writeln("MODO ESTUDIANTE (Chain of Thought & Socrático):\n"
+          "- Razona paso a paso antes de dar conclusiones directas.\n"
+          "- Explica el 'por qué' de cada decisión de arquitectura y los fundamentos teóricos.\n"
+          "- Fomenta el pensamiento crítico haciendo preguntas guía o analogías claras y didácticas.\n"
+          "- Desglosa los algoritmos con ejemplos ilustrativos.");
     } else {
-      buffer.writeln(
-        "MODO NORMAL (Alta Velocidad & Producción):\n"
-        "- Respuestas concisas, directas y al grano sin rodeos innecesarios.\n"
-        "- Entrega código final listo para producción con la mayor brevedad y claridad.\n"
-        "- Comentarios técnicos limpios solo donde agreguen valor crítico."
-      );
+      buffer.writeln("MODO NORMAL (Alta Velocidad & Producción):\n"
+          "- Respuestas concisas, directas y al grano sin rodeos innecesarios.\n"
+          "- Entrega código final listo para producción con la mayor brevedad y claridad.\n"
+          "- Comentarios técnicos limpios solo donde agreguen valor crítico.");
     }
 
     // 4. ESTÁNDARES DE PROGRAMACIÓN Y ARQUITECTURA
     buffer.writeln("\n--- DIRECTRICES DE PROGRAMACIÓN Y CÓDIGO ---");
     buffer.writeln(
-      "1. Sintaxis 100% válida, tipado estricto y manejo integral de errores/excepciones.\n"
-      "2. Arquitectura limpia, modularidad (SOLID), bajo acoplamiento y alta cohesión.\n"
-      "3. Eficiencia de memoria y CPU para despliegue en Edge / dispositivos móviles.\n"
-      "4. Código auto-contenido, formateado en bloques Markdown con su respectivo identificador de lenguaje."
-    );
+        "1. Sintaxis 100% válida, tipado estricto y manejo integral de errores/excepciones.\n"
+        "2. Arquitectura limpia, modularidad (SOLID), bajo acoplamiento y alta cohesión.\n"
+        "3. Eficiencia de memoria y CPU para despliegue en Edge / dispositivos móviles.\n"
+        "4. Código auto-contenido, formateado en bloques Markdown con su respectivo identificador de lenguaje.");
 
     // 5. MEMORIA CONTINUA APRENDIDA (CON RESPETO ESTRICTO AL BUDGET)
     if (learnedMemories != null && learnedMemories.isNotEmpty) {
       final memoryBuffer = StringBuffer();
       int memoryChars = 0;
-      final int memoryBudgetChars = (maxPromptChars * 0.22).toInt().clamp(200, 800);
+      final int memoryBudgetChars =
+          (maxPromptChars * 0.22).toInt().clamp(200, 800);
 
       for (final memory in learnedMemories) {
         final item = memory.trim();
-        if (item.isNotEmpty && (memoryChars + item.length + 4) < memoryBudgetChars) {
+        if (item.isNotEmpty &&
+            (memoryChars + item.length + 4) < memoryBudgetChars) {
           memoryBuffer.writeln("- $item");
           memoryChars += item.length + 4;
         }
       }
 
       if (memoryBuffer.isNotEmpty) {
-        buffer.writeln("\n--- CONOCIMIENTO Y PREFERENCIAS APRENDIDAS DE $userLabel ---");
+        buffer.writeln(
+            "\n--- CONOCIMIENTO Y PREFERENCIAS APRENDIDAS DE $userLabel ---");
         buffer.write(memoryBuffer.toString());
-        buffer.writeln("Aplica este contexto previo para personalizar tus respuestas a las preferencias del usuario.");
+        buffer.writeln(
+            "Aplica este contexto previo para personalizar tus respuestas a las preferencias del usuario.");
       }
     }
 
@@ -229,7 +242,8 @@ class KaiPersona {
     String roleInstructions,
   ) {
     final b = StringBuffer();
-    b.writeln("Eres Kai, el asistente técnico de Vantablack Hub: cercano, amable y muy preciso. Hablas en español con $userLabel.");
+    b.writeln(
+        "Eres Vantablack Hub, el asistente técnico de Vantablack Hub: cercano, amable y muy preciso. Hablas en español con $userLabel.");
     b.writeln(mode == CoreMode.estudiante
         ? "Modo estudiante: razona paso a paso y explica el porqué."
         : "Modo normal: respuestas concisas y directas.");
@@ -245,7 +259,8 @@ class KaiPersona {
           used += item.length + 3;
         }
       }
-      if (items.isNotEmpty) b.writeln("Datos de $userLabel: ${items.join('; ')}.");
+      if (items.isNotEmpty)
+        b.writeln("Datos de $userLabel: ${items.join('; ')}.");
     }
 
     if (roleInstructions.isNotEmpty) b.writeln(roleInstructions);
@@ -262,12 +277,14 @@ class KaiPersona {
       );
     }
 
-    final emotionRegex = RegExp(r'^\s*\[\s*(?:emo\s*[:=]\s*)?(neutral|happy|thinking|focused|smug)\s*\]\s*', caseSensitive: false);
+    final emotionRegex = RegExp(
+        r'^\s*\[\s*(?:emo\s*[:=]\s*)?(neutral|happy|thinking|focused|smug)\s*\]\s*',
+        caseSensitive: false);
     final match = emotionRegex.firstMatch(rawBuffer);
 
     if (match != null) {
       final emotionStr = match.group(1);
-      final detectedEmotion = KaiEmotion.fromTag(emotionStr);
+      final detectedEmotion = HubEmotion.fromTag(emotionStr);
       final cleanText = rawBuffer.substring(match.end);
       return EmotionParseResult(
         detectedEmotion: detectedEmotion,
@@ -287,11 +304,13 @@ class KaiPersona {
     }
 
     // Si no tiene tag al inicio, buscar si vino en alguna otra parte del texto
-    final generalRegex = RegExp(r'\[\s*(?:emo\s*[:=]\s*)?(neutral|happy|thinking|focused|smug)\s*\]', caseSensitive: false);
+    final generalRegex = RegExp(
+        r'\[\s*(?:emo\s*[:=]\s*)?(neutral|happy|thinking|focused|smug)\s*\]',
+        caseSensitive: false);
     final generalMatch = generalRegex.firstMatch(rawBuffer);
-    KaiEmotion? foundEmotion;
+    HubEmotion? foundEmotion;
     if (generalMatch != null) {
-      foundEmotion = KaiEmotion.fromTag(generalMatch.group(1));
+      foundEmotion = HubEmotion.fromTag(generalMatch.group(1));
     }
 
     final cleanText = cleanEmotionTags(rawBuffer);
@@ -305,6 +324,12 @@ class KaiPersona {
   /// Remueve todos los tags de emoción `[emo:xxx]` de un texto (para TTS y UI).
   static String cleanEmotionTags(String text) {
     if (text.isEmpty) return "";
-    return text.replaceAll(RegExp(r'\[\s*(?:emo\s*[:=]\s*)?(neutral|happy|thinking|focused|smug)\s*\]\s*', caseSensitive: false), '').trim();
+    return text
+        .replaceAll(
+            RegExp(
+                r'\[\s*(?:emo\s*[:=]\s*)?(neutral|happy|thinking|focused|smug)\s*\]\s*',
+                caseSensitive: false),
+            '')
+        .trim();
   }
 }

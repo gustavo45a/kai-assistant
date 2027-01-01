@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.tuproyecto.kai" "\0"
-            VALUE "FileDescription", "kai_app" "\0"
+            VALUE "CompanyName", "Zynoox" "\0"
+            VALUE "FileDescription", "Vantablack Hub" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "kai_app" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.tuproyecto.kai. All rights reserved." "\0"
-            VALUE "OriginalFilename", "kai_app.exe" "\0"
-            VALUE "ProductName", "kai_app" "\0"
+            VALUE "InternalName", "vantablack_hub" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2027 Zynoox. Todos los derechos reservados." "\0"
+            VALUE "OriginalFilename", "vantablack_hub.exe" "\0"
+            VALUE "ProductName", "Vantablack Hub" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

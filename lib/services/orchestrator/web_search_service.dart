@@ -9,7 +9,8 @@ class WebSource {
   final String url;
   final String snippet;
 
-  const WebSource({required this.title, required this.url, required this.snippet});
+  const WebSource(
+      {required this.title, required this.url, required this.snippet});
 
   /// Dominio sin `www.` para mostrarlo como fuente.
   String get domain {
@@ -17,7 +18,8 @@ class WebSource {
     return host.startsWith('www.') ? host.substring(4) : host;
   }
 
-  Map<String, String> toJson() => {'title': title, 'url': url, 'snippet': snippet};
+  Map<String, String> toJson() =>
+      {'title': title, 'url': url, 'snippet': snippet};
 
   factory WebSource.fromJson(Map<String, dynamic> json) => WebSource(
         title: (json['title'] ?? '').toString(),
@@ -25,13 +27,16 @@ class WebSource {
         snippet: (json['snippet'] ?? '').toString(),
       );
 
-  static String encodeList(List<WebSource> sources) => jsonEncode(sources.map((s) => s.toJson()).toList());
+  static String encodeList(List<WebSource> sources) =>
+      jsonEncode(sources.map((s) => s.toJson()).toList());
 
   static List<WebSource> decodeList(String? raw) {
     if (raw == null || raw.isEmpty) return const [];
     try {
       final list = jsonDecode(raw) as List;
-      return list.map((e) => WebSource.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+      return list
+          .map((e) => WebSource.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
     } catch (_) {
       return const [];
     }
@@ -52,7 +57,8 @@ class SearchOutcome {
 }
 
 /// Función que descarga texto; se inyecta para poder probar sin red.
-typedef HttpTextFetcher = Future<String> Function(String url, {Map<String, String>? form, Map<String, String>? headers});
+typedef HttpTextFetcher = Future<String> Function(String url,
+    {Map<String, String>? form, Map<String, String>? headers});
 
 abstract class SearchProvider {
   String get name;
@@ -93,7 +99,9 @@ class HtmlText {
     });
   }
 
-  static String strip(String html) => decodeEntities(html.replaceAll(_tags, '')).replaceAll(RegExp(r'\s+'), ' ').trim();
+  static String strip(String html) => decodeEntities(html.replaceAll(_tags, ''))
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
 }
 
 /// DuckDuckGo (versión HTML). Hay que usar POST: con GET devuelve una página anti-bots.
@@ -107,12 +115,17 @@ class DuckDuckGoProvider implements SearchProvider {
 
   @override
   Future<List<WebSource>> search(String query, {int limit = 4}) async {
-    final html = await _fetch('https://html.duckduckgo.com/html/', form: {'q': query});
+    final html =
+        await _fetch('https://html.duckduckgo.com/html/', form: {'q': query});
     return parse(html, limit: limit);
   }
 
-  static final RegExp _titleLink = RegExp(r'<a[^>]*class="[^"]*result__a[^"]*"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', dotAll: true);
-  static final RegExp _snippet = RegExp(r'<(?:a|div)[^>]*class="[^"]*result__snippet[^"]*"[^>]*>(.*?)</(?:a|div)>', dotAll: true);
+  static final RegExp _titleLink = RegExp(
+      r'<a[^>]*class="[^"]*result__a[^"]*"[^>]*href="([^"]+)"[^>]*>(.*?)</a>',
+      dotAll: true);
+  static final RegExp _snippet = RegExp(
+      r'<(?:a|div)[^>]*class="[^"]*result__snippet[^"]*"[^>]*>(.*?)</(?:a|div)>',
+      dotAll: true);
 
   @visibleForTesting
   static List<WebSource> parse(String html, {int limit = 4}) {
@@ -121,7 +134,8 @@ class DuckDuckGoProvider implements SearchProvider {
     for (final block in blocks) {
       if (!block.startsWith('<div class="result')) continue;
       // Los anuncios llevan la clase result--ad.
-      if (RegExp(r'<div class="result[^"]*result--ad').hasMatch(block.substring(0, block.length.clamp(0, 200)))) continue;
+      if (RegExp(r'<div class="result[^"]*result--ad')
+          .hasMatch(block.substring(0, block.length.clamp(0, 200)))) continue;
 
       final link = _titleLink.firstMatch(block);
       if (link == null) continue;
@@ -129,7 +143,8 @@ class DuckDuckGoProvider implements SearchProvider {
       if (url == null) continue;
       final title = HtmlText.strip(link.group(2)!);
       if (title.isEmpty) continue;
-      final snippet = HtmlText.strip(_snippet.firstMatch(block)?.group(1) ?? '');
+      final snippet =
+          HtmlText.strip(_snippet.firstMatch(block)?.group(1) ?? '');
 
       results.add(WebSource(title: title, url: url, snippet: snippet));
       if (results.length >= limit) break;
@@ -149,7 +164,9 @@ class DuckDuckGoProvider implements SearchProvider {
       if (target == null || target.isEmpty) return null;
       return Uri.tryParse(target)?.hasScheme == true ? target : null;
     }
-    return uri.hasScheme && (uri.scheme == 'http' || uri.scheme == 'https') ? url : null;
+    return uri.hasScheme && (uri.scheme == 'http' || uri.scheme == 'https')
+        ? url
+        : null;
   }
 }
 
@@ -185,8 +202,12 @@ class WikipediaProvider implements SearchProvider {
       final m = item as Map<String, dynamic>;
       final title = (m['title'] ?? '').toString();
       if (title.isEmpty) continue;
-      final url = 'https://es.wikipedia.org/wiki/${Uri.encodeComponent(title.replaceAll(' ', '_'))}';
-      results.add(WebSource(title: title, url: url, snippet: HtmlText.strip((m['snippet'] ?? '').toString())));
+      final url =
+          'https://es.wikipedia.org/wiki/${Uri.encodeComponent(title.replaceAll(' ', '_'))}';
+      results.add(WebSource(
+          title: title,
+          url: url,
+          snippet: HtmlText.strip((m['snippet'] ?? '').toString())));
       if (results.length >= limit) break;
     }
     return results;
@@ -211,7 +232,9 @@ class WebSearchService {
         retryDelay = const Duration(milliseconds: 600);
 
   /// Para pruebas: proveedores y tiempo límite a medida.
-  WebSearchService.custom(this.providers, {this.timeout = const Duration(seconds: 9), this.retryDelay = Duration.zero});
+  WebSearchService.custom(this.providers,
+      {this.timeout = const Duration(seconds: 9),
+      this.retryDelay = Duration.zero});
 
   static HttpTextFetcher _dioFetcher() {
     final dio = Dio(BaseOptions(
@@ -219,14 +242,19 @@ class WebSearchService {
       receiveTimeout: const Duration(seconds: 8),
       responseType: ResponseType.plain,
       headers: const {
-        'User-Agent': 'KaiAssistant/3.2 (https://github.com/gustavo45a/kai-assistant)',
+        'User-Agent':
+            'KaiAssistant/3.2 (https://github.com/gustavo45a/kai-assistant)',
         'Accept-Language': 'es-ES,es;q=0.9,en;q=0.6',
       },
     ));
     return (url, {form, headers}) async {
       final response = form == null
           ? await dio.get<String>(url, options: Options(headers: headers))
-          : await dio.post<String>(url, data: form, options: Options(contentType: Headers.formUrlEncodedContentType, headers: headers));
+          : await dio.post<String>(url,
+              data: form,
+              options: Options(
+                  contentType: Headers.formUrlEncodedContentType,
+                  headers: headers));
       final status = response.statusCode ?? 0;
       // DuckDuckGo responde 202 con una página anti-bots cuando sospecha de un robot.
       if (status != 200) throw Exception('HTTP $status');
@@ -244,12 +272,15 @@ class WebSearchService {
       // Un tiempo agotado no se reintenta para no hacer esperar de más al usuario.
       for (var attempt = 0; attempt < 2; attempt++) {
         try {
-          final results = await provider.search(q, limit: limit).timeout(timeout);
-          if (results.isNotEmpty) return SearchOutcome(sources: results, provider: provider.name);
+          final results =
+              await provider.search(q, limit: limit).timeout(timeout);
+          if (results.isNotEmpty)
+            return SearchOutcome(sources: results, provider: provider.name);
           lastError = '${provider.name} no encontró resultados.';
           break;
         } catch (e) {
-          debugPrint('Búsqueda con ${provider.name} falló (intento ${attempt + 1}): $e');
+          debugPrint(
+              'Búsqueda con ${provider.name} falló (intento ${attempt + 1}): $e');
           lastError = _friendlyError(e);
           if (e is TimeoutException || attempt == 1) break;
           await Future<void>.delayed(retryDelay);
@@ -261,8 +292,10 @@ class WebSearchService {
 
   static String _friendlyError(Object e) {
     if (e is DioException) {
-      if (e.type == DioExceptionType.connectionError) return 'Sin conexión a internet.';
-      if (e.type == DioExceptionType.connectionTimeout || e.type == DioExceptionType.receiveTimeout) {
+      if (e.type == DioExceptionType.connectionError)
+        return 'Sin conexión a internet.';
+      if (e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.receiveTimeout) {
         return 'El buscador tardó demasiado.';
       }
     }
@@ -274,13 +307,17 @@ class WebSearchService {
   static String buildContext(List<WebSource> sources, {int maxChars = 1400}) {
     final b = StringBuffer();
     // Los pasajes de Wikipedia (paquete local) son más largos que los fragmentos de un buscador.
-    final hasWiki = sources.any((s) => s.domain.endsWith('wikipedia.org') && s.snippet.length > 260);
+    final hasWiki = sources.any(
+        (s) => s.domain.endsWith('wikipedia.org') && s.snippet.length > 260);
     if (hasWiki && maxChars < 2400) maxChars = 2400;
     for (var i = 0; i < sources.length; i++) {
       final s = sources[i];
       final limit = s.domain.endsWith('wikipedia.org') ? 700 : 260;
-      final snippet = s.snippet.length > limit ? '${s.snippet.substring(0, limit).trim()}…' : s.snippet;
-      final entry = '[${i + 1}] ${s.title} (${s.domain})\n${snippet.isEmpty ? "(sin descripción)" : snippet}\n';
+      final snippet = s.snippet.length > limit
+          ? '${s.snippet.substring(0, limit).trim()}…'
+          : s.snippet;
+      final entry =
+          '[${i + 1}] ${s.title} (${s.domain})\n${snippet.isEmpty ? "(sin descripción)" : snippet}\n';
       if (b.length + entry.length > maxChars) break;
       b.write(entry);
     }

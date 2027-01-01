@@ -129,7 +129,9 @@ class _AppleGlassIconButtonState extends State<AppleGlassIconButton>
             : const Color(0xFF181A24).withValues(alpha: 0.58));
 
     final Color effectiveGlowColor = widget.activeGlowColor ??
-        (widget.isDestructive ? const Color(0xFFFF3B30) : const Color(0xFF00E5FF));
+        (widget.isDestructive
+            ? const Color(0xFFFF3B30)
+            : const Color(0xFF00E5FF));
 
     final Color effectiveIconColor = widget.iconColor ??
         (widget.isActive
@@ -177,7 +179,9 @@ class _AppleGlassIconButtonState extends State<AppleGlassIconButton>
                   padding: widget.padding ?? EdgeInsets.all(widget.size * 0.22),
                   decoration: BoxDecoration(
                     color: _isHovered
-                        ? effectiveBaseColor.withValues(alpha: (effectiveBaseColor.a + 0.12).clamp(0.0, 1.0))
+                        ? effectiveBaseColor.withValues(
+                            alpha:
+                                (effectiveBaseColor.a + 0.12).clamp(0.0, 1.0))
                         : effectiveBaseColor,
                     borderRadius: BorderRadius.circular(widget.borderRadius),
                     // Luz de borde perimetral (Highlight superior, bisel inferior)
@@ -187,14 +191,16 @@ class _AppleGlassIconButtonState extends State<AppleGlassIconButton>
                               ? effectiveGlowColor.withValues(alpha: 0.65)
                               : (_isHovered
                                   ? Colors.white.withValues(alpha: 0.35)
-                                  : (widget.highlightColor ?? Colors.white.withValues(alpha: 0.18))),
+                                  : (widget.highlightColor ??
+                                      Colors.white.withValues(alpha: 0.18))),
                           width: widget.isActive ? 1.3 : 0.9,
                         ),
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [
-                        Colors.white.withValues(alpha: widget.isActive ? 0.22 : 0.10),
+                        Colors.white
+                            .withValues(alpha: widget.isActive ? 0.22 : 0.10),
                         Colors.white.withValues(alpha: 0.02),
                         Colors.black.withValues(alpha: 0.18),
                       ],
@@ -271,7 +277,8 @@ class AppleGlassCapsuleButton extends StatefulWidget {
   });
 
   @override
-  State<AppleGlassCapsuleButton> createState() => _AppleGlassCapsuleButtonState();
+  State<AppleGlassCapsuleButton> createState() =>
+      _AppleGlassCapsuleButtonState();
 }
 
 class _AppleGlassCapsuleButtonState extends State<AppleGlassCapsuleButton>
@@ -306,7 +313,8 @@ class _AppleGlassCapsuleButtonState extends State<AppleGlassCapsuleButton>
   @override
   Widget build(BuildContext context) {
     final Color accent = widget.primaryColor ?? const Color(0xFF00E5FF);
-    final Color bg = widget.backgroundColor ?? const Color(0xFF1E212E).withValues(alpha: 0.65);
+    final Color bg = widget.backgroundColor ??
+        const Color(0xFF1E212E).withValues(alpha: 0.65);
 
     Widget content = AnimatedBuilder(
       animation: _scaleAnimation,
@@ -335,9 +343,12 @@ class _AppleGlassCapsuleButtonState extends State<AppleGlassCapsuleButton>
               child: GlassBlur(
                 sigma: 18,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: BoxDecoration(
-                    color: _isHovered ? bg.withValues(alpha: (bg.a + 0.15).clamp(0.0, 1.0)) : bg,
+                    color: _isHovered
+                        ? bg.withValues(alpha: (bg.a + 0.15).clamp(0.0, 1.0))
+                        : bg,
                     borderRadius: BorderRadius.circular(widget.borderRadius),
                     border: Border.all(
                       color: _isHovered
@@ -357,7 +368,8 @@ class _AppleGlassCapsuleButtonState extends State<AppleGlassCapsuleButton>
                     ),
                   ),
                   child: Row(
-                    mainAxisSize: widget.isExpanded ? MainAxisSize.max : MainAxisSize.min,
+                    mainAxisSize:
+                        widget.isExpanded ? MainAxisSize.max : MainAxisSize.min,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       if (widget.icon != null) ...[
@@ -426,7 +438,8 @@ class AppleGlassSegmentedControl<T> extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFF141620).withValues(alpha: 0.70),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12), width: 0.8),
+        border:
+            Border.all(color: Colors.white.withValues(alpha: 0.12), width: 0.8),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.25),
@@ -450,7 +463,8 @@ class AppleGlassSegmentedControl<T> extends StatelessWidget {
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
                   curve: Curves.easeOutCubic,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? effectiveActiveColor.withValues(alpha: 0.22)
@@ -465,7 +479,8 @@ class AppleGlassSegmentedControl<T> extends StatelessWidget {
                     boxShadow: isSelected
                         ? [
                             BoxShadow(
-                              color: effectiveActiveColor.withValues(alpha: 0.25),
+                              color:
+                                  effectiveActiveColor.withValues(alpha: 0.25),
                               blurRadius: 8,
                             ),
                           ]
@@ -475,13 +490,17 @@ class AppleGlassSegmentedControl<T> extends StatelessWidget {
                     child: DefaultTextStyle(
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                        color: isSelected ? Colors.white : const Color(0xFF94A3B8),
+                        fontWeight:
+                            isSelected ? FontWeight.bold : FontWeight.normal,
+                        color:
+                            isSelected ? Colors.white : const Color(0xFF94A3B8),
                       ),
                       child: IconTheme(
                         data: IconThemeData(
                           size: 13,
-                          color: isSelected ? effectiveActiveColor : const Color(0xFF94A3B8),
+                          color: isSelected
+                              ? effectiveActiveColor
+                              : const Color(0xFF94A3B8),
                         ),
                         child: entry.value,
                       ),
@@ -551,7 +570,8 @@ class _AppleGlassPillState extends State<AppleGlassPill>
 
   @override
   Widget build(BuildContext context) {
-    final bg = widget.backgroundColor ?? const Color(0xFF1B1D27).withValues(alpha: 0.65);
+    final bg = widget.backgroundColor ??
+        const Color(0xFF1B1D27).withValues(alpha: 0.65);
     final border = widget.borderColor ??
         (_isHovered
             ? Colors.white.withValues(alpha: 0.35)
@@ -569,7 +589,9 @@ class _AppleGlassPillState extends State<AppleGlassPill>
               child: Container(
                 padding: widget.padding,
                 decoration: BoxDecoration(
-                  color: _isHovered ? bg.withValues(alpha: (bg.a + 0.15).clamp(0.0, 1.0)) : bg,
+                  color: _isHovered
+                      ? bg.withValues(alpha: (bg.a + 0.15).clamp(0.0, 1.0))
+                      : bg,
                   borderRadius: BorderRadius.circular(widget.borderRadius),
                   border: Border.all(color: border, width: 0.9),
                   boxShadow: [

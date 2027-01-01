@@ -28,7 +28,8 @@ class RoutePlan {
   });
 
   @override
-  String toString() => 'RoutePlan($role, conf=${confidence.toStringAsFixed(2)}, search=$search/${searchScore.toStringAsFixed(2)})';
+  String toString() =>
+      'RoutePlan($role, conf=${confidence.toStringAsFixed(2)}, search=$search/${searchScore.toStringAsFixed(2)})';
 }
 
 class _Signal {
@@ -64,16 +65,34 @@ class IntentRouter {
   // --- Código ---
   static final List<_Signal> _codeSignals = [
     _Signal(_r(r'```'), 0.9),
-    _Signal(_r(r'\b(def|function|void|println|console\.log|system\.out|npm install|pip install|pubspec|build\.gradle|import \w+|#include)\b'), 0.55),
+    _Signal(
+        _r(r'\b(def|function|void|println|console\.log|system\.out|npm install|pip install|pubspec|build\.gradle|import \w+|#include)\b'),
+        0.55),
     _Signal(_r(r'=>|\(\)\s*\{|;\s*$|\{\s*$|</?[a-z][a-z0-9]*>'), 0.45),
-    _Signal(_r(r'\w\.(dart|py|js|ts|kt|java|cpp|rs|go|php|html|css|json|yaml|yml|sh|sql|gradle)\b'), 0.5),
-    _Signal(_r(r'\b(dart|flutter|python|java|javascript|typescript|kotlin|swift|rust|golang|c\+\+|c#|php|ruby|bash|powershell|react|node|django|laravel|android|ios|html|css|json|yaml|docker|git|github|linux)\b'), 0.4),
-    _Signal(_r(r'\b(sql|mysql|postgres|postgresql|sqlite|mongodb|base de datos|select \w+ from)\b'), 0.55),
-    _Signal(_r(r'\w*exception\b|nullpointer|segfault|stack ?overflow|\bnpe\b|\berror \d{3}\b'), 0.55),
-    _Signal(_r(r'\b(rebase|merge|checkout|branch|pull request|clone|stash|cherry-pick|commit|push|pull)\b'), 0.35),
-    _Signal(_r(r'\b(funcion|clase|metodo|variable|bucle|array|arreglo|bug|compilar|compilador|depurar|debug|refactoriza\w*|regex|script|endpoint|api|query|excepcion|exception|stacktrace|stack trace|traceback|null|undefined|codigo|algoritmo|repositorio|commit|framework|libreria|widget|backend|frontend)\b'), 0.35),
-    _Signal(_r(r'\b(escribe|crea|genera|haz|hazme|implementa|programa|desarrolla)\w*\s+(un|una|el|la|unos|unas)?\s*(codigo|script|programa|funcion|app|aplicacion|clase|widget|componente|bot|api|pagina)'), 0.55),
-    _Signal(_r(r'\b(error|fallo|falla|crash|no compila|no funciona)\b.*\b(linea|codigo|build|compil|app)\b'), 0.4),
+    _Signal(
+        _r(r'\w\.(dart|py|js|ts|kt|java|cpp|rs|go|php|html|css|json|yaml|yml|sh|sql|gradle)\b'),
+        0.5),
+    _Signal(
+        _r(r'\b(dart|flutter|python|java|javascript|typescript|kotlin|swift|rust|golang|c\+\+|c#|php|ruby|bash|powershell|react|node|django|laravel|android|ios|html|css|json|yaml|docker|git|github|linux)\b'),
+        0.4),
+    _Signal(
+        _r(r'\b(sql|mysql|postgres|postgresql|sqlite|mongodb|base de datos|select \w+ from)\b'),
+        0.55),
+    _Signal(
+        _r(r'\w*exception\b|nullpointer|segfault|stack ?overflow|\bnpe\b|\berror \d{3}\b'),
+        0.55),
+    _Signal(
+        _r(r'\b(rebase|merge|checkout|branch|pull request|clone|stash|cherry-pick|commit|push|pull)\b'),
+        0.35),
+    _Signal(
+        _r(r'\b(funcion|clase|metodo|variable|bucle|array|arreglo|bug|compilar|compilador|depurar|debug|refactoriza\w*|regex|script|endpoint|api|query|excepcion|exception|stacktrace|stack trace|traceback|null|undefined|codigo|algoritmo|repositorio|commit|framework|libreria|widget|backend|frontend)\b'),
+        0.35),
+    _Signal(
+        _r(r'\b(escribe|crea|genera|haz|hazme|implementa|programa|desarrolla)\w*\s+(un|una|el|la|unos|unas)?\s*(codigo|script|programa|funcion|app|aplicacion|clase|widget|componente|bot|api|pagina)'),
+        0.55),
+    _Signal(
+        _r(r'\b(error|fallo|falla|crash|no compila|no funciona)\b.*\b(linea|codigo|build|compil|app)\b'),
+        0.4),
   ];
 
   // --- Razonamiento ---
@@ -81,13 +100,25 @@ class IntentRouter {
     _Signal(_r(r'\d\s*[+*/×÷^]\s*\d'), 0.55),
     _Signal(_r(r'\d\s+-\s+\d'), 0.3),
     _Signal(_r(r'\d+\s*[a-z]\s*[+\-=]\s*\d'), 0.5),
-    _Signal(_r(r'\b(ecuacion|ecuaciones|integral|derivada|probabilidad|teorema|logaritmo|matriz|silogismo|acertijo|sucesion|estadistica)\b'), 0.5),
-    _Signal(_r(r'\b(calcula|calcular|resuelve|resuelva|resolver|demuestra|demostrar|demostracion|factoriza\w*|simplifica\w*|porcentaje|limite de)\b'), 0.4),
-    _Signal(_r(r'\b(raiz cuadrada|raiz cubica|potencia|fraccion|promedio|media aritmetica)\b'), 0.3),
+    _Signal(
+        _r(r'\b(ecuacion|ecuaciones|integral|derivada|probabilidad|teorema|logaritmo|matriz|silogismo|acertijo|sucesion|estadistica)\b'),
+        0.5),
+    _Signal(
+        _r(r'\b(calcula|calcular|resuelve|resuelva|resolver|demuestra|demostrar|demostracion|factoriza\w*|simplifica\w*|porcentaje|limite de)\b'),
+        0.4),
+    _Signal(
+        _r(r'\b(raiz cuadrada|raiz cubica|potencia|fraccion|promedio|media aritmetica)\b'),
+        0.3),
     // Problemas de palabras: cantidades con unidades + preguntas de cálculo ("a qué distancia están…").
-    _Signal(_r(r'\d+\s*(km/h|km|kg|g|m|cm|horas?|h|minutos?|min|segundos?|litros?|metros?|pesos|euros|dolares|%|grados)\b'), 0.3),
-    _Signal(_r(r'\b(distancia|velocidad|rapidez|despues de|en total|cuanto tiempo|cuantas veces|recorre\w*)\b'), 0.3),
-    _Signal(_r(r'\b(paso a paso|razona|razonamiento|piensa bien|logica|problema de logica)\b'), 0.4),
+    _Signal(
+        _r(r'\d+\s*(km/h|km|kg|g|m|cm|horas?|h|minutos?|min|segundos?|litros?|metros?|pesos|euros|dolares|%|grados)\b'),
+        0.3),
+    _Signal(
+        _r(r'\b(distancia|velocidad|rapidez|despues de|en total|cuanto tiempo|cuantas veces|recorre\w*)\b'),
+        0.3),
+    _Signal(
+        _r(r'\b(paso a paso|razona|razonamiento|piensa bien|logica|problema de logica)\b'),
+        0.4),
     _Signal(_r(r'\bcuantos?\b.*\d|\d.*\bcuantos?\b'), 0.3),
     _Signal(_r(r'\b(si|cada)\b.*\d+.*\b(cuanto|cuantos|cuantas)\b'), 0.3),
   ];
@@ -99,13 +130,24 @@ class IntentRouter {
   );
   static final List<_Signal> _searchSignals = [
     _Signal(_r(r'\b(noticias?|que paso|ultima hora|en vivo|titulares)\b'), 0.8),
-    _Signal(_r(r'\b(clima|pronostico|temperatura en|va a llover|llueve)\b'), 0.8),
-    _Signal(_r(r'\b(precio (de|del|de la)|cotizacion|tipo de cambio|cuanto (cuesta|vale|esta)|dolar|bitcoin|criptomoneda|acciones de)\b'), 0.75),
-    _Signal(_r(r'\b(resultado|marcador|quien gano|tabla de posiciones|clasificacion)\b.*\b(hoy|ayer|anoche|ultimo|jornada|partido)\b'), 0.85),
-    _Signal(_r(r'\b(ultima version|version mas reciente|ultimos? lanzamientos?|recientemente|mas reciente|estreno|cuando sale|fecha de lanzamiento|fecha de estreno)\b'), 0.7),
-    _Signal(_r(r'\bquien es (el|la) (actual )?(presidente|ceo|director|gobernador|alcalde|campeon|primer ministro)\b'), 0.7),
+    _Signal(
+        _r(r'\b(clima|pronostico|temperatura en|va a llover|llueve)\b'), 0.8),
+    _Signal(
+        _r(r'\b(precio (de|del|de la)|cotizacion|tipo de cambio|cuanto (cuesta|vale|esta)|dolar|bitcoin|criptomoneda|acciones de)\b'),
+        0.75),
+    _Signal(
+        _r(r'\b(resultado|marcador|quien gano|tabla de posiciones|clasificacion)\b.*\b(hoy|ayer|anoche|ultimo|jornada|partido)\b'),
+        0.85),
+    _Signal(
+        _r(r'\b(ultima version|version mas reciente|ultimos? lanzamientos?|recientemente|mas reciente|estreno|cuando sale|fecha de lanzamiento|fecha de estreno)\b'),
+        0.7),
+    _Signal(
+        _r(r'\bquien es (el|la) (actual )?(presidente|ceo|director|gobernador|alcalde|campeon|primer ministro)\b'),
+        0.7),
     _Signal(_r(r'\b(2025|2026|2027)\b'), 0.5),
-    _Signal(_r(r'\b(hoy|actualmente|ahora mismo|en este momento|esta semana|este mes|este ano)\b'), 0.35),
+    _Signal(
+        _r(r'\b(hoy|actualmente|ahora mismo|en este momento|esta semana|este mes|este ano)\b'),
+        0.35),
   ];
 
   static final RegExp _greeting = _r(
@@ -130,7 +172,9 @@ class IntentRouter {
     final searchScore = explicit ? 1.0 : _score(_searchSignals, text);
     final searchIntent = explicit
         ? SearchIntent.explicit
-        : (searchScore >= autoSearchThreshold ? SearchIntent.possible : SearchIntent.none);
+        : (searchScore >= autoSearchThreshold
+            ? SearchIntent.possible
+            : SearchIntent.none);
 
     AgentRole role = AgentRole.general;
     double confidence = 0.5;
@@ -148,7 +192,9 @@ class IntentRouter {
       role = AgentRole.reasoning;
       confidence = (0.5 + reasoningScore / 2).clamp(0.0, 1.0);
       reason = 'Parece un problema que requiere razonar';
-    } else if (searchIntent == SearchIntent.none && text.trim().length <= 28 && (_greeting.hasMatch(text.trim()) || text.trim().length <= 10)) {
+    } else if (searchIntent == SearchIntent.none &&
+        text.trim().length <= 28 &&
+        (_greeting.hasMatch(text.trim()) || text.trim().length <= 10)) {
       role = AgentRole.quick;
       confidence = 0.9;
       reason = 'Mensaje corto';
@@ -164,7 +210,8 @@ class IntentRouter {
     );
   }
 
-  static final RegExp _politeStart = _r(r'^\s*(?:(?:hola|oye|hey|kai|por favor|porfa|disculpa|una pregunta)[\s,.:;!¡-]*)+');
+  static final RegExp _politeStart = _r(
+      r'^\s*(?:(?:hola|oye|hey|kai|vantablack|hub|por favor|porfa|disculpa|una pregunta)[\s,.:;!¡-]*)+');
   static final RegExp _searchCommand = _r(
     r'\b(?:(?:puedes|podrias|me puedes|quiero que|necesito que|te pido que)\s+)?'
     r'(?:buscarlo|buscar|buscame|busques|busca|googlear|googlea|investigar|investiga|consulta)\b\s*'
@@ -183,13 +230,23 @@ class IntentRouter {
       norm = norm.substring(polite.end);
     }
     final command = _searchCommand.firstMatch(norm);
-    if (command != null && command.end > command.start && command.end < original.length) {
-      original = (original.substring(0, command.start) + original.substring(command.end));
+    if (command != null &&
+        command.end > command.start &&
+        command.end < original.length) {
+      original = (original.substring(0, command.start) +
+          original.substring(command.end));
     }
 
-    var query = original.replaceAll(RegExp(r'[¿?¡!]+'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+    var query = original
+        .replaceAll(RegExp(r'[¿?¡!]+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
     query = query.replaceAll(RegExp(r'^[\s,.:;-]+|[\s,.:;-]+$'), '');
-    if (query.length < 3) query = prompt.replaceAll(RegExp(r'[¿?¡!]+'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (query.length < 3)
+      query = prompt
+          .replaceAll(RegExp(r'[¿?¡!]+'), ' ')
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim();
     if (query.length > 150) query = query.substring(0, 150).trim();
     return query;
   }

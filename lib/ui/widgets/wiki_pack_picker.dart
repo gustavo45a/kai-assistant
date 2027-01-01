@@ -61,7 +61,7 @@ class _WikiPackPickerState extends State<WikiPackPicker> {
       case WikiPackState.installed:
         body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
-            '${_s.articles} artículos · versión de ${_s.built}. Kai la consulta sin internet cuando le preguntas por datos, y cita el artículo.',
+            '${_s.articles} artículos · versión de ${_s.built}. Vantablack Hub la consulta sin internet cuando le preguntas por datos, y cita el artículo.',
             style: TextStyle(color: c.muted, fontSize: 12.5),
           ),
           SwitchListTile.adaptive(

@@ -38,7 +38,7 @@ class MemoryService {
   Future<void> addMemory(String memory) async {
     final cleanMemory = memory.trim();
     if (cleanMemory.isEmpty || _memories.contains(cleanMemory)) return;
-    
+
     // Mantener un máximo de 20 recuerdos clave para optimizar context size
     if (_memories.length >= 20) {
       _memories.removeAt(0);
@@ -76,10 +76,18 @@ class MemoryService {
 
     // Patrones de aprendizaje sobre identidad, preferencias y contexto
     final patterns = [
-      RegExp(r'(?:me llamo|mi nombre es|dime|llámame)\s+([a-zA-záéíóúñÑ\s]{2,20})', caseSensitive: false),
-      RegExp(r'(?:soy|trabajo como|trabajo de|me dedico a)\s+([a-zA-záéíóúñÑ\s]{3,30})', caseSensitive: false),
-      RegExp(r'(?:me gusta|prefiero|mi lenguaje favorito es|uso)\s+([a-zA-záéíóúñÑ0-9\s]{3,40})', caseSensitive: false),
-      RegExp(r'(?:estoy desarrollando|mi proyecto es|creando|programando)\s+([a-zA-záéíóúñÑ0-9\s]{3,40})', caseSensitive: false),
+      RegExp(
+          r'(?:me llamo|mi nombre es|dime|llámame)\s+([a-zA-záéíóúñÑ\s]{2,20})',
+          caseSensitive: false),
+      RegExp(
+          r'(?:soy|trabajo como|trabajo de|me dedico a)\s+([a-zA-záéíóúñÑ\s]{3,30})',
+          caseSensitive: false),
+      RegExp(
+          r'(?:me gusta|prefiero|mi lenguaje favorito es|uso)\s+([a-zA-záéíóúñÑ0-9\s]{3,40})',
+          caseSensitive: false),
+      RegExp(
+          r'(?:estoy desarrollando|mi proyecto es|creando|programando)\s+([a-zA-záéíóúñÑ0-9\s]{3,40})',
+          caseSensitive: false),
     ];
 
     for (var pattern in patterns) {
@@ -94,7 +102,9 @@ class MemoryService {
     }
 
     // Si el usuario da una instrucción explícita como "recuerda que...", "aprende que..."
-    if (lower.contains("recuerda que") || lower.contains("aprende que") || lower.contains("nota que")) {
+    if (lower.contains("recuerda que") ||
+        lower.contains("aprende que") ||
+        lower.contains("nota que")) {
       final index = lower.indexOf("que ");
       if (index != -1 && index + 4 < userText.length) {
         final fact = userText.substring(index + 4).trim();

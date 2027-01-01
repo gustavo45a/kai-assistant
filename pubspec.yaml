@@ -1,5 +1,5 @@
 name: vantablack_hub
-description: "Vantablack Hub by KAI IA - Matriz de variantes cognitivas locales."
+description: "Vantablack Hub, de Zynoox: asistente de IA local (sin nube), con búsqueda web opcional, voz e imágenes."
 publish_to: 'none'
 version: 3.10.0+55
 
@@ -50,7 +50,7 @@ flutter:
   # REGISTRO DEL LOGO Y ASSETS DE VOZ / LIVE MODE
   assets:
     - assets/logo.png
-    - assets/kai_image.jpg
+    - assets/hub_image.jpg
     - assets/images/
     - assets/sounds/
     

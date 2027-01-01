@@ -30,7 +30,10 @@ class StorageService extends ChangeNotifier {
 
   StorageLocation get selected => _locations.firstWhere(
         (l) => l.id == _selectedId,
-        orElse: () => _locations.isNotEmpty ? _locations.first : const StorageLocation('internal', 'Almacenamiento interno', '', false),
+        orElse: () => _locations.isNotEmpty
+            ? _locations.first
+            : const StorageLocation(
+                'internal', 'Almacenamiento interno', '', false),
       );
 
   /// Nombre del volumen a partir de la ruta: /storage/ABCD-1234/Android/... → ABCD-1234.
@@ -43,21 +46,27 @@ class StorageService extends ChangeNotifier {
 
   /// ¿Es el almacenamiento compartido interno (no extraíble)?
   @visibleForTesting
-  static bool isPrimaryVolume(String path) => path.startsWith('/storage/emulated/') || path.startsWith('/sdcard') || path.startsWith('/data/');
+  static bool isPrimaryVolume(String path) =>
+      path.startsWith('/storage/emulated/') ||
+      path.startsWith('/sdcard') ||
+      path.startsWith('/data/');
 
   Future<void> init({bool force = false}) async {
     if (_ready && !force) return;
     final found = <StorageLocation>[];
     try {
       final internal = await getApplicationDocumentsDirectory();
-      found.add(StorageLocation('internal', 'Almacenamiento interno', internal.path, false));
+      found.add(StorageLocation(
+          'internal', 'Almacenamiento interno', internal.path, false));
     } catch (_) {}
     try {
       final externals = await getExternalStorageDirectories();
       for (final d in externals ?? const <Directory>[]) {
-        if (isPrimaryVolume(d.path)) continue; // es el mismo disco que el interno
+        if (isPrimaryVolume(d.path))
+          continue; // es el mismo disco que el interno
         if (!await _writable(d)) continue;
-        found.add(StorageLocation(d.path, 'Tarjeta SD / USB (${volumeName(d.path)})', d.path, true));
+        found.add(StorageLocation(
+            d.path, 'Tarjeta SD / USB (${volumeName(d.path)})', d.path, true));
       }
     } catch (e) {
       debugPrint('StorageService: sin almacenamiento externo ($e)');
@@ -76,7 +85,7 @@ class StorageService extends ChangeNotifier {
   Future<bool> _writable(Directory d) async {
     try {
       if (!await d.exists()) await d.create(recursive: true);
-      final probe = File('${d.path}/.kai_probe');
+      final probe = File('${d.path}/.hub_probe');
       await probe.writeAsString('ok', flush: true);
       await probe.delete();
       return true;

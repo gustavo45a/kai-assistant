@@ -4,7 +4,8 @@
 /// Medido con el modelo real (18 ejecuciones, 3 problemas): solo con esta instrucción terminó
 /// 6/6 y acertó 6/6 (~550 tokens). Forzar el inicio del razonamiento en español, en cambio,
 /// hacía que se saltara el pensamiento y acertaba menos (5/6 y 4/6).
-const String deepseekUserHint = '\n\n(Piensa y responde en español, con razonamiento breve.)';
+const String deepseekUserHint =
+    '\n\n(Piensa y responde en español, con razonamiento breve.)';
 
 /// Un turno de la conversación.
 class ChatTurn {
@@ -35,7 +36,10 @@ extension PromptTemplateFormat on PromptTemplate {
     }
   }
 
-  String format({required String system, required List<ChatTurn> history, required String userPrompt}) {
+  String format(
+      {required String system,
+      required List<ChatTurn> history,
+      required String userPrompt}) {
     final b = StringBuffer();
     switch (this) {
       case PromptTemplate.chatml:
@@ -53,11 +57,14 @@ extension PromptTemplateFormat on PromptTemplate {
         b.writeln('<|im_start|>assistant');
         break;
       case PromptTemplate.llama3:
-        b.write('<|start_header_id|>system<|end_header_id|>\n\n$system<|eot_id|>');
+        b.write(
+            '<|start_header_id|>system<|end_header_id|>\n\n$system<|eot_id|>');
         for (final t in history) {
-          b.write('<|start_header_id|>${t.role}<|end_header_id|>\n\n${t.text}<|eot_id|>');
+          b.write(
+              '<|start_header_id|>${t.role}<|end_header_id|>\n\n${t.text}<|eot_id|>');
         }
-        b.write('<|start_header_id|>user<|end_header_id|>\n\n$userPrompt<|eot_id|>');
+        b.write(
+            '<|start_header_id|>user<|end_header_id|>\n\n$userPrompt<|eot_id|>');
         b.write('<|start_header_id|>assistant<|end_header_id|>\n\n');
         break;
       case PromptTemplate.deepseek:

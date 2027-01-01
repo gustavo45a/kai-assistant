@@ -32,7 +32,8 @@ class ModelCatalog {
               'https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF/resolve/main/Llama-3.2-1B-Instruct-Q4_K_M.gguf',
           badge: 'GENERAL',
           badgeColor: const Color(0xFF00B4D8),
-          description: 'Conversación y redacción. Optimizado por Meta para móviles con RAM ajustada.',
+          description:
+              'Conversación y redacción. Optimizado por Meta para móviles con RAM ajustada.',
           template: PromptTemplate.llama3,
           roles: const {AgentRole.general},
         ),
@@ -45,7 +46,8 @@ class ModelCatalog {
               'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf',
           badge: 'RÁPIDO',
           badgeColor: const Color(0xFF2ECC71),
-          description: 'Respuestas casi instantáneas con RAM mínima. Ideal para saludos y preguntas cortas.',
+          description:
+              'Respuestas casi instantáneas con RAM mínima. Ideal para saludos y preguntas cortas.',
           roles: const {AgentRole.general, AgentRole.quick},
         ),
         LocalModel(
@@ -57,7 +59,8 @@ class ModelCatalog {
               'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf',
           badge: 'EQUILIBRADO',
           badgeColor: const Color(0xFF4CC9F0),
-          description: 'Buen español y respuestas más completas que los modelos de 0.5B.',
+          description:
+              'Buen español y respuestas más completas que los modelos de 0.5B.',
           roles: const {AgentRole.general, AgentRole.quick},
         ),
         LocalModel(
@@ -69,7 +72,8 @@ class ModelCatalog {
               'https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF/resolve/main/qwen2.5-coder-0.5b-instruct-q4_k_m.gguf',
           badge: 'CÓDIGO LIGERO',
           badgeColor: const Color(0xFFFFB703),
-          description: 'Especialista en programación para equipos de gama baja.',
+          description:
+              'Especialista en programación para equipos de gama baja.',
           roles: const {AgentRole.code},
         ),
         LocalModel(
@@ -81,7 +85,8 @@ class ModelCatalog {
               'https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/resolve/main/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf',
           badge: 'CÓDIGO',
           badgeColor: const Color(0xFFFFB703),
-          description: 'Especialista en programar, depurar y explicar código en muchos lenguajes.',
+          description:
+              'Especialista en programar, depurar y explicar código en muchos lenguajes.',
           roles: const {AgentRole.code},
         ),
         LocalModel(
@@ -93,7 +98,8 @@ class ModelCatalog {
               'https://huggingface.co/bartowski/DeepSeek-R1-Distill-Qwen-1.5B-GGUF/resolve/main/DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M.gguf',
           badge: 'RAZONAMIENTO',
           badgeColor: const Color(0xFF9D4EDD),
-          description: 'Razona paso a paso matemáticas, lógica y problemas complejos antes de responder.',
+          description:
+              'Razona paso a paso matemáticas, lógica y problemas complejos antes de responder.',
           template: PromptTemplate.deepseek,
           roles: const {AgentRole.reasoning},
         ),

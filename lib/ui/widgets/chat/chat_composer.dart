@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../models/agent_role.dart';
 import '../../../services/orchestrator/orchestrator_settings.dart';
 import 'chat_style.dart';
-import 'package:vantablack_hub/ui/kai_icons.dart';
+import 'package:vantablack_hub/ui/hub_icons.dart';
 
 /// Caja de texto inferior estilo Claude/Gemini.
 ///
@@ -56,7 +56,8 @@ class ChatComposer extends StatelessWidget {
             style: TextStyle(color: colors.text, fontSize: 16, height: 1.4),
             cursorColor: colors.accent,
             decoration: InputDecoration(
-              hintText: isListening ? 'Te escucho…' : 'Pregúntale a Kai',
+              hintText:
+                  isListening ? 'Te escucho…' : 'Pregúntale a Vantablack Hub',
               hintStyle: TextStyle(color: colors.muted, fontSize: 16),
               border: InputBorder.none,
               isDense: true,
@@ -69,7 +70,7 @@ class ChatComposer extends StatelessWidget {
           Row(
             children: [
               _RoundIcon(
-                icon: KaiIcons.add_rounded,
+                icon: HubIcons.add_rounded,
                 tooltip: 'Herramientas, fotos y documentos',
                 color: colors.text,
                 background: colors.surfaceHigh,
@@ -78,7 +79,9 @@ class ChatComposer extends StatelessWidget {
               const SizedBox(width: 6),
               _ModeChip(
                 icon: _webIcon(webMode),
-                label: webMode == WebSearchMode.off ? null : (webMode == WebSearchMode.always ? 'Web' : 'Auto'),
+                label: webMode == WebSearchMode.off
+                    ? null
+                    : (webMode == WebSearchMode.always ? 'Web' : 'Auto'),
                 tooltip: 'Búsqueda en internet: ${webMode.label}',
                 active: webMode != WebSearchMode.off,
                 filled: webMode == WebSearchMode.always,
@@ -90,9 +93,11 @@ class ChatComposer extends StatelessWidget {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: _ModeChip(
-                    icon: forcedRole?.icon ?? KaiIcons.auto_awesome_rounded,
+                    icon: forcedRole?.icon ?? HubIcons.auto_awesome_rounded,
                     label: forcedRole?.label ?? 'Auto',
-                    tooltip: forcedRole == null ? 'Kai elige el especialista' : 'Especialista: ${forcedRole!.label}',
+                    tooltip: forcedRole == null
+                        ? 'Vantablack Hub elige el especialista'
+                        : 'Especialista: ${forcedRole!.label}',
                     active: forcedRole != null,
                     filled: false,
                     colors: colors,
@@ -101,7 +106,9 @@ class ChatComposer extends StatelessWidget {
                 ),
               ),
               _RoundIcon(
-                icon: isListening ? KaiIcons.mic_rounded : KaiIcons.mic_none_rounded,
+                icon: isListening
+                    ? HubIcons.mic_rounded
+                    : HubIcons.mic_none_rounded,
                 tooltip: isListening ? 'Detener dictado' : 'Dictar por voz',
                 color: isListening ? Colors.redAccent : colors.muted,
                 background: Colors.transparent,
@@ -114,7 +121,7 @@ class ChatComposer extends StatelessWidget {
                   final hasText = value.text.trim().isNotEmpty;
                   if (isGenerating) {
                     return _RoundIcon(
-                      icon: KaiIcons.stop_rounded,
+                      icon: HubIcons.stop_rounded,
                       tooltip: 'Detener respuesta',
                       color: colors.background,
                       background: colors.text,
@@ -122,7 +129,7 @@ class ChatComposer extends StatelessWidget {
                     );
                   }
                   return _RoundIcon(
-                    icon: KaiIcons.arrow_upward_rounded,
+                    icon: HubIcons.arrow_upward_rounded,
                     tooltip: 'Enviar',
                     color: hasText ? colors.background : colors.muted,
                     background: hasText ? colors.text : colors.surfaceHigh,
@@ -138,7 +145,9 @@ class ChatComposer extends StatelessWidget {
   }
 }
 
-IconData _webIcon(WebSearchMode mode) => mode == WebSearchMode.off ? KaiIcons.public_off_rounded : KaiIcons.language_rounded;
+IconData _webIcon(WebSearchMode mode) => mode == WebSearchMode.off
+    ? HubIcons.public_off_rounded
+    : HubIcons.language_rounded;
 
 /// Pastilla pequeña para los modos del chat (internet y especialidad).
 class _ModeChip extends StatelessWidget {
@@ -162,8 +171,11 @@ class _ModeChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = filled ? colors.background : (active ? colors.accent : colors.muted);
-    final bg = filled ? colors.accent : (active ? colors.accent.withValues(alpha: 0.14) : colors.surfaceHigh);
+    final fg =
+        filled ? colors.background : (active ? colors.accent : colors.muted);
+    final bg = filled
+        ? colors.accent
+        : (active ? colors.accent.withValues(alpha: 0.14) : colors.surfaceHigh);
     return Tooltip(
       message: tooltip,
       child: Material(
@@ -173,11 +185,14 @@ class _ModeChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(19),
           onTap: onTap,
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: label == null ? 10 : 12, vertical: 9),
+            padding: EdgeInsets.symmetric(
+                horizontal: label == null ? 10 : 12, vertical: 9),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 18, color: fg.withValues(alpha: onTap == null ? 0.45 : 1)),
+                Icon(icon,
+                    size: 18,
+                    color: fg.withValues(alpha: onTap == null ? 0.45 : 1)),
                 if (label != null) ...[
                   const SizedBox(width: 5),
                   Flexible(
@@ -185,7 +200,10 @@ class _ModeChip extends StatelessWidget {
                       label!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: fg.withValues(alpha: onTap == null ? 0.45 : 1), fontSize: 13, fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                          color: fg.withValues(alpha: onTap == null ? 0.45 : 1),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600),
                     ),
                   ),
                 ],
@@ -226,7 +244,9 @@ class _RoundIcon extends StatelessWidget {
           child: SizedBox(
             width: 38,
             height: 38,
-            child: Icon(icon, size: 22, color: onTap == null ? color.withValues(alpha: 0.4) : color),
+            child: Icon(icon,
+                size: 22,
+                color: onTap == null ? color.withValues(alpha: 0.4) : color),
           ),
         ),
       ),

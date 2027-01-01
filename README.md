@@ -1,6 +1,6 @@
 
 # vantablackhub objetivo 
-El objetivo de kai es hacer llegar la intelignecia artificial a todos los lugares del mundo sin importar que no tenga acceso a internet o no tengas un buen equipo para usar otras plataformas similares , kai las podra ejecutar. 
+El objetivo de Vantablack Hub (de Zynoox) es hacer llegar la intelignecia artificial a todos los lugares del mundo sin importar que no tenga acceso a internet o no tengas un buen equipo para usar otras plataformas similares , kai las podra ejecutar. 
 
 ## Firma de la app Android
 

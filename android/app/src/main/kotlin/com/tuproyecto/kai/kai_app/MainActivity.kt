@@ -85,7 +85,7 @@ class MainActivity: FlutterActivity() {
 
         val body = if (cleanPrompt.contains("1+1") || cleanPrompt.contains("cuantoes1+1")) {
             val proText = if (isModoPro) "\n\n🚨 [Matriz PRO v2.3.1]: Hilo matemático ejecutado en núcleo de alta eficiencia." else ""
-            "[KAI Hub Local] Procesamiento Aritmético Local Completo.\n\nResultado: **2**.$proText"
+            "[Vantablack Hub Local] Procesamiento Aritmético Local Completo.\n\nResultado: **2**.$proText"
         } else if (cleanPrompt.contains("hola") || cleanPrompt.contains("comoestas")) {
             "¡Hola, Gustavo! El backend reactivo local está operativo en español. Estoy listo para procesar tus comandos en esta Galaxy Tab S10 FE+."
         } else {

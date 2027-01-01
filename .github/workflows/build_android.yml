@@ -145,7 +145,7 @@ jobs:
     - name: Build APK Release (ligero)
       if: matrix.primary
       run: |
-        printf '\nkai.abis=arm64-v8a,armeabi-v7a\n' >> android/gradle.properties
+        printf '\nhub.abis=arm64-v8a,armeabi-v7a\n' >> android/gradle.properties
         flutter build apk --release --android-skip-build-dependency-validation --target-platform android-arm,android-arm64
         cp build/app/outputs/flutter-apk/app-release.apk vantablack_hub.apk
 
@@ -165,8 +165,8 @@ jobs:
         # Motor Z: si se clonó, la librería arm64 debe ser la real (el puente vacío pesa pocos KB).
         if [ "${Z_ENGINE_FETCHED:-}" = "1" ]; then
           for f in vantablack_hub.apk vantablack_hub_completo.apk; do
-            SZ=$(unzip -l "$f" | awk '$4=="lib/arm64-v8a/libkai_z.so" {print $1}')
-            echo "libkai_z.so arm64 en $f: ${SZ:-no está} bytes"
+            SZ=$(unzip -l "$f" | awk '$4=="lib/arm64-v8a/libzynoox_z.so" {print $1}')
+            echo "libzynoox_z.so arm64 en $f: ${SZ:-no está} bytes"
             [ -n "$SZ" ] && [ "$SZ" -gt 100000 ] || { echo "::error::$f no trae el motor Z compilado"; exit 1; }
           done
         fi

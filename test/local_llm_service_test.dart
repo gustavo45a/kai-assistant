@@ -5,7 +5,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('LocalLLMService Prompt Assembly Tests', () {
-    test('buildChatMLPrompt formats ChatML structure with Kai persona', () {
+    test(
+        'buildChatMLPrompt formats ChatML structure with Vantablack Hub persona',
+        () {
       final prompt = LocalLLMService.instance.buildChatMLPrompt(
         prompt: "¿Cómo optimizo un algoritmo de ordenamiento en Dart?",
         variables: {
@@ -14,26 +16,38 @@ void main() {
           'memoriaAprendida': ['Prefiere Dart 3.0', 'Enfoque en Clean Code'],
         },
         history: [
-          {'sender': 'user', 'text': 'Hola Kai'},
-          {'sender': 'assistant', 'text': 'Hola Gustavo, ¿en qué puedo ayudarte hoy?'},
+          {'sender': 'user', 'text': 'Hola Vantablack Hub'},
+          {
+            'sender': 'assistant',
+            'text': 'Hola Gustavo, ¿en qué puedo ayudarte hoy?'
+          },
         ],
         overrideContextSize: 2048,
       );
 
       expect(prompt, contains("<|im_start|>system"));
-      expect(prompt, contains("Eres Kai"));
+      expect(prompt, contains("Eres Vantablack Hub"));
       expect(prompt, isNot(contains("[emo:")));
       expect(prompt, contains("Gustavo"));
       expect(prompt, contains("Prefiere Dart 3.0"));
       expect(prompt, contains("<|im_end|>"));
 
-      expect(prompt, contains("<|im_start|>user\nHola Kai\n<|im_end|>"));
-      expect(prompt, contains("<|im_start|>assistant\nHola Gustavo, ¿en qué puedo ayudarte hoy?\n<|im_end|>"));
-      expect(prompt, contains("<|im_start|>user\n¿Cómo optimizo un algoritmo de ordenamiento en Dart?\n<|im_end|>"));
+      expect(prompt,
+          contains("<|im_start|>user\nHola Vantablack Hub\n<|im_end|>"));
+      expect(
+          prompt,
+          contains(
+              "<|im_start|>assistant\nHola Gustavo, ¿en qué puedo ayudarte hoy?\n<|im_end|>"));
+      expect(
+          prompt,
+          contains(
+              "<|im_start|>user\n¿Cómo optimizo un algoritmo de ordenamiento en Dart?\n<|im_end|>"));
       expect(prompt, endsWith("<|im_start|>assistant\n"));
     });
 
-    test('buildChatMLPrompt limits history to the last 6 interactions to protect context window', () {
+    test(
+        'buildChatMLPrompt limits history to the last 6 interactions to protect context window',
+        () {
       final longHistory = List.generate(
         15,
         (index) => {
@@ -61,24 +75,34 @@ void main() {
       expect(prompt, contains("Última pregunta"));
     });
 
-    test('buildChatMLPrompt leaves failed replies out of the model history', () {
+    test('buildChatMLPrompt leaves failed replies out of the model history',
+        () {
       final prompt = LocalLLMService.instance.buildChatMLPrompt(
         prompt: "¿Y ahora?",
         variables: {'modoEstudiante': false, 'username': 'Alex'},
         history: [
           {'sender': 'user', 'text': 'Explícame Dart'},
-          {'sender': 'assistant', 'error': '1', 'text': 'Kai no pudo responder esta vez.'},
-          {'sender': 'assistant', 'text': '⚠️ [Error en motor nativo]: Failed to decode prompt'},
+          {
+            'sender': 'assistant',
+            'error': '1',
+            'text': 'Vantablack Hub no pudo responder esta vez.'
+          },
+          {
+            'sender': 'assistant',
+            'text': '⚠️ [Error en motor nativo]: Failed to decode prompt'
+          },
         ],
         overrideContextSize: 2048,
       );
 
       expect(prompt, contains("Explícame Dart"));
-      expect(prompt, isNot(contains("Kai no pudo responder")));
+      expect(prompt, isNot(contains("Vantablack Hub no pudo responder")));
       expect(prompt, isNot(contains("Failed to decode prompt")));
     });
 
-    test('generateResponseStream safely yields error message when model is not initialized', () async {
+    test(
+        'generateResponseStream safely yields error message when model is not initialized',
+        () async {
       final stream = LocalLLMService.instance.generateResponseStream(
         "Hola",
         {'mode': 'normal'},

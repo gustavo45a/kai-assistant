@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Cuándo Kai puede consultar internet.
+/// Cuándo Vantablack Hub puede consultar internet.
 enum WebSearchMode {
   /// Nunca: todo se queda en el dispositivo.
   off,
@@ -28,7 +28,7 @@ extension WebSearchModeInfo on WebSearchMode {
   String get description {
     switch (this) {
       case WebSearchMode.off:
-        return 'Kai responde solo con lo que sabe. Nada sale de tu dispositivo.';
+        return 'Vantablack Hub responde solo con lo que sabe. Nada sale de tu dispositivo.';
       case WebSearchMode.auto:
         return 'Busca cuando lo pides o cuando el tema necesita datos actuales.';
       case WebSearchMode.always:

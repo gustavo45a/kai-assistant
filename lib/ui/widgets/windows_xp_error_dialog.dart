@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:vantablack_hub/ui/kai_icons.dart';
+import 'package:vantablack_hub/ui/hub_icons.dart';
 
 class WindowsXPErrorDialog extends StatelessWidget {
   final String mensaje;
@@ -51,7 +51,8 @@ class WindowsXPErrorDialog extends StatelessWidget {
                 Expanded(
                   child: Row(
                     children: [
-                      const Icon(KaiIcons.error_outline_rounded, color: Colors.white, size: 16),
+                      const Icon(HubIcons.error_outline_rounded,
+                          color: Colors.white, size: 16),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
@@ -78,7 +79,8 @@ class WindowsXPErrorDialog extends StatelessWidget {
                       border: Border.all(color: Colors.white, width: 1),
                     ),
                     child: const Center(
-                      child: Icon(KaiIcons.close, color: Colors.white, size: 12),
+                      child:
+                          Icon(HubIcons.close, color: Colors.white, size: 12),
                     ),
                   ),
                 ),
@@ -99,7 +101,7 @@ class WindowsXPErrorDialog extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   child: const Center(
-                    child: Icon(KaiIcons.close, color: Colors.white, size: 22),
+                    child: Icon(HubIcons.close, color: Colors.white, size: 22),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -125,7 +127,8 @@ class WindowsXPErrorDialog extends StatelessWidget {
                 InkWell(
                   onTap: () => Navigator.of(context).pop(),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 22, vertical: 6),
                     decoration: const BoxDecoration(
                       color: Color(0xFFECE9D8),
                       border: Border(
